@@ -1,0 +1,33 @@
+# Projet Xcode de l'app iOS (tâche 12, docs/suivi.md), généré par XcodeGen 2.49.0 :
+#   xcodegen generate --spec iosApp/project.yml
+# Le .xcodeproj n'est pas commité (.gitignore) : ce fichier est la source. XcodeGen exige Xcode,
+# la génération se fait donc dans le job macOS (.github/workflows/ci-macos.yml) ou sur un Mac.
+# Référence des clés : Docs/ProjectSpec.md du tag 2.49.0 de yonaskolb/XcodeGen.
+#
+# iOS 17 au minimum : performAccessibilityAudit (XCUITest) l'exige (docs/cadrage.md:384).
+# Le module partagé n'est pas encore lié : il sera branché par SKIE à la tâche 13.
+
+name: VeganBrain
+options:
+  bundleIdPrefix: app.veganbrain
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  VeganBrain:
+    type: application
+    platform: iOS
+    sources:
+      - path: VeganBrain
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.veganbrain.ios
+        PRODUCT_NAME: VeganBrain
+        SWIFT_VERSION: "6.0"
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: VeganBrain
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+    # Schéma partagé, nécessaire à `xcodebuild -scheme` (section « Target Scheme » de ProjectSpec.md).
+    scheme: {}

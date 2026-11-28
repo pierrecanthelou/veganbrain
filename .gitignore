@@ -48,6 +48,8 @@ xcuserdata/
 *.dSYM.zip
 *.dSYM
 .build/
+# Projet généré par XcodeGen depuis iosApp/project.yml (tâche 12)
+iosApp/*.xcodeproj/
 
 # Système
 .DS_Store
