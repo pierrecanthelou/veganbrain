@@ -4,10 +4,7 @@ Dernière mise à jour : 2026-11-28
 
 ## En cours
 
-- Tâche 12, app iOS vide construite en CI macOS (branche tache-12-ios-ci). PR #1 (tâche 11) mergée le 2026-11-28 (commit 0d27f46).
-  - Choix du 2026-11-28 : XcodeGen 2.49.0 (MIT) plutôt qu'un project.pbxproj commité, Tuist 4.218.5 ou le projet du modèle JetBrains KMP-App-Template (format Xcode 14). iosApp/project.yml est la source, le .xcodeproj est généré en CI et n'est pas commité. Aucun des quatre ne tourne sans Xcode : le projet ne s'ouvre pas sous Windows.
-  - Choix du 2026-11-28 : job déclenché aussi par les PR touchant iOS (filtre `paths`), car workflow_dispatch n'agit que si le workflow existe sur main (https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows, section workflow_dispatch). Écart de plus à docs/cadrage.md:421.
-  - Supposé, réversible : iOS 17 minimum (performAccessibilityAudit, docs/cadrage.md:384). Module partagé non lié à l'app : il le sera par SKIE à la tâche 13.
+- Rien. Prochaine : tâche 13, sur ton signal. La PR #2 (tâche 12) attend ton merge.
 
 ## À faire
 
@@ -18,10 +15,6 @@ Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-
 - Secrets : sur ta demande du 2026-11-26 (« un script, pas une ia »), un script d'installation, lancé par toi, demande chaque secret et le range à sa place : fichier local ignoré par Git, secrets Wrangler du Worker (docs/cadrage.md:155), secrets GitHub (docs/cadrage.md:157). Aucune IA ne voit ni ne manipule un secret. Le script est créé à la tâche 8 avec le premier secret ; chaque tâche qui introduit un secret l'y ajoute, et son « Fini quand » comprend ce passage du script.
 - Ci-dessous, « point N du §14 » renvoie à docs/criteres.md section 14, « point N d'À trancher » à la section À trancher de ce fichier.
 
-12. **App iOS vide, construite en CI macOS.**
-    - Choix : l'outil qui produit le projet Xcode sans Mac, à sourcer et présenté avant d'agir.
-    - Écart annoncé à docs/cadrage.md:421, qui limite macOS à main et à la nuit : on ajoute au job un déclenchement manuel, pour essayer une branche.
-    - Fini quand le job compile le module partagé pour iOS, passe `iosSimulatorArm64Test` et lance une app SwiftUI vide sur simulateur. Critère : LIS-08, dont le test U de commonTest tourne alors aussi sur iOS ; la tâche est surtout le socle des tâches 13 et 14.
 13. **Squelette iOS** : module partagé branché par SKIE, `NavigationStack` à chemin typé (à sourcer, docs/cadrage.md:438), tokens en Swift, mêmes onglets avec leur `accessibilityIdentifier`. Fini quand un test XCUITest vérifie LIS-08 dans le job macOS, et qu'un test vérifie qu'une couleur Swift générée vaut sa valeur de tokens.json. Critère : LIS-08.
 14. **Spike Maestro, volet iOS, en CI macOS** : mêmes points que la tâche 10, caméra en simulateur comprise (docs/cadrage.md:428). Fini quand le README du spike est complété pour iOS, que le flux tourne dans le job macOS, que tu as tranché les lignes E concernées et que docs/criteres.md est mis à jour comme à la tâche 10. Critères : comme la tâche 10.
 15. **Décisions d'accessibilité**, avec toi, une question à la fois : point 14 du §14 (annonce des erreurs, critères qualitatifs à mesurer) et points 14 et 15 d'À trancher (pastille choisie, halos).
@@ -201,6 +194,14 @@ Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-
    - Écart : parité perdue avec l'AVD du spike (API 36.1, Play), puisque la CI est en API 35 sans Play. Aucun des tests actuels n'utilise Play ni l'API 36. Cause du plantage en 36.1 sous Linux non établie.
    - Diagnostic gardé : à la sortie de `tests-emulateur.sh`, le tampon crash du logcat est imprimé et le logcat complet joint aux rapports (`build/emulateur/logcat.txt`).
    - docs/criteres.md : inchangé. À revoir avec les premiers flux qui touchent aux autorisations : l'effet nul de la clé `all` (docs/criteres.md:34) a été vu sur Android 16 (spike), la CI tourne en Android 15 (API 35), où il n'est pas vérifié.
+- 2026-11-28 : **tâche 12 close** : app iOS vide et CI macOS, `.github/workflows/ci-macos.yml`, `iosApp/`, `scripts/ci/installer-xcodegen.sh` et `scripts/ci/lancer-app-ios.sh`. PR #2 (https://github.com/pierrecanthelou/veganbrain/pull/2), vert au premier passage, run 46171836690 (commit 11e6d63, https://github.com/pierrecanthelou/veganbrain/actions/runs/46171836690), 14 min sur `macos-26` arm64 :
+   - `:shared:iosSimulatorArm64Test` : LIS-08 (OngletsPresenterTest, 3) et A11-01 (ContrastesTest, 5) sur simulateur, la compilation iOS du module partagé comprise. Simulateur choisi par Xcode (KGP 2.4.21, KotlinNativeTestRunFactories.kt).
+   - App SwiftUI vide construite, installée et lancée sur iPhone 17 Pro (iOS 26.5) : « App lancée, PID 16687 vivant après 10 s ». Capture `build/ios/lancement.png` dans l'artefact `rapports-tests-ios` : le texte « VeganBrain » à l'écran.
+   - Résumé du job par `scripts/ci/resume-tests.py ios` (profil ajouté), qui échoue si une suite exigée ou le lancement manque. Le run Linux de la même PR reste vert (46171836620).
+   - Choix (tes réponses du 2026-11-28) : XcodeGen 2.49.0 (MIT), binaire vérifié par l'empreinte sha256 de l'API GitHub, universel x86_64 et arm64. Écarté : project.pbxproj commité, Tuist 4.218.5, projet du modèle JetBrains (format Xcode 14). Le .xcodeproj est généré, pas commité, et ne s'ouvre que sur un Mac.
+   - Écarts à docs/cadrage.md:421 : `workflow_dispatch`, et les PR qui touchent iOS (filtre `paths`), car workflow_dispatch n'agit que si le workflow existe sur main (https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows). Un commit qui ne touche que la doc ne relance donc pas le job macOS.
+   - Supposé, réversible : iOS 17 minimum (performAccessibilityAudit, docs/cadrage.md:384). Le module partagé n'est pas lié à l'app : SKIE, tâche 13.
+   - docs/criteres.md : inchangé.
 
 ## À trancher
 
