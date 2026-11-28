@@ -4,7 +4,10 @@ Dernière mise à jour : 2026-11-28
 
 ## En cours
 
-- Rien. Prochaine : tâche 12, sur ton signal. La PR #1 (tâche 11) attend ton merge.
+- Tâche 12, app iOS vide construite en CI macOS (branche tache-12-ios-ci). PR #1 (tâche 11) mergée le 2026-11-28 (commit 0d27f46).
+  - Choix du 2026-11-28 : XcodeGen 2.49.0 (MIT) plutôt qu'un project.pbxproj commité, Tuist 4.218.5 ou le projet du modèle JetBrains KMP-App-Template (format Xcode 14). iosApp/project.yml est la source, le .xcodeproj est généré en CI et n'est pas commité. Aucun des quatre ne tourne sans Xcode : le projet ne s'ouvre pas sous Windows.
+  - Choix du 2026-11-28 : job déclenché aussi par les PR touchant iOS (filtre `paths`), car workflow_dispatch n'agit que si le workflow existe sur main (https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows, section workflow_dispatch). Écart de plus à docs/cadrage.md:421.
+  - Supposé, réversible : iOS 17 minimum (performAccessibilityAudit, docs/cadrage.md:384). Module partagé non lié à l'app : il le sera par SKIE à la tâche 13.
 
 ## À faire
 

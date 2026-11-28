@@ -1,0 +1,90 @@
+# CI macOS (tâche 12, docs/suivi.md) : module partagé compilé et testé pour iOS, app SwiftUI vide
+# générée par XcodeGen, construite et lancée sur simulateur.
+#
+# Déclencheurs : push sur main et la nuit (docs/cadrage.md:421), plus deux écarts annoncés :
+# - workflow_dispatch, pour essayer une branche. GitHub ne l'accepte que si ce fichier existe déjà
+#   sur la branche par défaut (« This event will only trigger a workflow run if the workflow file
+#   exists on the default branch », https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows) ;
+# - d'où les PR, filtrées sur les chemins qui touchent iOS. Le macOS est gratuit en dépôt public
+#   (docs/cadrage.md:416).
+#
+# Aucun secret utilisé, mêmes règles que .github/workflows/ci-linux.yml. Actions épinglées par
+# empreinte de commit, mêmes versions que la CI Linux.
+
+name: CI macOS
+
+on:
+  pull_request:
+    paths:
+      - 'iosApp/**'
+      - 'shared/**'
+      - 'docs/design/tokens.json' # lu par la génération des jetons du module partagé
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/ci-macos.yml'
+      - 'scripts/ci/installer-xcodegen.sh'
+      - 'scripts/ci/lancer-app-ios.sh'
+      - 'scripts/ci/resume-tests.py'
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 3 * * *' # chaque nuit, 3 h 17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    name: Module partagé iOS, app sur simulateur
+    runs-on: macos-26 # arm64, Xcode 26.6 par défaut (images/macos/macos-26-arm64-Readme.md d'actions/runner-images)
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # L'image a le JDK 21 par défaut ; jvmToolchain(17) sans résolveur (docs/suivi.md, tâche 8).
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+
+      # Les tests de commonTest (LIS-08, A11-01) sur simulateur ; la compilation iOS du module
+      # partagé en fait partie. Le simulateur est celui que Xcode désigne par défaut (KGP 2.4.21,
+      # KotlinNativeTestRunFactories.kt, XcodeDefaultTestDevicesValueSource).
+      - name: Tests du module partagé sur simulateur
+        run: ./gradlew :shared:iosSimulatorArm64Test
+
+      - name: Installation de XcodeGen
+        run: bash scripts/ci/installer-xcodegen.sh
+
+      - name: Génération du projet Xcode
+        run: xcodegen generate --spec iosApp/project.yml
+
+      - name: Build et lancement de l'app sur simulateur
+        run: bash scripts/ci/lancer-app-ios.sh
+
+      - name: Résumé des tests
+        if: ${{ !cancelled() }}
+        run: python3 scripts/ci/resume-tests.py ios
+
+      - name: Rapports de tests
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rapports-tests-ios
+          path: |
+            shared/build/test-results/iosSimulatorArm64Test/
+            build/ios/lancement.xml
+            build/ios/lancement.png
+          if-no-files-found: warn

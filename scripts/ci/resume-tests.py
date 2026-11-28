@@ -1,4 +1,6 @@
-"""Résumé des rapports JUnit de la CI Linux (tâche 11), écrit dans le résumé du job GitHub Actions.
+"""Résumé des rapports JUnit de la CI, écrit dans le résumé du job GitHub Actions.
+
+Usage : resume-tests.py [linux|ios] (linux par défaut).
 
 Un job vert ne prouve pas que les tests attendus ont tourné : ce script échoue si l'une des suites
 exigées manque, ou si une suite trouvée compte un échec ou une erreur.
@@ -8,6 +10,9 @@ Suites exigées (docs/suivi.md, tâche 11) :
 - ContrastesTest : A11-01 (jvmTest)
 - ThemeSystemeTest : A11-08 (connectedDebugAndroidTest)
 - flux Maestro « onglets » (spikes/maestro/flows/onglets.yaml)
+
+Profil ios (tâche 12) : les mêmes tests de commonTest sur simulateur (iosSimulatorArm64Test), et le
+lancement de l'app SwiftUI vide (scripts/ci/lancer-app-ios.sh).
 """
 
 import glob
@@ -15,17 +20,33 @@ import os
 import sys
 import xml.etree.ElementTree as ET
 
-RAPPORTS = [
-    ("jvmTest", "shared/build/test-results/jvmTest/*.xml"),
-    ("émulateur", "androidApp/build/outputs/androidTest-results/connected/**/*.xml"),
-    ("Maestro", "build/maestro/rapport.xml"),
-]
-
-EXIGEES = {
-    "OngletsPresenterTest": "LIS-08",
-    "ContrastesTest": "A11-01",
-    "ThemeSystemeTest": "A11-08",
-    "onglets": "flux Maestro",
+PROFILS = {
+    "linux": {
+        "titre": "Tests de la CI Linux",
+        "rapports": [
+            ("jvmTest", "shared/build/test-results/jvmTest/*.xml"),
+            ("émulateur", "androidApp/build/outputs/androidTest-results/connected/**/*.xml"),
+            ("Maestro", "build/maestro/rapport.xml"),
+        ],
+        "exigees": {
+            "OngletsPresenterTest": "LIS-08",
+            "ContrastesTest": "A11-01",
+            "ThemeSystemeTest": "A11-08",
+            "onglets": "flux Maestro",
+        },
+    },
+    "ios": {
+        "titre": "Tests de la CI macOS",
+        "rapports": [
+            ("iosSimulatorArm64Test", "shared/build/test-results/iosSimulatorArm64Test/*.xml"),
+            ("simulateur", "build/ios/lancement.xml"),
+        ],
+        "exigees": {
+            "OngletsPresenterTest": "LIS-08",
+            "ContrastesTest": "A11-01",
+            "lancement": "app SwiftUI lancée",
+        },
+    },
 }
 
 
@@ -39,10 +60,11 @@ def nom_court(suite):
 
 
 def main():
+    profil = PROFILS[sys.argv[1] if len(sys.argv) > 1 else "linux"]
     lignes = ["| Niveau | Suite | Tests | Échecs | Erreurs | Ignorés |", "|---|---|---|---|---|---|"]
     vues = set()
     en_echec = []
-    for niveau, motif in RAPPORTS:
+    for niveau, motif in profil["rapports"]:
         for chemin in sorted(glob.glob(motif, recursive=True)):
             for suite in suites(chemin):
                 nom = nom_court(suite)
@@ -59,7 +81,7 @@ def main():
                     vues.add(cas.get("name", ""))
                     vues.add(cas.get("classname", "").rsplit(".", 1)[-1])
 
-    manquantes = [f"{nom} ({critere})" for nom, critere in EXIGEES.items() if nom not in vues]
+    manquantes = [f"{nom} ({critere})" for nom, critere in profil["exigees"].items() if nom not in vues]
     lignes.append("")
     lignes.append("Suites exigées absentes : " + (", ".join(manquantes) if manquantes else "aucune"))
     lignes.append("Suites en échec : " + (", ".join(en_echec) if en_echec else "aucune"))
@@ -69,7 +91,7 @@ def main():
     resume = os.environ.get("GITHUB_STEP_SUMMARY")
     if resume:
         with open(resume, "a", encoding="utf-8") as f:
-            f.write("## Tests de la CI Linux\n\n" + texte + "\n")
+            f.write("## " + profil["titre"] + "\n\n" + texte + "\n")
     return 1 if manquantes or en_echec else 0
 
 
