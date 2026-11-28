@@ -1,5 +1,6 @@
-# CI macOS (tâche 12, docs/suivi.md) : module partagé compilé et testé pour iOS, app SwiftUI vide
-# générée par XcodeGen, construite et lancée sur simulateur.
+# CI macOS (tâches 12 et 13, docs/suivi.md) : module partagé compilé et testé pour iOS, app SwiftUI
+# générée par XcodeGen, construite et lancée sur simulateur, puis ses tests : couleurs Swift générées
+# contre docs/design/tokens.json, LIS-08 en XCUITest, et les témoins qui prouvent que ces tests mordent.
 #
 # Déclencheurs : push sur main et la nuit (docs/cadrage.md:421), plus deux écarts annoncés :
 # - workflow_dispatch, pour essayer une branche. GitHub ne l'accepte que si ce fichier existe déjà
@@ -24,7 +25,11 @@ on:
       - 'gradle.properties'
       - '.github/workflows/ci-macos.yml'
       - 'scripts/ci/installer-xcodegen.sh'
+      - 'scripts/ci/choisir-simulateur.py'
       - 'scripts/ci/lancer-app-ios.sh'
+      - 'scripts/ci/tester-app-ios.sh'
+      - 'scripts/ci/junit-xcodebuild.py'
+      - 'scripts/ci/temoins-ios.sh'
       - 'scripts/ci/resume-tests.py'
   push:
     branches: [main]
@@ -62,8 +67,9 @@ jobs:
       # Les tests de commonTest (LIS-08, A11-01) sur simulateur ; la compilation iOS du module
       # partagé en fait partie. Le simulateur est celui que Xcode désigne par défaut (KGP 2.4.21,
       # KotlinNativeTestRunFactories.kt, XcodeDefaultTestDevicesValueSource).
-      - name: Tests du module partagé sur simulateur
-        run: ./gradlew :shared:iosSimulatorArm64Test
+      # Jetons.swift est généré avant XcodeGen, qui l'ajoute aux sources de l'app (iosApp/project.yml).
+      - name: Tests du module partagé sur simulateur, jetons Swift
+        run: ./gradlew :shared:iosSimulatorArm64Test :shared:genererJetonsSwift
 
       - name: Installation de XcodeGen
         run: bash scripts/ci/installer-xcodegen.sh
@@ -73,6 +79,12 @@ jobs:
 
       - name: Build et lancement de l'app sur simulateur
         run: bash scripts/ci/lancer-app-ios.sh
+
+      - name: Tests de l'app (jetons Swift, XCUITest LIS-08)
+        run: bash scripts/ci/tester-app-ios.sh
+
+      - name: Témoins des tests de l'app
+        run: bash scripts/ci/temoins-ios.sh
 
       - name: Résumé des tests
         if: ${{ !cancelled() }}
@@ -85,6 +97,8 @@ jobs:
           name: rapports-tests-ios
           path: |
             shared/build/test-results/iosSimulatorArm64Test/
-            build/ios/lancement.xml
+            build/ios/*.xml
             build/ios/lancement.png
+            build/ios/*.log
+            build/ios/*.xcresult/
           if-no-files-found: warn

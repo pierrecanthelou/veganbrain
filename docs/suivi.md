@@ -4,7 +4,8 @@ Dernière mise à jour : 2026-11-28
 
 ## En cours
 
-- Rien. Prochaine : tâche 13, sur ton signal. La PR #2 (tâche 12) attend ton merge.
+- Tâche 13, branche `tache-13-squelette-ios` (la PR #2 de la tâche 12 est fusionnée). Écrit et vérifié en local : SKIE 0.10.16 et le framework statique `Partage` (`shared/build.gradle.kts`), Jetons.swift généré depuis tokens.json (74 couleurs relues sans écart par un script indépendant), l'écran à deux onglets avec un `NavigationStack(path:root:)` par onglet (sourcé : docs/cadrage.md:438), les cibles de test de `iosApp/project.yml`, les scripts `tester-app-ios.sh` et `temoins-ios.sh`. `:shared:jvmTest :androidApp:assembleDebug` passe.
+  - Attend la CI macOS (job `ios`), rien de Swift n'ayant pu être compilé ici : le build de l'app avec le module partagé, `JetonsTests` (chaque couleur Swift contre tokens.json), `OngletsUITests` (LIS-08 en XCUITest), et les trois témoins qui doivent faire échouer ces tests (fond clair modifié, intention non envoyée, trait « sélectionné » retiré). Preuve attendue : le résumé du job (`resume-tests.py ios`) sans suite absente ni en échec, et l'artefact `rapports-tests-ios`.
 
 ## À faire
 
