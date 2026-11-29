@@ -201,7 +201,7 @@ Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-
    - Écarts à docs/cadrage.md:421 : `workflow_dispatch`, et les PR qui touchent iOS (filtre `paths`), car workflow_dispatch n'agit que si le workflow existe sur main (https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows). Sur une PR, le filtre porte sur toute la PR (diff à trois points, https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax, « Git diff comparisons ») : le job tourne à chaque commit d'une PR qui touche iOS, même un commit de doc (vu sur c082c04).
    - Supposé, réversible : iOS 17 minimum (performAccessibilityAudit, docs/cadrage.md:384). Le module partagé n'est pas lié à l'app : SKIE, tâche 13.
    - docs/criteres.md : inchangé.
-- 2026-11-29 : **tâche 13 close** : squelette iOS branché sur le module partagé. PR #3 (https://github.com/pierrecanthelou/veganbrain/pull/3), empilée sur la PR #2 puis fusionnée après elle. Vert au premier passage, run 46198943660 (commit a470dfe, https://github.com/pierrecanthelou/veganbrain/actions/runs/46198943660), 20 min sur iPhone 17 Pro (iOS 26.5), Xcode 26.6. Après le merge, vert aussi sur main : push (run 46247470691, commit faecc24), CI Linux (46247470669), puis run planifié (46259380900).
+- 2026-11-29 : **tâche 13 close** : squelette iOS branché sur le module partagé. PR #3 (https://github.com/pierrecanthelou/veganbrain/pull/3), empilée sur la PR #2 puis fusionnée après elle. Vert au premier passage, run 46198943660 (commit a470dfe, https://github.com/pierrecanthelou/veganbrain/actions/runs/46198943660), 20 min sur iPhone 17 Pro (iOS 26.5), Xcode 26.6. Après le merge, vert aussi sur main (commit faecc24) : CI macOS au push (run 46247470691), CI Linux (46247470669), puis premier run planifié (46259380900, https://github.com/pierrecanthelou/veganbrain/actions/runs/46259380900, 2026-11-29 de 11:52 à 12:12 UTC, 20 min). Ce run a le même résumé et les trois mêmes témoins en échec que la PR, et l'app y est lancée (PID 13864). Il a démarré à 11:52 UTC pour un cron de 3 h 17 UTC : cause du retard non établie.
    - Contenu :
      - SKIE 0.10.16 et framework statique `Partage`, le nom « shared » entrant en conflit avec SKIE (touchlab/SKIE#131). Statistiques de build de SKIE coupées : par défaut, elles partent chez un tiers avec des informations Git (https://skie.touchlab.co/Analytics, lu le 2026-11-28).
      - Jetons.swift généré depuis tokens.json par la tâche Gradle `genererJetonsSwift`, avec les mêmes validations que la version Kotlin.
@@ -214,7 +214,7 @@ Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-
      - `jetons-fond-clair` (#EAF4EA changé en #EAF4EB) : code de sortie 65, 1 assertion en échec dans `JetonsTests` ;
      - `lis08-navigation` (intention non envoyée) et `lis08-marque` (trait « sélectionné » retiré) : code de sortie 65, 1 assertion en échec dans `OngletsUITests` chacun.
 
-     Mêmes trois lignes au run de main.
+     Mêmes trois lignes aux deux runs de main (push et planifié).
    - Vérifiés par le build et les tests de la CI, alors qu'ils étaient non vérifiés à l'écriture : la compilation Swift 6 du `for await` sur le StateFlow vu par SKIE, et le fait que XCUITest voit les onglets comme des boutons.
    - docs/criteres.md : inchangé.
 
