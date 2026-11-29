@@ -1,22 +1,20 @@
 # Suivi du travail
 
-Dernière mise à jour : 2026-11-28
+Dernière mise à jour : 2026-11-29
 
 ## En cours
 
-- Tâche 13, branche `tache-13-squelette-ios` (la PR #2 de la tâche 12 est fusionnée). Écrit et vérifié en local : SKIE 0.10.16 et le framework statique `Partage` (`shared/build.gradle.kts`), Jetons.swift généré depuis tokens.json (74 couleurs relues sans écart par un script indépendant), l'écran à deux onglets avec un `NavigationStack(path:root:)` par onglet (sourcé : docs/cadrage.md:438), les cibles de test de `iosApp/project.yml`, les scripts `tester-app-ios.sh` et `temoins-ios.sh`. `:shared:jvmTest :androidApp:assembleDebug` passe.
-  - Attend la CI macOS (job `ios`), rien de Swift n'ayant pu être compilé ici : le build de l'app avec le module partagé, `JetonsTests` (chaque couleur Swift contre tokens.json), `OngletsUITests` (LIS-08 en XCUITest), et les trois témoins qui doivent faire échouer ces tests (fond clair modifié, intention non envoyée, trait « sélectionné » retiré). Preuve attendue : le résumé du job (`resume-tests.py ios`) sans suite absente ni en échec, et l'artefact `rapports-tests-ios`.
+- Rien. Prochaine : tâche 14, sur ton signal. Les PR #2 (tâche 12) et #3 (tâche 13) sont fusionnées.
 
 ## À faire
 
-Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-22), découpée le 2026-11-26 (voir Fait).
+Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-22), découpée le 2026-11-26 et commencée par le squelette (tâche 8, close le 2026-11-27). Closes : tâches 8 à 13 (voir Fait).
 - Périmètre : chaque niveau de test (U, C, W, E, N, A, mutation) tourne sur un squelette, prouvé par quelques vrais critères au vert ; les choix d'outils, les spikes et les points de docs/criteres.md §14 sont tranchés. Exception : aucun critère E n'est faisable sur des onglets vides ; le niveau E n'est donc prouvé que par un flux technique en CI.
 - Les tests de chaque autre critère, dont les flux E2E des quatre parcours critiques (docs/cadrage.md:394 : scan, création, suppression avec confirmation, hors-ligne), s'écrivent avant leur code, dans la tranche de phase 3 qui les livre. Le contrat de synchro n'est écrit que pour ce dont les premiers tests C et W ont besoin.
 - Sans Mac, tout ce qui touche iOS se construit et se teste sur les runners macOS de GitHub Actions. Chaque push passe par ton feu vert : le travail iOS est regroupé en aussi peu de pushes que possible.
 - Secrets : sur ta demande du 2026-11-26 (« un script, pas une ia »), un script d'installation, lancé par toi, demande chaque secret et le range à sa place : fichier local ignoré par Git, secrets Wrangler du Worker (docs/cadrage.md:155), secrets GitHub (docs/cadrage.md:157). Aucune IA ne voit ni ne manipule un secret. Le script est créé à la tâche 8 avec le premier secret ; chaque tâche qui introduit un secret l'y ajoute, et son « Fini quand » comprend ce passage du script.
 - Ci-dessous, « point N du §14 » renvoie à docs/criteres.md section 14, « point N d'À trancher » à la section À trancher de ce fichier.
 
-13. **Squelette iOS** : module partagé branché par SKIE, `NavigationStack` à chemin typé (à sourcer, docs/cadrage.md:438), tokens en Swift, mêmes onglets avec leur `accessibilityIdentifier`. Fini quand un test XCUITest vérifie LIS-08 dans le job macOS, et qu'un test vérifie qu'une couleur Swift générée vaut sa valeur de tokens.json. Critère : LIS-08.
 14. **Spike Maestro, volet iOS, en CI macOS** : mêmes points que la tâche 10, caméra en simulateur comprise (docs/cadrage.md:428). Fini quand le README du spike est complété pour iOS, que le flux tourne dans le job macOS, que tu as tranché les lignes E concernées et que docs/criteres.md est mis à jour comme à la tâche 10. Critères : comme la tâche 10.
 15. **Décisions d'accessibilité**, avec toi, une question à la fois : point 14 du §14 (annonce des erreurs, critères qualitatifs à mesurer) et points 14 et 15 d'À trancher (pastille choisie, halos).
     - Fini quand ils sont tranchés, leurs lignes complétées dans docs/criteres.md, A11-01 compris pour les paires des points 14 et 15, et le test de la tâche 9 ajusté. Critères : A11-01, A11-06, A11-09, A11-10, A11-11.
@@ -202,6 +200,22 @@ Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-
    - Choix (tes réponses du 2026-11-28) : XcodeGen 2.49.0 (MIT), binaire vérifié par l'empreinte sha256 de l'API GitHub, universel x86_64 et arm64. Écarté : project.pbxproj commité, Tuist 4.218.5, projet du modèle JetBrains (format Xcode 14). Le .xcodeproj est généré, pas commité, et ne s'ouvre que sur un Mac.
    - Écarts à docs/cadrage.md:421 : `workflow_dispatch`, et les PR qui touchent iOS (filtre `paths`), car workflow_dispatch n'agit que si le workflow existe sur main (https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows). Sur une PR, le filtre porte sur toute la PR (diff à trois points, https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax, « Git diff comparisons ») : le job tourne à chaque commit d'une PR qui touche iOS, même un commit de doc (vu sur c082c04).
    - Supposé, réversible : iOS 17 minimum (performAccessibilityAudit, docs/cadrage.md:384). Le module partagé n'est pas lié à l'app : SKIE, tâche 13.
+   - docs/criteres.md : inchangé.
+- 2026-11-29 : **tâche 13 close** : squelette iOS branché sur le module partagé. PR #3 (https://github.com/pierrecanthelou/veganbrain/pull/3), empilée sur la PR #2 puis fusionnée après elle. Vert au premier passage, run 46198943660 (commit a470dfe, https://github.com/pierrecanthelou/veganbrain/actions/runs/46198943660), 20 min sur iPhone 17 Pro (iOS 26.5), Xcode 26.6. Après le merge, vert aussi sur main (commit faecc24) : CI macOS au push (run 46247470691), CI Linux (46247470669), puis premier run planifié (46259380900, https://github.com/pierrecanthelou/veganbrain/actions/runs/46259380900, 2026-11-29 de 11:52 à 12:12 UTC, 20 min). Ce run a le même résumé et les trois mêmes témoins en échec que la PR, et l'app y est lancée (PID 13864). Il a démarré à 11:52 UTC pour un cron de 3 h 17 UTC : cause du retard non établie.
+   - Contenu :
+     - SKIE 0.10.16 et framework statique `Partage`, le nom « shared » entrant en conflit avec SKIE (touchlab/SKIE#131). Statistiques de build de SKIE coupées : par défaut, elles partent chez un tiers avec des informations Git (https://skie.touchlab.co/Analytics, lu le 2026-11-28).
+     - Jetons.swift généré depuis tokens.json par la tâche Gradle `genererJetonsSwift`, avec les mêmes validations que la version Kotlin.
+     - Écran à deux onglets, un `NavigationStack(path:root:)` par onglet, avec un chemin `[Route]` (iosApp/VeganBrain/EcranPrincipal.swift). docs/cadrage.md:438 est sourcé par la doc Apple. La barre d'onglets est dessinée d'après la maquette (Main.dc.html:87-100), pas avec `TabView` : deux boutons dans un conteneur `.isTabBar`, l'onglet courant porte `.isSelected`. L'état vient d'`OngletsPresenter`, commun avec Android.
+   - Fini quand, vérifié dans le résumé du job (`resume-tests.py ios`, « Suites exigées absentes : aucune », « Suites en échec : aucune ») :
+     - LIS-08 en XCUITest : `OngletsUITests`, 1 test au vert, qui touche Recettes puis Produits et lit `isSelected`.
+     - Couleurs Swift : `JetonsTests`, 1 test au vert. Il relit tokens.json dans le bundle de test et compare chaque couleur des deux palettes, pas une seule, en sRGB et en opacité.
+     - Restent au vert sur simulateur : `OngletsPresenterTest` (3) et `ContrastesTest` (5). L'app est lancée (« App lancée, PID 13588 vivant après 10 s »).
+   - Essai d'échec : sans Swift ni Xcode sur ce poste, il est confié à trois témoins dans le job (`scripts/ci/temoins-ios.sh`), sur le modèle du témoin du scan de la tâche 11. Chacun casse une ligne et exige une assertion en échec ; un échec de build ne compte pas. Résultats du run 46198943660 :
+     - `jetons-fond-clair` (#EAF4EA changé en #EAF4EB) : code de sortie 65, 1 assertion en échec dans `JetonsTests` ;
+     - `lis08-navigation` (intention non envoyée) et `lis08-marque` (trait « sélectionné » retiré) : code de sortie 65, 1 assertion en échec dans `OngletsUITests` chacun.
+
+     Mêmes trois lignes aux deux runs de main (push et planifié).
+   - Vérifiés par le build et les tests de la CI, alors qu'ils étaient non vérifiés à l'écriture : la compilation Swift 6 du `for await` sur le StateFlow vu par SKIE, et le fait que XCUITest voit les onglets comme des boutons.
    - docs/criteres.md : inchangé.
 
 ## À trancher
