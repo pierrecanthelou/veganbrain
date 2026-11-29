@@ -11,8 +11,11 @@ Suites exigées (docs/suivi.md, tâche 11) :
 - ThemeSystemeTest : A11-08 (connectedDebugAndroidTest)
 - flux Maestro « onglets » (spikes/maestro/flows/onglets.yaml)
 
-Profil ios (tâche 12) : les mêmes tests de commonTest sur simulateur (iosSimulatorArm64Test), et le
-lancement de l'app SwiftUI vide (scripts/ci/lancer-app-ios.sh).
+Profil ios (tâches 12 et 13) : les mêmes tests de commonTest sur simulateur (iosSimulatorArm64Test),
+le lancement de l'app SwiftUI (scripts/ci/lancer-app-ios.sh), ses tests (scripts/ci/tester-app-ios.sh) :
+- JetonsTests : couleurs Swift générées égales à docs/design/tokens.json
+- OngletsUITests : LIS-08 en XCUITest
+et leurs témoins (scripts/ci/temoins-ios.sh), qui doivent tous avoir fait échouer leur test.
 """
 
 import glob
@@ -40,11 +43,18 @@ PROFILS = {
         "rapports": [
             ("iosSimulatorArm64Test", "shared/build/test-results/iosSimulatorArm64Test/*.xml"),
             ("simulateur", "build/ios/lancement.xml"),
+            ("xcodebuild test", "build/ios/tests.xml"),
+            ("témoins", "build/ios/temoins.xml"),
         ],
         "exigees": {
             "OngletsPresenterTest": "LIS-08",
             "ContrastesTest": "A11-01",
             "lancement": "app SwiftUI lancée",
+            "JetonsTests": "jetons Swift = tokens.json",
+            "OngletsUITests": "LIS-08, XCUITest",
+            "jetons-fond-clair": "témoin de JetonsTests",
+            "lis08-navigation": "témoin d'OngletsUITests",
+            "lis08-marque": "témoin d'OngletsUITests",
         },
     },
 }

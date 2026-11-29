@@ -2,7 +2,7 @@
 # Lancement de l'app iOS vide sur simulateur (tâche 12), après `xcodegen generate`.
 #
 # 1. Choix du simulateur : le premier iPhone disponible du runtime iOS le plus récent, lu dans
-#    `xcrun simctl list -j` plutôt qu'un nom codé en dur.
+#    `xcrun simctl list -j` plutôt qu'un nom codé en dur (scripts/ci/choisir-simulateur.py).
 # 2. Build Debug pour ce simulateur, installation, lancement.
 # 3. Preuve du lancement : le processus rendu par `simctl launch` vit encore 10 s plus tard
 #    (les apps du simulateur sont des processus de l'hôte), et une capture d'écran est gardée.
@@ -14,22 +14,7 @@ sortie="build/ios"
 mkdir -p "$sortie"
 identifiant="app.veganbrain.ios"
 
-read -r udid nom runtime < <(xcrun simctl list devices available -j | python3 -c '
-import json, re, sys
-appareils = json.load(sys.stdin)["devices"]
-def version(cle):
-    m = re.search(r"iOS-(\d+)-(\d+)", cle)
-    return (int(m.group(1)), int(m.group(2))) if m else None
-runtimes = sorted((v, k) for k in appareils if (v := version(k)))
-for v, cle in reversed(runtimes):
-    iphones = [a for a in appareils[cle] if a["name"].startswith("iPhone")]
-    if iphones:
-        a = iphones[0]
-        print(a["udid"], a["name"].replace(" ", "_"), "iOS-%d.%d" % v)
-        break
-else:
-    sys.exit("Aucun simulateur iPhone disponible")
-')
+read -r udid nom runtime < <(xcrun simctl list devices available -j | python3 scripts/ci/choisir-simulateur.py)
 [ -n "${udid:-}" ] || { echo "::error::Aucun simulateur iPhone trouvé"; exit 1; }
 echo "Simulateur : $nom ($runtime), $udid"
 

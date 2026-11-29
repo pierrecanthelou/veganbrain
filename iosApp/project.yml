@@ -1,24 +1,58 @@
-# Projet Xcode de l'app iOS (tâche 12, docs/suivi.md), généré par XcodeGen 2.49.0 :
+# Projet Xcode de l'app iOS (tâches 12 et 13, docs/suivi.md), généré par XcodeGen 2.49.0 :
 #   xcodegen generate --spec iosApp/project.yml
 # Le .xcodeproj n'est pas commité (.gitignore) : ce fichier est la source. XcodeGen exige Xcode,
 # la génération se fait donc dans le job macOS (.github/workflows/ci-macos.yml) ou sur un Mac.
 # Référence des clés : Docs/ProjectSpec.md du tag 2.49.0 de yonaskolb/XcodeGen.
 #
 # iOS 17 au minimum : performAccessibilityAudit (XCUITest) l'exige (docs/cadrage.md:384).
-# Le module partagé n'est pas encore lié : il sera branché par SKIE à la tâche 13.
+#
+# Module partagé (tâche 13) : framework Kotlin « Partage », lu à travers SKIE (shared/build.gradle.kts),
+# branché par l'intégration directe de Kotlin Multiplatform : une phase de script appelle
+# `embedAndSignAppleFrameworkForXcode`, qui construit le framework pour la configuration et le SDK
+# demandés par Xcode ; FRAMEWORK_SEARCH_PATHS pointe sur son dossier de sortie. Mêmes réglages que le
+# modèle officiel KMP-App-Template (script « Compile Kotlin Framework », ENABLE_USER_SCRIPT_SANDBOXING,
+# FRAMEWORK_SEARCH_PATHS), relu le 2026-11-28. Le framework est statique : rien à embarquer.
+# Le même script génère Jetons.swift depuis docs/design/tokens.json (tâche Gradle genererJetonsSwift).
 
 name: VeganBrain
 options:
   bundleIdPrefix: app.veganbrain
   deploymentTarget:
     iOS: "17.0"
+
+# Réglages communs à l'app et au test unitaire, qui lit les types de l'app et donc le module Partage.
+settingGroups:
+  modulePartage:
+    FRAMEWORK_SEARCH_PATHS: $(inherited) $(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
+
 targets:
   VeganBrain:
     type: application
     platform: iOS
     sources:
       - path: VeganBrain
+      # Généré par la phase de script ci-dessous ; `optional` : absent avant le premier build.
+      - path: ../shared/build/generated/veganbrain/jetons/swift/Jetons.swift
+        optional: true
+        buildPhase: sources
+    preBuildScripts:
+      - name: Module partagé et jetons (Gradle)
+        # Le modèle KMP-App-Template, plus la génération des jetons. OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED
+        # saute Gradle quand le framework est déjà construit (témoins, scripts/ci/temoins-ios.sh).
+        script: |
+          if [ "YES" = "$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED" ]; then
+            echo "Gradle sauté : OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED vaut YES"
+            exit 0
+          fi
+          cd "$SRCROOT/.."
+          ./gradlew :shared:embedAndSignAppleFrameworkForXcode :shared:genererJetonsSwift
+        outputFiles:
+          - $(SRCROOT)/../shared/build/generated/veganbrain/jetons/swift/Jetons.swift
+        # Toujours lancé : Gradle décide lui-même de ce qui est à jour.
+        basedOnDependencyAnalysis: false
+        showEnvVars: false
     settings:
+      groups: [modulePartage]
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.veganbrain.ios
         PRODUCT_NAME: VeganBrain
@@ -29,5 +63,52 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: VeganBrain
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
-    # Schéma partagé, nécessaire à `xcodebuild -scheme` (section « Target Scheme » de ProjectSpec.md).
-    scheme: {}
+        # Gradle écrit hors des chemins déclarés au script (modèle KMP-App-Template).
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+      configs:
+        # Une seule architecture, celle du simulateur ou de l'appareil visé : le framework n'est
+        # construit que pour iosArm64 et iosSimulatorArm64 (shared/build.gradle.kts).
+        Debug:
+          ONLY_ACTIVE_ARCH: YES
+    # Schéma partagé, nécessaire à `xcodebuild -scheme` (section « Target Scheme » de ProjectSpec.md),
+    # avec les deux cibles de test pour `xcodebuild test` (scripts/ci/tester-app-ios.sh).
+    scheme:
+      testTargets:
+        - VeganBrainTests
+        - VeganBrainUITests
+
+  # Test unitaire hébergé dans l'app : les couleurs de Jetons.swift contre docs/design/tokens.json.
+  # XcodeGen règle TEST_HOST pour un test unitaire qui dépend d'une app (ProjectSpec.md, Target) ;
+  # TEST_HOST et BUNDLE_LOADER sont écrits ici pour ne pas dépendre de ce réglage implicite.
+  VeganBrainTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: VeganBrainTests
+      # L'oracle du test : tokens.json lui-même, copié dans le bundle de test.
+      - path: ../docs/design/tokens.json
+        buildPhase: resources
+    dependencies:
+      - target: VeganBrain
+    settings:
+      groups: [modulePartage]
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.veganbrain.ios.tests
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/VeganBrain.app/VeganBrain
+        BUNDLE_LOADER: $(TEST_HOST)
+
+  # Test d'interface : LIS-08 sur la barre d'onglets.
+  VeganBrainUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: VeganBrainUITests
+    dependencies:
+      - target: VeganBrain
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.veganbrain.ios.uitests
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: YES

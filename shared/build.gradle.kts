@@ -3,6 +3,17 @@ import java.math.BigDecimal
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kmp.library)
+    // SKIE 0.10.16 (gradle/libs.versions.toml) : Flow, enums et classes scellées lisibles en Swift.
+    // Appliqué ici seulement, le module qui produit le framework iOS (https://skie.touchlab.co/Installation).
+    alias(libs.plugins.skie)
+}
+
+// SKIE collecte et envoie par défaut des statistiques de build, Git compris. Tout est coupé, collecte
+// et envoi (https://skie.touchlab.co/Analytics, « Disabling SKIE analytics », lu le 2026-11-28).
+skie {
+    analytics {
+        enabled.set(false)
+    }
 }
 
 // Adresse de contact du User-Agent OFF (OFF-02, docs/criteres.md:195).
@@ -58,6 +69,22 @@ val genererJetons = tasks.register("genererJetons") {
     }
 }
 
+// Les mêmes jetons en Swift (tâche 13) : Jetons.swift, compilé dans l'app iOS (iosApp/project.yml).
+// Lancée par le script « Module partagé » du projet Xcode, et par la CI avant XcodeGen.
+val genererJetonsSwift = tasks.register("genererJetonsSwift") {
+    val entree = fichierJetons
+    val sortie = layout.buildDirectory.file("generated/veganbrain/jetons/swift/Jetons.swift")
+    inputs.file(entree)
+    outputs.file(sortie)
+    doLast {
+        @Suppress("UNCHECKED_CAST")
+        val json = groovy.json.JsonSlurper().parse(entree.asFile, "UTF-8") as Map<String, Any?>
+        val fichier = sortie.get().asFile
+        fichier.parentFile.mkdirs()
+        fichier.writeText(GenerateurJetons(json).swift())
+    }
+}
+
 kotlin {
     jvmToolchain(17)
 
@@ -69,8 +96,16 @@ kotlin {
         minSdk = 26
     }
 
-    iosArm64()
-    iosSimulatorArm64()
+    // Framework lu par l'app iOS, en intégration directe : le script du projet Xcode appelle
+    // embedAndSignAppleFrameworkForXcode (https://kotlinlang.org/docs/multiplatform/multiplatform-direct-integration.html).
+    // Nom « Partage » : un framework nommé « shared » entre en conflit avec SKIE (touchlab/SKIE#131).
+    // Statique, comme le modèle KMP-App-Template de JetBrains : rien à embarquer dans l'app.
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { cible ->
+        cible.binaries.framework {
+            baseName = "Partage"
+            isStatic = true
+        }
+    }
 
     sourceSets {
         commonMain {
@@ -109,17 +144,26 @@ class GenerateurJetons(private val json: Map<String, Any?>) {
     private fun Map<String, Any?>.texte(cle: String, ou: String): String =
         this[cle] as? String ?: error("tokens.json : texte attendu pour $ou.$cle.")
 
-    // Mots réservés de Kotlin (https://kotlinlang.org/docs/keyword-reference.html, « Hard keywords »).
+    // Un nom doit être valable dans les deux langages : mots réservés de Kotlin
+    // (https://kotlinlang.org/docs/keyword-reference.html, « Hard keywords »), puis de Swift
+    // (swiftlang/swift-book, TSPL.docc/ReferenceManual/LexicalStructure.md, « Keywords and Punctuation »,
+    // commit 0bb7be94c723).
     private val reserves = setOf(
         "as", "break", "class", "continue", "do", "else", "false", "for", "fun", "if", "in", "interface",
         "is", "null", "object", "package", "return", "super", "this", "throw", "true", "try", "typealias",
         "typeof", "val", "var", "when", "while",
+    ) + setOf(
+        "associatedtype", "await", "borrowing", "case", "catch", "consuming", "default", "defer", "deinit",
+        "enum", "extension", "fallthrough", "fileprivate", "func", "guard", "import", "init", "inout",
+        "internal", "let", "nil", "nonisolated", "open", "operator", "precedencegroup", "private",
+        "protocol", "public", "repeat", "rethrows", "self", "static", "struct", "subscript", "switch",
+        "throws", "where",
     )
     private val declares = mutableMapOf<String, MutableSet<String>>()
 
     private fun nom(brut: String, ou: String): String {
         require(brut.matches(formeNom)) { "tokens.json : nom de jeton inattendu « $brut » ($ou)." }
-        require(brut !in reserves) { "tokens.json : « $brut » est un mot réservé de Kotlin ($ou)." }
+        require(brut !in reserves) { "tokens.json : « $brut » est un mot réservé de Kotlin ou de Swift ($ou)." }
         return brut.split('-')
             .mapIndexed { i, p -> if (i == 0) p else p.replaceFirstChar(Char::uppercase) }
             .joinToString("")
@@ -129,15 +173,18 @@ class GenerateurJetons(private val json: Map<String, Any?>) {
     private fun declaration(brut: String, ou: String, groupe: String): String {
         val n = nom(brut, ou)
         require(declares.getOrPut(groupe) { mutableSetOf() }.add(n)) {
-            "tokens.json : « $brut » donne le nom Kotlin « $n », déjà pris dans $groupe."
+            "tokens.json : « $brut » donne le nom « $n », déjà pris dans $groupe."
         }
         return n
     }
 
-    private fun hex(brut: String?, ou: String): String {
+    /** Les six chiffres de #RRGGBB, en majuscules. */
+    private fun rgb(brut: String?, ou: String): String {
         require(brut != null && brut.matches(formeHex)) { "tokens.json : couleur #RRGGBB attendue pour $ou." }
-        return "Couleur(0x" + brut.substring(1).uppercase() + ")"
+        return brut.substring(1).uppercase()
     }
+
+    private fun hex(brut: String?, ou: String): String = "Couleur(0x" + rgb(brut, ou) + ")"
 
     private fun px(brut: String, ou: String): Int =
         formePx.matchEntire(brut)?.groupValues?.get(1)?.toInt()
@@ -252,6 +299,116 @@ class GenerateurJetons(private val json: Map<String, Any?>) {
                     .append("graisse = ${graisse(it["fontWeight"], n)})\n")
             }
         }
+        sb.append("    }\n}\n")
+        return sb.toString()
+    }
+
+    /** Usage en commentaire de documentation Swift, sur une ligne. */
+    private fun docSwift(usage: Any?, retrait: String): String {
+        val texte = (usage as? String)?.trim().orEmpty().replace(Regex("\\s+"), " ")
+        return if (texte.isEmpty()) "" else "$retrait/// $texte\n"
+    }
+
+    /**
+     * Les mêmes jetons en Swift (Jetons.swift, tâche 13), avec les mêmes validations que kotlin().
+     * Les types Rayon, Famille et StyleTexte sont écrits à la main (iosApp/VeganBrain/Design/TypesJetons.swift),
+     * comme leurs équivalents Kotlin (shared/src/commonMain/kotlin/app/veganbrain/design/Types.kt).
+     * Unités : 1 px des maquettes = 1 pt.
+     */
+    fun swift(): String {
+        val version = entier(json["version"], "version")
+        val couleurs = json["color"].objet("color")
+        val ids = couleurs["themes"].liste("color.themes").map { it.texte("id", "color.themes") }
+        require(ids == themes) { "tokens.json : thèmes attendus $themes, trouvés $ids." }
+
+        val bases = couleurs["tokens"].liste("color.tokens")
+        val derives = couleurs["derived"].liste("color.derived")
+        val nomsBases = bases.map { it.texte("name", "color.tokens") }
+        val nomsDerives = derives.map { it.texte("name", "color.derived") }
+        val tous = nomsBases + nomsDerives
+        require(tous.size == tous.toSet().size) { "tokens.json : nom de couleur en double." }
+
+        fun valeurBase(nomBrut: String, theme: String): String {
+            val jeton = bases.first { it["name"] == nomBrut }
+            return rgb(jeton["value"].objet("$nomBrut.value")[theme] as? String, "$nomBrut.$theme")
+        }
+
+        val sb = StringBuilder()
+        sb.append("// Fichier généré par la tâche genererJetonsSwift (shared/build.gradle.kts)\n")
+        sb.append("// depuis docs/design/tokens.json, version $version. Ne pas modifier.\n")
+        sb.append("import SwiftUI\n\n")
+
+        sb.append("/// Couleurs d'un thème : color.tokens (opaques) puis color.derived (avec opacité).\n")
+        sb.append("struct Palette: Sendable {\n")
+        bases.forEach { sb.append(docSwift(it["usage"], "    ")).append("    let ${declaration(it.texte("name", "color.tokens"), "color.tokens", "Palette")}: Color\n") }
+        derives.forEach { sb.append(docSwift(it["usage"], "    ")).append("    let ${declaration(it.texte("name", "color.derived"), "color.derived", "Palette")}: Color\n") }
+        sb.append("}\n\n")
+
+        sb.append("enum Jetons {\n")
+        sb.append("    static let version = $version\n")
+        for (theme in themes) {
+            val lignes = mutableListOf<String>()
+            nomsBases.forEach { n -> lignes += "        ${nom(n, "color.tokens")}: couleur(0x${valeurBase(n, theme)})" }
+            derives.forEach {
+                val n = it.texte("name", "color.derived")
+                val source = it.texte("color", "color.derived.$n")
+                val couleur = if (source.startsWith("#")) {
+                    rgb(source, "$n.color")
+                } else {
+                    require(source in nomsBases) { "tokens.json : $n renvoie à une couleur inconnue." }
+                    valeurBase(source, theme)
+                }
+                val a = alpha(it["alpha"].objet("color.derived.$n.alpha")[theme], "$n.alpha.$theme")
+                lignes += "        ${nom(n, "color.derived")}: couleur(0x$couleur, opacite: $a)"
+            }
+            // Pas de virgule après le dernier argument : Swift ne l'accepte qu'à partir de la version 6.1.
+            sb.append("\n    static let $theme = Palette(\n").append(lignes.joinToString(",\n")).append("\n    )\n")
+        }
+
+        sb.append("\n    /// spacing.tokens, en points.\n    enum Espacements {\n")
+        json["spacing"].objet("spacing")["tokens"].liste("spacing.tokens").forEach {
+            val n = it.texte("name", "spacing.tokens")
+            sb.append(docSwift(it["usage"], "        "))
+                .append("        static let ${declaration(n, "spacing.tokens", "Espacements")}: CGFloat = ${px(it.texte("value", n), n)}\n")
+        }
+        sb.append("    }\n")
+
+        sb.append("\n    /// radius.tokens, en points ; « full » devient Rayon.complet.\n    enum Rayons {\n")
+        json["radius"].objet("radius")["tokens"].liste("radius.tokens").forEach {
+            val n = it.texte("name", "radius.tokens")
+            val v = it.texte("value", n)
+            val rayon = if (v == "full") "Rayon.complet" else "Rayon.px(${px(v, n)})"
+            sb.append(docSwift(it["usage"], "        ")).append("        static let ${declaration(n, "radius.tokens", "Rayons")} = $rayon\n")
+        }
+        sb.append("    }\n")
+
+        val typo = json["type"].objet("type")
+        val familles = typo["families"].objet("type.families").keys
+        require(familles == setOf("display", "sans")) { "tokens.json : familles attendues display et sans." }
+        sb.append("\n    /// type.groups, tailles et interlignes en points.\n    enum Textes {\n")
+        typo["groups"].liste("type.groups").forEach { groupe ->
+            val famille = groupe.texte("family", "type.groups")
+            require(famille in familles) { "tokens.json : famille inconnue « $famille »." }
+            groupe["styles"].liste("type.groups.styles").forEach {
+                val n = it.texte("name", "type.styles")
+                sb.append("        static let ${declaration(n, "type.styles", "Textes")} = StyleTexte(")
+                    .append("famille: .$famille, ")
+                    .append("taillePx: ${px(it.texte("fontSize", n), "$n.fontSize")}, ")
+                    .append("interlignePx: ${px(it.texte("lineHeight", n), "$n.lineHeight")}, ")
+                    .append("graisse: ${graisse(it["fontWeight"], n)})\n")
+            }
+        }
+        sb.append("    }\n")
+
+        sb.append("\n    /// #RRGGBB de tokens.json, dans l'espace sRGB.\n")
+        sb.append("    private static func couleur(_ rgb: UInt32, opacite: Double = 1) -> Color {\n")
+        sb.append("        Color(\n")
+        sb.append("            .sRGB,\n")
+        sb.append("            red: Double((rgb >> 16) & 0xFF) / 255,\n")
+        sb.append("            green: Double((rgb >> 8) & 0xFF) / 255,\n")
+        sb.append("            blue: Double(rgb & 0xFF) / 255,\n")
+        sb.append("            opacity: opacite\n")
+        sb.append("        )\n")
         sb.append("    }\n}\n")
         return sb.toString()
     }

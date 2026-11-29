@@ -9,6 +9,9 @@ activityCompose = "1.13.0"
 # Dernières stables de Google Maven (group-index.xml d'androidx.test et androidx.test.ext, relu le 2026-11-27).
 androidxTestRunner = "1.7.0"
 androidxTestExtJunit = "1.3.0"
+# SKIE 0.10.16 (2026-11-10), qui prend en charge Kotlin 2.4.21 (notes de version de touchlab/SKIE,
+# relues le 2026-11-28 ; docs/suivi.md, tâche 13).
+skie = "0.10.16"
 
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
@@ -29,3 +32,4 @@ kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref 
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-kmp-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
+skie = { id = "co.touchlab.skie", version.ref = "skie" }
