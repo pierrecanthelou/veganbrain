@@ -34,6 +34,17 @@ final class Delegue: NSObject, UIApplicationDelegate, UNUserNotificationCenterDe
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        // Sonde de scripts/ci/maestro-ios.sh, lancée par `simctl launch --stdout=…` avant un essai :
+        // l'état des deux autorisations sur une ligne, puis l'app se ferme. Lire cet état ne fait
+        // apparaître aucune boîte.
+        if ProcessInfo.processInfo.arguments.contains("--etat-autorisations") {
+            UNUserNotificationCenter.current().getNotificationSettings { reglages in
+                let camera = AVCaptureDevice.authorizationStatus(for: .video)
+                print("etat notifications=\(nomNotifications(reglages.authorizationStatus)) camera=\(nomCamera(camera))")
+                fflush(stdout)
+                exit(0)
+            }
+        }
         return true
     }
 
@@ -56,6 +67,28 @@ final class Delegue: NSObject, UIApplicationDelegate, UNUserNotificationCenterDe
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
         completionHandler([.banner, .list])
+    }
+}
+
+/// Noms des états d'autorisation écrits par la sonde, ceux de l'API.
+private func nomNotifications(_ statut: UNAuthorizationStatus) -> String {
+    switch statut {
+    case .notDetermined: return "notDetermined"
+    case .denied: return "denied"
+    case .authorized: return "authorized"
+    case .provisional: return "provisional"
+    case .ephemeral: return "ephemeral"
+    @unknown default: return "inconnu-\(statut.rawValue)"
+    }
+}
+
+private func nomCamera(_ statut: AVAuthorizationStatus) -> String {
+    switch statut {
+    case .notDetermined: return "notDetermined"
+    case .restricted: return "restricted"
+    case .denied: return "denied"
+    case .authorized: return "authorized"
+    @unknown default: return "inconnu-\(statut.rawValue)"
     }
 }
 
