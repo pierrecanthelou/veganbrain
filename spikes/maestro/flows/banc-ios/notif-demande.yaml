@@ -1,0 +1,19 @@
+# RAP-04 sur iOS : la boîte système s'ouvre-t-elle à la première demande quand l'autorisation est
+# laissée « unset » ? La doc dit que Maestro touche « Allow » de lui-même sur iOS quand le flux règle
+# `notifications` (https://docs.maestro.dev/maestro-flows/flow-control-and-logic/permissions).
+# Le banc est réinstallé avant chaque flux (scripts/ci/maestro-ios.sh) : l'autorisation part de zéro.
+appId: app.veganbrain.banc
+---
+- launchApp:
+    permissions:
+      notifications: unset
+- tapOn: "Demander notifications"
+- extendedWaitUntil:
+    visible: "Allow"
+    timeout: 10000
+- takeScreenshot: boite-notifications
+- tapOn: "Allow"
+- assertVisible: "Notifications accordées"
+- tapOn: "Demander notifications"
+- assertNotVisible: "Allow"
+- assertVisible: "Notifications accordées"

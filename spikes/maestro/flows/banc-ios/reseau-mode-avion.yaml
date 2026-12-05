@@ -1,0 +1,12 @@
+# Mode avion sur simulateur : d'après la doc, `setAirplaneMode` passe sans effet sur iOS
+# (https://docs.maestro.dev/reference/commands-available/setairplanemode). Le flux le vérifie :
+# la commande ne doit pas échouer, et le réseau doit rester joignable.
+appId: app.veganbrain.banc
+---
+- launchApp
+- setAirplaneMode: enabled
+- tapOn: "Sonder le réseau"
+- extendedWaitUntil:
+    visible: "Réseau : joignable.*"
+    timeout: 15000
+- setAirplaneMode: disabled

@@ -1,6 +1,7 @@
-# Flux technique du squelette (tâche 10), repris par la CI Linux (tâche 11).
+# Flux technique du squelette (tâche 10), repris par la CI Linux (tâche 11) et par la CI macOS (tâche 14),
+# sur les deux plateformes avec le même fichier.
 # Les onglets sont visés par leur identifiant commun (docs/criteres.md §13).
-appId: app.veganbrain
+appId: ${APP_ID} # app.veganbrain (Android) ou app.veganbrain.ios, passé par -e APP_ID=…
 ---
 - launchApp:
     clearState: true

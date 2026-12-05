@@ -1,0 +1,12 @@
+# RAP-12 sur iOS, autre voie : `notifications: deny` au lancement. D'après la doc, Maestro touche
+# alors lui-même le refus dans la boîte ; l'app doit se voir refusée.
+appId: app.veganbrain.banc
+---
+- launchApp:
+    permissions:
+      notifications: deny
+- tapOn: "Demander notifications"
+- extendedWaitUntil:
+    visible: "Notifications refusées"
+    timeout: 10000
+- assertNotVisible: "Allow"

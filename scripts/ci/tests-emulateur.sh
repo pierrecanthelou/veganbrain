@@ -24,7 +24,9 @@ trap diagnostic EXIT
 ./gradlew :androidApp:installDebug
 
 mkdir -p build/maestro
+# APP_ID : le même flux sert à l'app iOS (scripts/ci/maestro-ios.sh), dont l'identifiant diffère.
 maestro test --no-ansi \
+    -e APP_ID=app.veganbrain \
     --format JUNIT --output build/maestro/rapport.xml \
     --test-output-dir build/maestro/sortie \
     spikes/maestro/flows/onglets.yaml

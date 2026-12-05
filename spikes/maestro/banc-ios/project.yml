@@ -1,0 +1,35 @@
+# Banc iOS du spike Maestro (tâche 14, docs/suivi.md) : app jetable, équivalent de spikes/maestro/banc/
+# sous Android. Elle demande l'autorisation de notifier, programme une notification qui rouvre l'app,
+# demande la caméra et compte les images reçues, et sonde le réseau. Chaque résultat s'affiche en
+# texte, pour que Maestro le lise.
+#
+# Généré par XcodeGen 2.49.0, comme iosApp/project.yml, dans le job macOS (scripts/ci/maestro-ios.sh) :
+#   xcodegen generate --spec spikes/maestro/banc-ios/project.yml
+# Pas de schéma : le script construit par `-target`. Le .xcodeproj n'est pas commité (.gitignore).
+# Swift 5 : code jetable, sans le contrôle strict de la concurrence du mode Swift 6.
+
+name: BancMaestro
+options:
+  bundleIdPrefix: app.veganbrain
+  deploymentTarget:
+    iOS: "17.0"
+
+targets:
+  BancMaestro:
+    type: application
+    platform: iOS
+    sources:
+      - path: BancMaestro
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.veganbrain.banc
+        PRODUCT_NAME: BancMaestro
+        SWIFT_VERSION: "5.0"
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Banc Maestro
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        # Sans cette phrase, iOS arrête l'app à la demande d'accès à la caméra.
+        INFOPLIST_KEY_NSCameraUsageDescription: "Le banc du spike Maestro ouvre la caméra pour compter les images reçues."

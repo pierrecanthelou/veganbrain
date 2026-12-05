@@ -1,0 +1,10 @@
+# Défaut de launchApp sur iOS, sans `permissions` : « all permissions are allowed » d'après la doc.
+# Sur Android 16, ce défaut était sans effet (spikes/maestro/README.md, point 3).
+appId: app.veganbrain.banc
+---
+- launchApp
+- tapOn: "Demander notifications"
+- extendedWaitUntil:
+    visible: "Notifications accordées"
+    timeout: 10000
+- assertNotVisible: "Allow"

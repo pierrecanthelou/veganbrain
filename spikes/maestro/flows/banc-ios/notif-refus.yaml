@@ -1,0 +1,15 @@
+# RAP-12 sur iOS : refus dans la boîte système, puis aucune notification ne part.
+# « Don’t Allow » s'écrit avec une apostrophe typographique : le point de l'expression la couvre.
+appId: app.veganbrain.banc
+---
+- launchApp:
+    permissions:
+      notifications: unset
+- tapOn: "Demander notifications"
+- extendedWaitUntil:
+    visible: "Don.t Allow"
+    timeout: 10000
+- tapOn: "Don.t Allow"
+- assertVisible: "Notifications refusées"
+- tapOn: "Poster notification"
+- assertVisible: "Notifications non accordées"

@@ -1,6 +1,7 @@
-# CI macOS (tâches 12 et 13, docs/suivi.md) : module partagé compilé et testé pour iOS, app SwiftUI
+# CI macOS (tâches 12, 13 et 14, docs/suivi.md) : module partagé compilé et testé pour iOS, app SwiftUI
 # générée par XcodeGen, construite et lancée sur simulateur, puis ses tests : couleurs Swift générées
-# contre docs/design/tokens.json, LIS-08 en XCUITest, et les témoins qui prouvent que ces tests mordent.
+# contre docs/design/tokens.json, LIS-08 en XCUITest, le flux Maestro du squelette (le même que sous
+# Android), les flux du spike Maestro iOS sur les PR, et les témoins qui prouvent que les tests mordent.
 #
 # Déclencheurs : push sur main et la nuit (docs/cadrage.md:423), plus deux écarts annoncés :
 # - workflow_dispatch, pour essayer une branche. GitHub ne l'accepte que si ce fichier existe déjà
@@ -31,6 +32,9 @@ on:
       - 'scripts/ci/junit-xcodebuild.py'
       - 'scripts/ci/temoins-ios.sh'
       - 'scripts/ci/resume-tests.py'
+      - 'scripts/ci/installer-maestro.sh'
+      - 'scripts/ci/maestro-ios.sh'
+      - 'spikes/maestro/**'
   push:
     branches: [main]
   schedule:
@@ -48,7 +52,8 @@ jobs:
   ios:
     name: Module partagé iOS, app sur simulateur
     runs-on: macos-26 # arm64, Xcode 26.6 par défaut (images/macos/macos-26-arm64-Readme.md d'actions/runner-images)
-    timeout-minutes: 60
+    # 90 min : le spike Maestro (tâche 14) rejoue chaque flux trois fois sur les PR.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -83,6 +88,21 @@ jobs:
       - name: Tests de l'app (jetons Swift, XCUITest LIS-08)
         run: bash scripts/ci/tester-app-ios.sh
 
+      # Maestro 2.12.1, même version et même empreinte que la CI Linux. Java 17 vient de setup-java.
+      - name: Installation de Maestro
+        run: bash scripts/ci/installer-maestro.sh
+
+      # Avant les témoins, qui reconstruisent l'app avec une ligne cassée. `continue-on-error` : un
+      # incident de Maestro ne doit pas masquer les témoins ; le flux onglets reste exigé par le résumé.
+      # Les flux du spike ne tournent que sur les PR et à la main, pas la nuit ni sur main.
+      # 50 min au plus, pour laisser au job (90 min) le temps des témoins et des rapports.
+      - name: Maestro sur simulateur (flux onglets, spike iOS)
+        continue-on-error: true
+        timeout-minutes: 50
+        env:
+          SPIKE_MAESTRO: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
+        run: bash scripts/ci/maestro-ios.sh
+
       - name: Témoins des tests de l'app
         run: bash scripts/ci/temoins-ios.sh
 
@@ -101,4 +121,5 @@ jobs:
             build/ios/lancement.png
             build/ios/*.log
             build/ios/*.xcresult/
+            build/ios/maestro/
           if-no-files-found: warn

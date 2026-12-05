@@ -1,0 +1,31 @@
+# RAP-07 sur iOS, autre voie : la bannière disparue, la notification est touchée dans le centre de
+# notifications, ouvert par un glissement depuis le haut de l'écran, à gauche de l'encoche.
+appId: app.veganbrain.banc
+---
+- launchApp:
+    permissions:
+      notifications: allow
+- tapOn: "Demander notifications"
+- extendedWaitUntil:
+    visible: "Notifications accordées"
+    timeout: 10000
+- tapOn: "Poster notification"
+- assertVisible: "Notification programmée"
+- pressKey: Home
+- extendedWaitUntil:
+    visible: ".*Rappel du banc.*"
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible: ".*Rappel du banc.*"
+    timeout: 30000
+- swipe:
+    start: 20%, 1%
+    end: 20%, 70%
+- extendedWaitUntil:
+    visible: ".*Rappel du banc.*"
+    timeout: 10000
+- takeScreenshot: centre-notifications
+- tapOn: ".*Rappel du banc.*"
+- extendedWaitUntil:
+    visible: "Ouvert depuis la notification.*"
+    timeout: 10000

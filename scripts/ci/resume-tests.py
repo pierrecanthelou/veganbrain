@@ -15,6 +15,7 @@ Profil ios (tâches 12 et 13) : les mêmes tests de commonTest sur simulateur (i
 le lancement de l'app SwiftUI (scripts/ci/lancer-app-ios.sh), ses tests (scripts/ci/tester-app-ios.sh) :
 - JetonsTests : couleurs Swift générées égales à docs/design/tokens.json
 - OngletsUITests : LIS-08 en XCUITest
+le flux Maestro « onglets » sur simulateur (scripts/ci/maestro-ios.sh, tâche 14),
 et leurs témoins (scripts/ci/temoins-ios.sh), qui doivent tous avoir fait échouer leur test.
 """
 
@@ -44,6 +45,7 @@ PROFILS = {
             ("iosSimulatorArm64Test", "shared/build/test-results/iosSimulatorArm64Test/*.xml"),
             ("simulateur", "build/ios/lancement.xml"),
             ("xcodebuild test", "build/ios/tests.xml"),
+            ("Maestro", "build/ios/maestro/rapport.xml"),
             ("témoins", "build/ios/temoins.xml"),
         ],
         "exigees": {
@@ -52,6 +54,7 @@ PROFILS = {
             "lancement": "app SwiftUI lancée",
             "JetonsTests": "jetons Swift = tokens.json",
             "OngletsUITests": "LIS-08, XCUITest",
+            "onglets": "flux Maestro",
             "jetons-fond-clair": "témoin de JetonsTests",
             "lis08-navigation": "témoin d'OngletsUITests",
             "lis08-marque": "témoin d'OngletsUITests",

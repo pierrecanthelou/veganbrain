@@ -1,6 +1,6 @@
-# Spike Maestro, volet Android (tâche 10)
+# Spike Maestro, volets Android (tâche 10) et iOS (tâche 14)
 
-But : vérifier, sur ce poste Windows et un émulateur Android, ce que Maestro sait piloter parmi les points à risque des lignes E de `docs/criteres.md` (`docs/cadrage.md:398`). Le volet iOS est à la tâche 14 ; ce qui en est dit ici vient de la documentation, sans essai.
+But : vérifier, sur ce poste Windows et un émulateur Android, ce que Maestro sait piloter parmi les points à risque des lignes E de `docs/criteres.md` (`docs/cadrage.md:398`). Le volet iOS (tâche 14) tourne dans le job macOS de la CI, faute de Mac : voir « Volet iOS » en fin de fichier. Dans les sections du volet Android, ce qui est dit d'iOS vient de la documentation, sans essai.
 
 Essais du 2026-11-27. Les chemins personnels sont retirés des sorties collées.
 
@@ -40,7 +40,7 @@ Sous la console Windows, les accents de la sortie s'affichent en « � » tant 
 - `banc/` : app Android jetable (`app.veganbrain.banc`, Java, sans dépendance), qui demande l'autorisation de notifier, poste une notification qui rouvre l'app, demande la caméra et affiche son aperçu. Chaque résultat s'affiche en texte, pour que Maestro le lise. Installation : `./gradlew -p spikes/maestro/banc installDebug`.
 - `flows/banc/*.yaml` : un flux par point, sur le banc.
 
-Lancement d'un flux : `maestro test spikes/maestro/flows/onglets.yaml`.
+Lancement d'un flux : `maestro test -e APP_ID=app.veganbrain spikes/maestro/flows/onglets.yaml`. Depuis la tâche 14, les flux de l'app (`onglets`, `paysage`, `mode-avion-on`, `mode-avion-off`) lisent leur `appId` dans `APP_ID`, pour servir aux deux plateformes : `app.veganbrain` sous Android, `app.veganbrain.ios` sous iOS. Les sorties collées plus bas datent d'avant ce changement.
 
 ## Résultats
 
@@ -85,7 +85,7 @@ Le sélecteur d'état `selected` lit l'onglet courant. Sur iOS, `id` vise l'`acc
 `setAirplaneMode: enabled|disabled` (https://docs.maestro.dev/reference/commands-available/setairplanemode). La coupure se vérifie par adb, hors Maestro :
 
 ```sh
-maestro test spikes/maestro/flows/mode-avion-on.yaml
+maestro test -e APP_ID=app.veganbrain spikes/maestro/flows/mode-avion-on.yaml
 adb shell settings get global airplane_mode_on
 adb shell dumpsys connectivity | grep -m1 "Active default network"
 adb shell "nc -z -w 5 world.openfoodfacts.org 443 && echo joignable || echo injoignable"
@@ -299,3 +299,31 @@ Avant ces répétitions, un échec isolé a été vu une fois, au premier essai 
 - boîtes d'autorisation sur simulateur, et la boîte de notification acceptée d'office ;
 - écran caméra en simulateur, le risque nommé en `docs/cadrage.md:430` (« Maestro ne peut pas piloter l'écran caméra en simulateur (non vérifié) ») : levé ici pour l'émulateur Android seulement ;
 - pas de mode avion en simulateur (doc ci-dessus).
+
+## Volet iOS (tâche 14)
+
+Pas de Mac : tout tourne dans le job macOS de `.github/workflows/ci-macos.yml` (runner `macos-26` arm64, Xcode 26.6, simulateur iPhone choisi par `scripts/ci/choisir-simulateur.py`), par `scripts/ci/maestro-ios.sh`. Les résultats ci-dessous sont à remplir depuis le premier run de la PR de la tâche 14 : résumé du job (tableau « Spike Maestro iOS ») et artefact `rapports-tests-ios`, dossier `build/ios/maestro/`.
+
+### Ce qui a été construit
+
+- Maestro CLI 2.12.1, même zip et même empreinte que la CI Linux (`scripts/ci/installer-maestro.sh`, qui vérifie l'empreinte par `shasum -a 256` quand `sha256sum` manque). Le pilote iOS a 180 s pour démarrer (`MAESTRO_DRIVER_STARTUP_TIMEOUT`, 15 000 ms par défaut, https://docs.maestro.dev/maestro-cli/environment-variables, lu le 2026-12-05).
+- `flows/onglets.yaml`, le même fichier que sous Android, lancé avec `-e APP_ID=app.veganbrain.ios` sur l'app du squelette. La doc iOS de Maestro donne ce passage de l'`appId` par `-e` (https://docs.maestro.dev/get-started/supported-platform/ios.md, lu le 2026-12-05). Ce flux est exigé par `scripts/ci/resume-tests.py ios` à chaque run du job, nuit comprise. La hiérarchie vue par Maestro juste après est gardée (`hierarchie-app.json`).
+- `banc-ios/` : app SwiftUI jetable (`app.veganbrain.banc`, Swift 5, projet XcodeGen), équivalent du banc Android. Elle demande l'autorisation de notifier, programme une notification à 10 s qui rouvre l'app, demande la caméra, dit si un appareil de capture existe et si le sélecteur d'image a une source caméra, compte les images reçues, et sonde le réseau.
+- `flows/banc-ios/*.yaml` : un flux par point. Avant chaque essai, le banc est désinstallé, ses autorisations TCC remises à zéro (`simctl privacy … reset all`), puis il est réinstallé ; que cela efface aussi l’autorisation de notifier n’est pas vérifié. Chaque flux tourne trois fois (étape limitée à 50 min, tableau du résumé écrit au fil des essais), dans un ordre fixe où les flux du défaut de `launchApp` passent avant ceux qui accordent, sur les PR et au lancement à la main seulement. Un flux du spike en échec ne fait pas échouer le job : c'est un résultat.
+
+### Points et flux
+
+| # | Point | Flux | Ce que dit la doc (lue le 2026-12-05) | Résultat |
+|---|---|---|---|---|
+| 1 | `id:` sur `accessibilityIdentifier`, état `selected` | `onglets` (app) | `id` « Maps to the `accessibilityIdentifier` » sur iOS (https://docs.maestro.dev/reference/selectors/core-selectors). `selected` n'est pas décrit sur cette page | à remplir |
+| 2 | Mode avion | `mode-avion-on` (app), `banc-ios/reseau-mode-avion` | « iOS simulators do not have an airplane mode » : la commande passe sans effet (https://docs.maestro.dev/reference/commands-available/setairplanemode, lu le 2026-11-27) | à remplir |
+| 3 | Boîte de notification | `banc-ios/notif-demande`, `notif-refus`, `notif-deny-lancement`, `notif-defaut` | « iOS does not grant notification permissions silently » ; Maestro touche « Allow » de lui-même quand le flux règle `notifications` (https://docs.maestro.dev/maestro-flows/flow-control-and-logic/permissions). La 2.13.0 corrige ce toucher automatique, qui tombait pendant l'apparition de la boîte (CHANGELOG.md de mobile-dev-inc/maestro) ; la CI reste en 2.12.1 | à remplir |
+| 4 | Caméra accordée d'avance, et défaut de `launchApp` | `banc-ios/camera-accordee`, `camera-defaut` | « By default, all permissions are allowed » (https://docs.maestro.dev/reference/commands-available/launchapp) ; `camera` figure parmi les autorisations iOS (page permissions) | à remplir |
+| 5 | Caméra en simulateur (`docs/cadrage.md:430`) | `banc-ios/camera-accordee` | Rien sur la caméra du simulateur | à remplir |
+| 6 | Boîte caméra et refus (SCN-12) | `banc-ios/camera-refus` | Maestro « can interact with these system prompts directly » (page iOS) | à remplir |
+| 7 | Notification touchée (RAP-07) | `banc-ios/notif-touchee` (bannière), `notif-centre` (centre de notifications) | `pressKey: home` sans restriction de plateforme (https://docs.maestro.dev/reference/commands-available/presskey) | à remplir |
+| 8 | Paysage (A11-09) | `paysage` (app) | `setOrientation` : seul le web est exclu (https://docs.maestro.dev/reference/commands-available/setorientation) | à remplir |
+
+Les textes des boîtes système sont ceux d'un simulateur en anglais (« Allow », « Don’t Allow ») ; « Don’t » prend une apostrophe typographique, d'où l'expression `Don.t Allow` dans les flux. Non vérifié avant le run : ces libellés exacts sous iOS 26, et le libellé que Maestro lit sur une bannière de notification.
+
+Non essayé, comme sous Android : la prise d'une photo et la lecture d'un code-barres par la caméra. La voie « Choisir » une photo passe par `addMedia`, donné pour Android et iOS (https://docs.maestro.dev/reference/commands-available/addmedia) : non essayé.
