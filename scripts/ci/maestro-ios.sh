@@ -105,7 +105,12 @@ essai() {
             # « défaut » passent donc en premier.
             xcrun simctl uninstall "$udid" app.veganbrain.banc 2>/dev/null || true
             xcrun simctl privacy "$udid" reset all app.veganbrain.banc 2>/dev/null || true
-            xcrun simctl install "$udid" "$banc" || echo "::warning::Installation du banc en échec avant $nom, essai $i"
+            # Banc non installé : les essais suivants ne mesureraient rien, l'étape échoue (en-tête).
+            if ! xcrun simctl install "$udid" "$banc"; then
+                echo "| $nom | $i | installation du banc en échec | |" | tee -a "$resume" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+                echo "::error::Installation du banc en échec avant $nom, essai $i"
+                exit 1
+            fi
         fi
         echo "::group::Spike $nom, essai $i"
         maestro_ios test --no-ansi "$@" \
