@@ -12,10 +12,11 @@
 #    (spikes/maestro/banc-ios/) est construit, puis chaque flux du spike tourne REPETITIONS fois, le banc
 #    réinstallé avant chaque essai. `simctl privacy` ne remet à zéro que les services TCC, et
 #    l'autorisation de notifier n'en fait pas partie : avant un flux qui suppose une autorisation
-#    vierge, ou au moins non refusée, le banc lit donc son propre état (sonde `--etat-autorisations`).
-#    Si l'état n'est pas celui que le flux exige, le simulateur est effacé (`simctl erase`), puis l'état
-#    relu ; s'il ne convient toujours pas, l'essai n'est pas lancé et le tableau le dit. Un flux du spike en échec ne fait pas échouer le
-#    job : c'est un résultat à lire. Le tableau va dans le résumé du job, les sorties de Maestro
+#    vierge, ou au moins non refusée, le banc lit donc son propre état (sonde `--etat-autorisations`,
+#    relancée jusqu'à trois fois si elle ne répond pas). Si l'état n'est pas celui que le flux exige,
+#    le simulateur est effacé (`simctl erase`), puis l'état relu ; s'il ne convient toujours pas, ou
+#    si la sonde reste muette alors que le flux exige un état, l'essai n'est pas lancé et le tableau
+#    le dit. Un flux du spike en échec ne fait pas échouer le job : c'est un résultat à lire. Le tableau va dans le résumé du job, les sorties de Maestro
 #    (captures, commandes) dans l'artefact rapports-tests-ios.
 #
 # Code de sortie : 0, sauf si Maestro ou le banc ne s'installent pas, ou si le simulateur ne
@@ -125,6 +126,17 @@ etat_banc() {
     grep -m1 '^etat ' "$fichier" 2>/dev/null | sed -e 's/^etat //'
 }
 
+# Sonde relancée tant qu'elle ne répond pas, trois fois au plus. Écrit l'état lu, ou rien.
+etat_banc_insistant() {
+    local essai_sonde etat=""
+    for essai_sonde in 1 2 3; do
+        etat="$(etat_banc)"
+        [ -n "$etat" ] && break
+        echo "::warning::sonde des autorisations muette (tentative $essai_sonde sur 3)" >&2
+    done
+    echo "$etat"
+}
+
 # etat_admis <autorisation=valeur1,valeur2> <état lu par la sonde> : vrai si l'autorisation a l'une
 # des valeurs admises.
 etat_admis() {
@@ -160,7 +172,7 @@ essai() {
                 echo "::error::Installation du banc en échec avant $nom, essai $i"
                 exit 1
             fi
-            etat="$(etat_banc)"
+            etat="$(etat_banc_insistant)"
             if [ "$exige" != "-" ] && [ -n "$etat" ] && ! etat_admis "$exige" "$etat"; then
                 echo "::warning::$nom, essai $i : $etat après réinstallation, simulateur effacé"
                 if ! effacer_simulateur; then
@@ -168,13 +180,18 @@ essai() {
                     echo "::error::Effacement du simulateur ou réinstallation du banc en échec avant $nom, essai $i"
                     exit 1
                 fi
-                etat="$(etat_banc)"
+                etat="$(etat_banc_insistant)"
                 [ -z "$etat" ] || etat="$etat (simulateur effacé)"
             fi
-            if [ -z "$etat" ]; then
-                # Sonde muette : l'essai tourne, mais son état de départ n'est pas confirmé.
+            if [ -z "$etat" ] && [ "$exige" != "-" ]; then
+                # Sonde muette sur un flux qui suppose un état de départ : le lancer mesurerait peut-être
+                # une autorisation déjà accordée ou refusée. L'essai n'est pas lancé.
+                ligne "| $nom | $i | non lu | non lancé | $exige attendu, sonde muette |"
+                echo "::warning::$nom, essai $i : état des autorisations non lu, $exige non confirmé, essai non lancé"
+                continue
+            elif [ -z "$etat" ]; then
+                # Flux sans exigence d'état : l'essai tourne, l'état reste inconnu dans le tableau.
                 etat="non lu"
-                echo "::warning::$nom, essai $i : état des autorisations non lu, départ vierge non confirmé"
             elif [ "$exige" != "-" ] && ! etat_admis "$exige" "$etat"; then
                 ligne "| $nom | $i | $etat | non lancé | $exige attendu |"
                 echo "::warning::$nom, essai $i : $exige attendu même après effacement, essai non lancé"
