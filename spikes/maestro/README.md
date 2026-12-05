@@ -1,6 +1,6 @@
 # Spike Maestro, volet Android (tâche 10)
 
-But : vérifier, sur ce poste Windows et un émulateur Android, ce que Maestro sait piloter parmi les points à risque des lignes E de `docs/criteres.md` (`docs/cadrage.md:396`). Le volet iOS est à la tâche 14 ; ce qui en est dit ici vient de la documentation, sans essai.
+But : vérifier, sur ce poste Windows et un émulateur Android, ce que Maestro sait piloter parmi les points à risque des lignes E de `docs/criteres.md` (`docs/cadrage.md:398`). Le volet iOS est à la tâche 14 ; ce qui en est dit ici vient de la documentation, sans essai.
 
 Essais du 2026-11-27. Les chemins personnels sont retirés des sorties collées.
 
@@ -297,5 +297,5 @@ Avant ces répétitions, un échec isolé a été vu une fois, au premier essai 
 
 - `id:` sur `accessibilityIdentifier` ;
 - boîtes d'autorisation sur simulateur, et la boîte de notification acceptée d'office ;
-- écran caméra en simulateur, le risque nommé en `docs/cadrage.md:428` (« Maestro ne peut pas piloter l'écran caméra en simulateur (non vérifié) ») : levé ici pour l'émulateur Android seulement ;
+- écran caméra en simulateur, le risque nommé en `docs/cadrage.md:430` (« Maestro ne peut pas piloter l'écran caméra en simulateur (non vérifié) ») : levé ici pour l'émulateur Android seulement ;
 - pas de mode avion en simulateur (doc ci-dessus).

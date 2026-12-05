@@ -33,7 +33,7 @@ Les 12 fichiers ont été lus en entier. Les numéros de ligne renvoient aux fic
 Ces écarts sont à trancher avec toi avant d'écrire la table dorée. Ils sont classés par effet sur la V1.
 
 1. **Mode Photo, reconnaissance et scan inconnu.**
-   - Le cadrage validé dit : « V1 sans reconnaissance par photo. Le scan se fait par code-barres » (`docs/cadrage.md:304-306`). L'OCR est reporté en V2 (`docs/suivi.md`, Parking).
+   - Le cadrage validé dit : « V1 sans reconnaissance par photo. Le scan se fait par code-barres » (`docs/cadrage.md:306-308`). L'OCR est reporté en V2 (`docs/suivi.md`, Parking).
    - Les maquettes contredisent ce choix :
      - Scan propose un mode Photo qui « propose le nom et la marque » (Scan.dc.html:46) ;
      - ScanInconnu dit « la reconnaissance peut se tromper » (ScanInconnu.dc.html:47) ;
@@ -41,12 +41,12 @@ Ces écarts sont à trancher avec toi avant d'écrire la table dorée. Ils sont 
    - **Conséquence** : dans les maquettes, un scan de code-barres mène toujours à ScanConnu (Scan.dc.html:51). Seul le mode Photo mène à ScanInconnu (l. 56). Si l'on retire le mode Photo, aucun chemin ne va plus d'un code-barres inconnu au formulaire « produit à compléter ». Il faut décider ce chemin.
 
 2. **Pas de réseau et scan sans résultat.**
-   - Le cadrage prévoit qu'hors réseau, le scan soit enregistré (code-barres, photo, rappel) et que les champs soient préremplis au retour du réseau (`docs/cadrage.md:276-283` et `:435`). Les maquettes ne dessinent pas ce cas.
+   - Le cadrage prévoit qu'hors réseau, le scan soit enregistré (code-barres, photo, rappel) et que les champs soient préremplis au retour du réseau (`docs/cadrage.md:278-285` et `:437`). Les maquettes ne dessinent pas ce cas.
    - L'écran Erreur dit au contraire « Vérifiez la connexion du téléphone » (Erreur.dc.html:26). Et aucun lien n'y mène.
-   - Pour un « scan sans résultat », le cadrage prévoit un « Formulaire vide avec le code-barres » (`docs/cadrage.md:436`). Erreur mène à Creation (Erreur.dc.html:30), qui ne garde pas le code-barres (Creation.dc.html:107).
+   - Pour un « scan sans résultat », le cadrage prévoit un « Formulaire vide avec le code-barres » (`docs/cadrage.md:438`). Erreur mène à Creation (Erreur.dc.html:30), qui ne garde pas le code-barres (Creation.dc.html:107).
    - Deux états du cadrage ne sont pas dessinés :
-     - caméra refusée, avec saisie manuelle du code-barres (`docs/cadrage.md:438`). Scan.dc.html:48 propose de saisir le nom, pas le code ;
-     - l'indicateur « non synchronisé » (`docs/cadrage.md:439`).
+     - caméra refusée, avec saisie manuelle du code-barres (`docs/cadrage.md:440`). Scan.dc.html:48 propose de saisir le nom, pas le code ;
+     - l'indicateur « non synchronisé » (`docs/cadrage.md:441`).
 
 3. **Avis.**
    - La décision validée est « un avis par personne, une note commune » (`docs/cadrage.md:14`).
@@ -63,7 +63,7 @@ Ces écarts sont à trancher avec toi avant d'écrire la table dorée. Ils sont 
      - Super est sélectionné par défaut (l. 134).
 
 5. **Rappel.**
-   - Le cadrage dit que le rappel est « annulé dès que le produit est noté » (`docs/cadrage.md:350`) et que l'autorisation est « demandée au moment où l'on choisit « me rappeler » » (`:353`).
+   - Le cadrage dit que le rappel est « annulé dès que le produit est noté » (`docs/cadrage.md:352`) et que l'autorisation est « demandée au moment où l'on choisit « me rappeler » » (`:355`).
    - Dans ScanInconnu :
      - le bloc de rappel s'affiche même quand une note est choisie (ScanInconnu.dc.html:87-94) ;
      - « Ce soir » est présélectionné (l. 131), ce qui déclencherait la demande d'autorisation sans choix explicite.
@@ -73,7 +73,7 @@ Ces écarts sont à trancher avec toi avant d'écrire la table dorée. Ils sont 
 
 7. **Tablette.** Toutes les maquettes font 390 × 844. Aucune ne montre la disposition liste/détail.
 
-8. **Mention ODbL.** Le cadrage prévoit la mention « Données Open Food Facts, ODbL », avec un lien, sur la fiche préremplie (`docs/cadrage.md:272`). J'ai cherché « ODbL » et « Open Food » dans les 12 maquettes : aucun résultat.
+8. **Mention ODbL.** Le cadrage prévoit la mention « Données Open Food Facts, ODbL », avec un lien, sur la fiche préremplie (`docs/cadrage.md:274`). J'ai cherché « ODbL » et « Open Food » dans les 12 maquettes : aucun résultat.
 
 9. **Sélecteur de lien.** Les boutons « Lier une recette » (Produit.dc.html:103) et « Lier un produit » (Recette.dc.html:118) n'ouvrent aucun écran. Le sélecteur n'est pas dessiné.
 

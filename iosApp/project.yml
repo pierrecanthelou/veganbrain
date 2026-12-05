@@ -4,7 +4,7 @@
 # la génération se fait donc dans le job macOS (.github/workflows/ci-macos.yml) ou sur un Mac.
 # Référence des clés : Docs/ProjectSpec.md du tag 2.49.0 de yonaskolb/XcodeGen.
 #
-# iOS 17 au minimum : performAccessibilityAudit (XCUITest) l'exige (docs/cadrage.md:384).
+# iOS 17 au minimum : performAccessibilityAudit (XCUITest) l'exige (docs/cadrage.md:386).
 #
 # Module partagé (tâche 13) : framework Kotlin « Partage », lu à travers SKIE (shared/build.gradle.kts),
 # branché par l'intégration directe de Kotlin Multiplatform : une phase de script appelle

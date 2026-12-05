@@ -244,6 +244,8 @@ Source LWW : https://docs.powersync.com/usage/lifecycle-maintenance/handling-upd
 - les migrations miroir local/D1 ;
 - les tests de convergence (deux clients simulés), qui iront dans la table dorée.
 
+Langage du Worker : **TypeScript** (ta réponse du 2026-11-29, tâche 18). Cloudflare « provides first-class support » pour JavaScript, TypeScript, Python et Rust ; Kotlin n'y passe que par WebAssembly (https://developers.cloudflare.com/workers/languages/, modifiée le 2026-07-03). Conséquence : la fusion par champ, l'HLC et la cascade sont écrites deux fois, en Kotlin dans le module partagé et en TypeScript dans le Worker. Un fichier de cas commun (JSON), lu par commonTest et par les tests Vitest du Worker, exige le même résultat des deux versions (docs/criteres.md, niveaux C et W).
+
 Client HTTP : Ktor 3.6.1 (moteurs Darwin et OkHttp, https://ktor.io/docs/client-engines.html). Sérialisation : kotlinx.serialization 1.13.0.
 
 ---

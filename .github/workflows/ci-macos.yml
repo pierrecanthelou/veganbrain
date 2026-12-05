@@ -2,12 +2,12 @@
 # générée par XcodeGen, construite et lancée sur simulateur, puis ses tests : couleurs Swift générées
 # contre docs/design/tokens.json, LIS-08 en XCUITest, et les témoins qui prouvent que ces tests mordent.
 #
-# Déclencheurs : push sur main et la nuit (docs/cadrage.md:421), plus deux écarts annoncés :
+# Déclencheurs : push sur main et la nuit (docs/cadrage.md:423), plus deux écarts annoncés :
 # - workflow_dispatch, pour essayer une branche. GitHub ne l'accepte que si ce fichier existe déjà
 #   sur la branche par défaut (« This event will only trigger a workflow run if the workflow file
 #   exists on the default branch », https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows) ;
 # - d'où les PR, filtrées sur les chemins qui touchent iOS. Le macOS est gratuit en dépôt public
-#   (docs/cadrage.md:416).
+#   (docs/cadrage.md:418).
 #
 # Aucun secret utilisé, mêmes règles que .github/workflows/ci-linux.yml. Actions épinglées par
 # empreinte de commit, mêmes versions que la CI Linux.

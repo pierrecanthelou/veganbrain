@@ -10,7 +10,7 @@ struct EcranPrincipal: View {
     // Squelette : l'état n'est pas encore conservé à la mort du processus, comme sous Android.
     @State private var presenter: OngletsPresenter
     @State private var etat: OngletsEtat
-    // Un chemin typé par onglet (NavigationStack(path:root:), docs/cadrage.md:438) : chaque onglet
+    // Un chemin typé par onglet (NavigationStack(path:root:), docs/cadrage.md:440) : chaque onglet
     // garde sa pile quand on change d'onglet.
     @State private var cheminProduits: [Route] = []
     @State private var cheminRecettes: [Route] = []
