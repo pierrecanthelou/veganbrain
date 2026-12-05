@@ -8,7 +8,7 @@ Dernière mise à jour : 2026-12-05
 
 ## À faire
 
-Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-22), découpée le 2026-11-26 et commencée par le squelette (tâche 8, close le 2026-11-27). Closes : tâches 8 à 13 (voir Fait).
+Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-22), découpée le 2026-11-26 et commencée par le squelette (tâche 8, close le 2026-11-27). Closes : tâches 8 à 13, 15 et 18 (voir Fait).
 - Périmètre : chaque niveau de test (U, C, W, E, N, A, mutation) tourne sur un squelette, prouvé par quelques vrais critères au vert ; les choix d'outils, les spikes et les points de docs/criteres.md §14 sont tranchés. Exception : aucun critère E n'est faisable sur des onglets vides ; le niveau E n'est donc prouvé que par un flux technique en CI.
 - Les tests de chaque autre critère, dont les flux E2E des quatre parcours critiques (docs/cadrage.md:396 : scan, création, suppression avec confirmation, hors-ligne), s'écrivent avant leur code, dans la tranche de phase 3 qui les livre. Le contrat de synchro n'est écrit que pour ce dont les premiers tests C et W ont besoin.
 - Sans Mac, tout ce qui touche iOS se construit et se teste sur les runners macOS de GitHub Actions. Chaque push passe par ton feu vert : le travail iOS est regroupé en aussi peu de pushes que possible.
