@@ -255,7 +255,7 @@ Relevé à la tâche 2c :
     - À 55 %, le texte n'atteint que 3,61:1 en `encre-sur-couleur` et 3,97:1 en `encre`, et le focus du lien ODbL 2,43:1.
     - À 22 %, comme le halo, `encre` donne 8,62:1 et le focus 5,26:1 ; mais le texte doit alors passer en `encre` (`encre-sur-couleur` : 1,66:1), exception au README.
     - Le focus du lien ODbL est reporté au moment où l'application tournera ; il dépend de l'opacité choisie ici.
-    - Ces mesures prennent `fond-haut` nu ; dans la maquette, l'encart est aussi sous le halo `menthe` de la feuille (ScanInconnu.dc.html:36). À remesurer une fois la valeur choisie.
+    - Ces mesures prennent `fond-haut` nu ; dans la maquette, l'encart est aussi sous le halo `menthe` de la feuille (ScanInconnu.dc.html:36). Remesuré sous ce halo le 2026-11-29 : texte 8,22:1 en clair et 5,71:1 en sombre (docs/design/contrastes.md:57), focus 4,26:1 et 3,48:1 (docs/design/contrastes.md:82).
 18. ~~rayon des éléments ronds, puis trois rayons sans token juste~~ : tranché, voir Fait (2026-11-22 et 2026-11-27).
 19. ~~points antérieurs relevés à la relecture 2c~~ : tranché, voir Fait.
     - `note-super` est employé hors des notes : contour de 2 px (Scan.dc.html:35, ScanConnu.dc.html:24), pointillés de la zone photo ;
