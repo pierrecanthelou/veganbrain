@@ -16,9 +16,6 @@ Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-
 - Ci-dessous, « point N du §14 » renvoie à docs/criteres.md section 14, « point N d'À trancher » à la section À trancher de ce fichier.
 
 14. **Spike Maestro, volet iOS, en CI macOS** : mêmes points que la tâche 10, caméra en simulateur comprise (docs/cadrage.md:428). Fini quand le README du spike est complété pour iOS, que le flux tourne dans le job macOS, que tu as tranché les lignes E concernées et que docs/criteres.md est mis à jour comme à la tâche 10. Critères : comme la tâche 10.
-15. **Décisions d'accessibilité**, avec toi, une question à la fois : point 14 du §14 (annonce des erreurs, critères qualitatifs à mesurer) et points 14 et 15 d'À trancher (pastille choisie, halos).
-    - Fini quand ils sont tranchés, leurs lignes complétées dans docs/criteres.md, A11-01 compris pour les paires des points 14 et 15, et le test de la tâche 9 ajusté. Critères : A11-01, A11-06, A11-09, A11-10, A11-11.
-    - Restent reportés au moment où l'écran concerné tournera, sur ta décision du 2026-11-22 (voir Fait) : le point 13 d'À trancher (contour `bordure`) et le focus du lien ODbL (point 17). La remesure du texte de l'encart sous le halo (point 17) n'est pas couverte par cette décision : je te la propose avec ce report, à l'écran du scan inconnu.
 16. **Accessibilité automatisée en CI** : `enableAccessibilityChecks()` et `FontScale` sur l'émulateur du job Linux, `performAccessibilityAudit` dans le job macOS, sur les écrans du squelette.
     - À vérifier dans la documentation : la taille de cible demandée par le vérificateur Android (A11-03 dit 44 px), la version minimale de Xcode (docs/cadrage.md:384), un moyen de forcer Dynamic Type (docs/cadrage.md:478).
     - Défaut volontaire, posé sur une branche non fusionnée : un bouton sans nom accessible. C'est ce que LIS-02 interdit pour les pastilles.
@@ -221,6 +218,15 @@ Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-
    - Lancement en local : preuve : ta réponse « Tu m'autorises npm ci et npx vitest dans le worktree ». L'option dit que tu modifies toi-même la consigne de l'agent : tant qu'elle interdit tout binaire hors du build Gradle, la tâche 19 ne peut pas prouver « passe en local ».
    - Sources relues le 2026-12-05 : https://developers.cloudflare.com/workers/testing/vitest-integration/ (modifiée le 2026-12-02 : paquet `@cloudflare/vitest-plugin`, tests « inside a local `workerd` runtime », D1 et R2 « Simulated locally », « isolated per-test-file storage ») ; https://developers.cloudflare.com/workers/testing/vitest-integration/write-your-first-test/ (2026-11-27 : `npm i -D vitest @cloudflare/vitest-plugin`, Vitest `^4.1.0 || ^5.0.0`, `cloudflareTest` dans `vitest.config.ts`) ; https://developers.cloudflare.com/workers/languages/ (2026-07-03).
    - Versions relevées sur le registre npm le 2026-12-05, à figer par le lockfile de la tâche 19 : wrangler 4.171.0, vitest 5.1.2, typescript 7.0.2 ; `@cloudflare/vitest-plugin` 1.10.3 (non vérifié en texte brut : lu dans un résumé du document) ; `@cloudflare/vitest-pool-workers` reste à 0.23.0, et ses anciennes versions portent « has been renamed to @cloudflare/vitest-plugin ».
+- 2026-12-05 : **tâche 15 close** : décisions d'accessibilité, tes six réponses du 2026-11-29 reportées. Point 14 du §14 et points 14, 15 et 17 d'À trancher tranchés.
+   - Annonce des erreurs : preuve : ta réponse « error() sur le champ, Polite ailleurs (Recommandé) ». Nouvelle ligne A11-12 dans docs/criteres.md.
+   - Mesure des critères qualitatifs : preuve : ta réponse « Je valide ces trois mesures (Recommandé) ». Mesures écrites dans A11-06, A11-09 et A11-10 ; la tâche 16 les code en CI.
+   - Cible tactile : preuve : ta réponse « Zone de toucher de 48 dp, dessin inchangé (Recommandé) ». A11-03 et docs/design/README.md (Espacements et rayons) complétés.
+   - Pastille choisie (point 14 d'À trancher) : preuve : ta réponse « Contour de 2 px encre sur la pastille choisie (Recommandé) ». A11-11 complété ; docs/design/README.md (Couleurs) : écart avec les maquettes, « Aucun contour en `encre` » retiré ; docs/design/contrastes.md : deux paires exigées (lignes 63-64), l'ancienne ligne 1,38:1 devient un repère non exigé (ligne 65).
+   - Halos (point 15) : preuve : ta réponse « Halos atténués en clair (Recommandé) ». docs/design/tokens.json passe en version 4 : `halo-potiron` 0,32 → 0,25 et `halo-violet` 0,42 → 0,2, en clair seulement. Texte secondaire au cœur : 4,58:1 et 4,54:1.
+   - Encart du scan sous le halo (point 17) : preuve : ta réponse « Les inscrire maintenant (Recommandé) ». Texte 8,22:1 en clair et 5,71:1 en sombre (docs/design/contrastes.md:57), focus du lien ODbL 4,26:1 et 3,48:1 (:82). Le contrôle de ce focus dans l'app reste reporté à l'écran du scan inconnu, avec le point 13, sur ta décision du 2026-11-22.
+   - Test de la tâche 9 ajusté : `ContrastesTest` vérifie maintenant 50 paires (33 texte, 2 contour, 15 focus) au lieu de 44. Essai d'échec, les nouvelles paires écrites avant de toucher tokens.json : `chaquePaireExigeeAtteintSonSeuil` échoue sur « contrastes.md:44 (clair) : 4.3505… < 4.5 » et « contrastes.md:45 (clair) : 3.6287… < 4.5 » ; après le changement d'opacité, 5 tests sur 5 au vert. Les autres valeurs calculées (8,22, 5,71, 11,82, 13,29, 4,26, 3,48) retrouvent celles des questions du 2026-11-29.
+   - A11-01 renvoie aux nouvelles lignes de contrastes.md ; seul `bordure` (point 13) reste en attente.
 
 ## À trancher
 
@@ -240,12 +246,12 @@ Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-
 
 Relevé à la tâche 2b, à trancher avant les tests d'accessibilité (docs/design/contrastes.md, thème clair) :
 13. contour des champs `bordure` sur `surface` : 1,63:1 pour 3:1 exigé. Reporté au moment où l'application tournera ;
-14. pastille choisie contre pastille au repos : 1,38:1. Le libellé change de couleur, pas de graisse (Main.dc.html:27) : cela suffit-il ?
-15. texte secondaire au cœur des halos : potiron 4,35:1, violet 3,63:1 pour 4,5:1 exigé.
+14. ~~pastille choisie contre pastille au repos : 1,38:1~~ : tranché, voir Fait (tâche 15) ;
+15. ~~texte secondaire au cœur des halos : potiron 4,35:1, violet 3,63:1 pour 4,5:1 exigé~~ : tranché, voir Fait (tâche 15).
 
 Relevé à la tâche 2c :
 16. ~~valeur en sombre des opacités qui n'en ont qu'en clair~~ : tranché, voir Fait.
-17. ~~encart `menthe` du scan en sombre (ScanInconnu.dc.html:45)~~ : tranché, voir Fait. Reste à remesurer sous le halo dans l'application.
+17. ~~encart `menthe` du scan en sombre (ScanInconnu.dc.html:45)~~ : tranché, voir Fait. Remesuré sous le halo le 2026-11-29 (tâche 15) ; reste le contrôle du focus du lien ODbL dans l'application.
     - À 55 %, le texte n'atteint que 3,61:1 en `encre-sur-couleur` et 3,97:1 en `encre`, et le focus du lien ODbL 2,43:1.
     - À 22 %, comme le halo, `encre` donne 8,62:1 et le focus 5,26:1 ; mais le texte doit alors passer en `encre` (`encre-sur-couleur` : 1,66:1), exception au README.
     - Le focus du lien ODbL est reporté au moment où l'application tournera ; il dépend de l'opacité choisie ici.

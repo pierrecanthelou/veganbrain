@@ -14,14 +14,14 @@ import kotlin.test.assertTrue
  * Méthode de contrastes.md:7-17 : formule WCAG 2.2, seuils 4,5:1 (texte) et 3:1 (focus) sans arrondi,
  * mélanges alpha arrondis à 8 bits par canal, fond réellement rendu (halos à leur point le plus intense).
  *
- * Paires retenues : les 30 lignes « Texte (1.4.3) » (contrastes.md:25-56, sauf 44-45) et les 14 lignes
- * « Retenu (focus) » (contrastes.md:65-78). Écartées, comme le dit A11-01 : les lignes « ancien »
- * (57-59), les repères visuels non exigés (63-64), et les paires en attente des points 13 à 15
- * d'À trancher (docs/suivi.md) : bordure (60-61), pastille choisie (62), texte au cœur des halos (44-45).
+ * Paires retenues : les 33 lignes « Texte (1.4.3) » (contrastes.md:25-57), les 2 lignes « Contour ou état
+ * (1.4.11) » du contour de la pastille choisie (63-64) et les 15 lignes « Retenu (focus) » (68-82).
+ * Écartées, comme le dit A11-01 : les lignes « ancien » (58-60), les repères visuels non exigés (65-67),
+ * et `bordure` (61-62), en attente du point 13 d'À trancher (docs/suivi.md).
  */
 class ContrastesTest {
 
-    private enum class Critere(val seuil: Double) { Texte(4.5), Focus(3.0) }
+    private enum class Critere(val seuil: Double) { Texte(4.5), Contour(3.0), Focus(3.0) }
 
     private class Paire(
         val ligne: Int,
@@ -60,7 +60,9 @@ class ContrastesTest {
         texte(41, { encreDouce }, { fondBas }, "5,48", "9,42"),
         texte(42, { encreDouce }, { surface }, "6,26", "7,82"),
         texte(43, { encreDouce }, { vignette }, "5,14", "6,14"),
-        // 44-45 : en attente (point 15).
+        // Halos de section en clair atténués (point 15 d'À trancher) : dans l'angle bas, donc sur fond-bas.
+        texte(44, { encreDouce }, { fondBas + haloPotiron }, "4,58", "7,08"),
+        texte(45, { encreDouce }, { fondBas + haloViolet }, "4,54", "7,15"),
         texte(46, { encreDouce }, { fondHaut + haloMenthe }, "4,74", "5,26"),
         texte(47, { encreDouce }, { fondHaut + verre + repos }, "5,40", "6,69"),
         texte(48, { encreDouce }, { fondHaut + haloMenthe + verre + repos }, "4,97", "5,49"),
@@ -73,21 +75,27 @@ class ContrastesTest {
         texte(55, { danger }, { dangerClair }, "4,81", "6,17"),
         // Encart du scan : encre-sur-couleur en clair, encre en sombre (README, Fiches).
         Paire(56, Critere.Texte, { encreSurCouleur }, { encre }, { fondHaut + encartScan }, "9,15", "8,62"),
-        focus(65, { fondHaut }, "5,91", "8,52"),
-        focus(66, { fondBas }, "5,48", "9,42"),
-        focus(67, { surface }, "6,26", "7,82"),
-        focus(68, { fondHaut + verre }, "6,12", "8,11"),
-        focus(69, { fondHaut + haloMenthe + verre }, "5,61", "6,70"),
-        focus(70, { fondHaut + haloMenthe }, "4,74", "5,26"),
+        // Même encart sous le halo menthe de la feuille (ScanInconnu.dc.html:36, point 17 d'À trancher).
+        Paire(57, Critere.Texte, { encreSurCouleur }, { encre }, { fondHaut + haloMenthe + encartScan }, "8,22", "5,71"),
+        // Contour collé de 2 px `encre` de la pastille choisie (point 14 d'À trancher), sur le verre de l'en-tête.
+        Paire(63, Critere.Contour, { encre }, { encre }, { fondHaut + verre }, "11,82", "13,29"),
+        Paire(64, Critere.Contour, { encre }, { encre }, { fondHaut + haloMenthe + verre }, "10,82", "10,98"),
+        focus(68, { fondHaut }, "5,91", "8,52"),
+        focus(69, { fondBas }, "5,48", "9,42"),
+        focus(70, { surface }, "6,26", "7,82"),
+        focus(71, { fondHaut + verre }, "6,12", "8,11"),
+        focus(72, { fondHaut + haloMenthe + verre }, "5,61", "6,70"),
+        focus(73, { fondHaut + haloMenthe }, "4,74", "5,26"),
         // Halos de section : dans l'angle bas, donc sur fond-bas (README, Couleurs).
-        focus(71, { fondBas + haloPotiron }, "4,35", "7,08"),
-        focus(72, { fondBas + haloViolet }, "3,63", "7,15"),
-        focus(73, { fondBas + pisteProduits }, "4,84", "7,07"),
-        focus(74, { fondBas + pisteRecettes }, "4,87", "7,33"),
-        focus(75, { potironClair }, "4,56", "6,41"),
-        focus(76, { violetteClair }, "4,77", "7,46"),
-        focus(77, { vignette }, "5,14", "6,14"),
-        focus(78, { fondHaut + encartScan }, "4,74", "5,26"),
+        focus(74, { fondBas + haloPotiron }, "4,58", "7,08"),
+        focus(75, { fondBas + haloViolet }, "4,54", "7,15"),
+        focus(76, { fondBas + pisteProduits }, "4,84", "7,07"),
+        focus(77, { fondBas + pisteRecettes }, "4,87", "7,33"),
+        focus(78, { potironClair }, "4,56", "6,41"),
+        focus(79, { violetteClair }, "4,77", "7,46"),
+        focus(80, { vignette }, "5,14", "6,14"),
+        focus(81, { fondHaut + encartScan }, "4,74", "5,26"),
+        focus(82, { fondHaut + haloMenthe + encartScan }, "4,26", "3,48"),
     )
 
     private class Mesure(val paire: Paire, val theme: String, val ratio: Double, val attendu: String)
@@ -101,8 +109,9 @@ class ContrastesTest {
 
     @Test
     fun lesPairesExigeesSontToutesLa() {
-        assertEquals(30, paires.count { it.critere == Critere.Texte })
-        assertEquals(14, paires.count { it.critere == Critere.Focus })
+        assertEquals(33, paires.count { it.critere == Critere.Texte })
+        assertEquals(2, paires.count { it.critere == Critere.Contour })
+        assertEquals(15, paires.count { it.critere == Critere.Focus })
         assertEquals(paires.size, paires.map { it.ligne }.toSet().size, "ligne de contrastes.md en double")
     }
 
