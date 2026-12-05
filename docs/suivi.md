@@ -1,6 +1,6 @@
 # Suivi du travail
 
-Dernière mise à jour : 2026-11-29
+Dernière mise à jour : 2026-12-05
 
 ## En cours
 
@@ -26,7 +26,6 @@ Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-
 17. **Premiers critères du domaine et mutation.**
     - Contenu : CHR-04 (casse, accents, « œ », apostrophes) et la clé de contrôle de SCN-16 seulement, algorithme EAN-8 et EAN-13 cité depuis la documentation GS1, écrits en commençant par les tests. Les messages et le préfixe 2 (point 10 du §14) attendent la tâche 24. La tâche Pitest de `spikes/mutation-kmp/` est reprise dans le module partagé.
     - Fini quand ces tests passent sur JVM et sur simulateur iOS, et qu'un job de nuit lance Pitest et échoue si le score de mutation du domaine passe sous 70 % (docs/cadrage.md:408 : seuil relevé à 80 % une fois stable ; :409 : fréquence, nuit et avant chaque version). Critères : CHR-04, SCN-16.
-18. **Choix du Worker** : langage du Worker et outil de test côté Worker (docs/criteres.md:23-24), sourcés et présentés avant d'agir. Le langage dit aussi si la fusion et la cascade sont écrites une ou deux fois, puisque la cascade est rejouée côté serveur (docs/cadrage.md:219). Fini quand tu as tranché et que docs/criteres.md:23-24 est complété. Critères : ceux des niveaux C et W, dont SYN-13 et SYN-14.
 19. **Squelette du Worker** : D1 en local, une route minimale, authentification par jeton d'appareil, empreinte par Web Crypto à sourcer (docs/cadrage.md:129). Fini quand le test W de SYN-14 passe en local et dans le job Linux. Critère : SYN-14.
 20. **Décisions de synchro**, avec toi, une question à la fois : points 1, 2, 7 et 12 du §14 ; purge des pierres tombales (N jours, appareil qui ne revient pas, retour après la purge : docs/cadrage.md:222) ; effacement et sauvegarde des photos R2 (docs/cadrage.md:94, :235). Fini quand chaque point est tranché et sa ligne complétée dans docs/criteres.md ou docs/cadrage.md. Critères : SYN-01, SYN-04, SYN-05, SYN-07, SYN-09, SYN-11, LIS-06, LIE-07, SCN-10, SUP-03.
 21. **Décisions d'erreurs et de serveur** : points 11 et 13 du §14, délais d'ERR-04 (point 17 du §14). Fini quand ils sont tranchés et les lignes complétées. Critères : ERR-04, SYN-13.
@@ -217,6 +216,11 @@ Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-
      Mêmes trois lignes aux deux runs de main (push et planifié).
    - Vérifiés par le build et les tests de la CI, alors qu'ils étaient non vérifiés à l'écriture : la compilation Swift 6 du `for await` sur le StateFlow vu par SKIE, et le fait que XCUITest voit les onglets comme des boutons.
    - docs/criteres.md : inchangé.
+- 2026-12-05 : **tâche 18 close** : Worker en TypeScript, tests C et W par Vitest dans workerd. docs/criteres.md:23-24 complété ; langage et double écriture notés dans docs/cadrage.md (« Ce que nous écrivons nous-mêmes »).
+   - Langage et outil : preuve : ta réponse « TypeScript, tests Vitest dans workerd (Recommandé) ». La fusion par champ, l'HLC et la cascade sont donc écrites deux fois (Kotlin, TypeScript), tenues ensemble par un fichier de cas commun en JSON, lu par commonTest et par Vitest.
+   - Lancement en local : preuve : ta réponse « Tu m'autorises npm ci et npx vitest dans le worktree ». L'option dit que tu modifies toi-même la consigne de l'agent : tant qu'elle interdit tout binaire hors du build Gradle, la tâche 19 ne peut pas prouver « passe en local ».
+   - Sources relues le 2026-12-05 : https://developers.cloudflare.com/workers/testing/vitest-integration/ (modifiée le 2026-12-02 : paquet `@cloudflare/vitest-plugin`, tests « inside a local `workerd` runtime », D1 et R2 « Simulated locally », « isolated per-test-file storage ») ; https://developers.cloudflare.com/workers/testing/vitest-integration/write-your-first-test/ (2026-11-27 : `npm i -D vitest @cloudflare/vitest-plugin`, Vitest `^4.1.0 || ^5.0.0`, `cloudflareTest` dans `vitest.config.ts`) ; https://developers.cloudflare.com/workers/languages/ (2026-07-03).
+   - Versions relevées sur le registre npm le 2026-12-05, à figer par le lockfile de la tâche 19 : wrangler 4.171.0, vitest 5.1.2, typescript 7.0.2 ; `@cloudflare/vitest-plugin` 1.10.3 (non vérifié en texte brut : lu dans un résumé du document) ; `@cloudflare/vitest-pool-workers` reste à 0.23.0, et ses anciennes versions portent « has been renamed to @cloudflare/vitest-plugin ».
 
 ## À trancher
 

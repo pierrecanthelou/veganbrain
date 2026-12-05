@@ -20,8 +20,8 @@ Les exemples reprennent les données de démonstration des maquettes, qui sont f
 | Code | Niveau | Outil | Source |
 |---|---|---|---|
 | U | Unitaire, module partagé | `kotlin.test` en commonTest, `kotlinx-coroutines-test` et Turbine pour les Flow | `docs/cadrage.md:378-379` |
-| C | Convergence de synchro : deux clients simulés et le serveur | Côté client, commonTest. Côté Worker, outil à choisir en phase 2 | `docs/cadrage.md:245` |
-| W | Worker seul (API, authentification) | Outil à choisir en phase 2 | `docs/cadrage.md:237-245` |
+| C | Convergence de synchro : deux clients simulés et le serveur | Côté client, commonTest. Côté Worker, écrit en TypeScript : Vitest dans le runtime des Workers (workerd), par `@cloudflare/vitest-plugin`, D1 simulé en local par Miniflare. La fusion par champ, l'HLC et la cascade sont écrites deux fois, en Kotlin et en TypeScript : un fichier de cas commun (JSON), lu par commonTest et par Vitest, exige le même résultat des deux versions (réponse du 2026-11-29, tâche 18) | `docs/cadrage.md:245`, `docs/cadrage.md:219` ; https://developers.cloudflare.com/workers/testing/vitest-integration/ (2026-12-02) |
+| W | Worker seul (API, authentification) | Vitest dans workerd, par `@cloudflare/vitest-plugin` (Vitest `^4.1.0 \|\| ^5.0.0`), stockage isolé par fichier de test ; lancé en local par `npm ci` puis Vitest, lockfile versionné (réponses du 2026-11-29, tâche 18) | `docs/cadrage.md:237-245` ; https://developers.cloudflare.com/workers/testing/vitest-integration/write-your-first-test/ (2026-11-27) |
 | E | De bout en bout, deux plateformes | Maestro, sélecteurs par identifiants d'accessibilité communs | `docs/cadrage.md:382`, `:390`, `:394` |
 | A | Accessibilité automatisée | Compose `enableAccessibilityChecks()` et `FontScale` ; XCUITest `performAccessibilityAudit` | `docs/cadrage.md:383-384` |
 | N | Écran natif isolé | Compose UI Test, XCUITest | `docs/cadrage.md:392`, `:394` |
