@@ -71,6 +71,16 @@ class RechercheTest {
     }
 
     @Test
+    fun lesMarquesHorsDuPlanDeBaseSontRetirees() {
+        // Marques non espa\u00E7antes (Mn) cod\u00E9es en deux `Char` (paire de substituts) : tr\u00E9molo musical
+        // (U+1D167), anusvara de la brahmi (U+11001), lettre glagolitique combinante (U+1E000).
+        assertEquals("eao", Recherche.normaliser("e\uD834\uDD67a\uD804\uDC01o\uD838\uDC00"))
+        // Hors du plan de base mais pas Mn : marque espa\u00E7ante (Mc, candrabindu de la brahmi, U+11000)
+        // et symbole (So, cl\u00E9 de sol, U+1D11E). Gard\u00E9es, paires de substituts intactes.
+        assertEquals("a\uD804\uDC00b\uD834\uDD1E", Recherche.normaliser("a\uD804\uDC00b\uD834\uDD1E"))
+    }
+
+    @Test
     fun espacesInsecablesEtLigaturesTypographiques() {
         // Décomposition de compatibilité (NFKD) : insécable et insécable fine deviennent des espaces,
         // « ﬁ » (U+FB01) devient « fi ».
