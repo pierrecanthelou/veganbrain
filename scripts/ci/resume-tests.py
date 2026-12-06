@@ -10,9 +10,9 @@ Suites exigées (docs/suivi.md, tâche 11) :
 - ContrastesTest : A11-01 (jvmTest)
 - RechercheTest : CHR-04, CodeBarresTest : clé de contrôle de SCN-16 (jvmTest, tâche 17)
 - ThemeSystemeTest : A11-08 (connectedDebugAndroidTest)
-- AccessibiliteTest : A11-03 et A11-06, contrôles ATF et police à 200 % (connectedDebugAndroidTest, tâche 16)
+- AccessibiliteTest : A11-03 et A11-06, contrôles ATF, taille des zones de toucher et police à 200 % (connectedDebugAndroidTest, tâche 16)
 - flux Maestro « onglets » (spikes/maestro/flows/onglets.yaml)
-- témoins a11y-bouton-sans-nom et a11y-libelle-coupe (scripts/ci/temoins-android.sh, tâche 16), qui doivent avoir fait échouer leur test
+- témoins a11y-bouton-sans-nom, a11y-libelle-coupe, a11y-cibles-trop-petites et a11y-cibles-trop-petites-atf (scripts/ci/temoins-android.sh, tâche 16), qui doivent avoir fait échouer leur test
 
 Profil ios (tâches 12 et 13) : les mêmes tests de commonTest sur simulateur (iosSimulatorArm64Test),
 le lancement de l'app SwiftUI (scripts/ci/lancer-app-ios.sh), ses tests (scripts/ci/tester-app-ios.sh) :
@@ -47,6 +47,8 @@ PROFILS = {
             "onglets": "flux Maestro",
             "a11y-bouton-sans-nom": "témoin d'AccessibiliteTest (nom accessible)",
             "a11y-libelle-coupe": "témoin d'AccessibiliteTest (libellé à 200 %)",
+            "a11y-cibles-trop-petites": "témoin d'AccessibiliteTest (zones de toucher, A11-03)",
+            "a11y-cibles-trop-petites-atf": "témoin d'AccessibiliteTest (TouchTargetSizeCheck d'ATF, A11-03)",
         },
     },
     "ios": {

@@ -5,7 +5,7 @@
 # 1. Témoins (scripts/ci/temoins-android.sh, tâche 16) : un défaut posé dans l'app doit faire échouer
 #    son test. Avant les tests eux-mêmes, dont ils remplaceraient sinon les rapports.
 # 2. Tests instrumentés : A11-08 (ThemeSystemeTest, niveau N) ; A11-03 et A11-06 (AccessibiliteTest,
-#    niveau A : contrôles ATF, puis police à 200 %).
+#    niveau A : contrôles ATF, taille des zones de toucher, puis police à 200 %).
 # 3. App de debug installée, puis flux Maestro technique du squelette (niveau E, docs/suivi.md :
 #    aucun critère E n'est faisable sur des onglets vides). connectedDebugAndroidTest désinstalle l'app
 #    à la fin, d'où l'installation qui suit.

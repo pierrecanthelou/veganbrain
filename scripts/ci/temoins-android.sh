@@ -126,6 +126,36 @@ temoin "a11y-libelle-coupe" \
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.unit.dp"
 
+# A11-03 : deux cibles voisines de 24 dp, nommées pour que le nom accessible ne soit pas en cause. Compose
+# agrandit chacune jusqu'à 48 dp, mais leurs zones de toucher se recouvrent. Deux témoins sur ce défaut :
+# le contrôle propre à la taille (ciblesTactilesDesOngletsFont48dpSansSeRecouvrir, motif sans accent comme
+# le précédent) et le TouchTargetSizeCheck des contrôles ATF, qui le signale aussi (essai du 2026-12-06).
+cibles_avant="Box(Modifier.fillMaxSize().padding(marges))"
+cibles_apres="Box(Modifier.fillMaxSize().padding(marges)) {
+            Row(Modifier.padding(24.dp)) {
+                Box(Modifier.size(24.dp).clickable {}.semantics { contentDescription = \"Cible A\" })
+                Box(Modifier.size(24.dp).clickable {}.semantics { contentDescription = \"Cible B\" })
+            }
+        }"
+cibles_imports="import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.dp"
+temoin "a11y-cibles-trop-petites" \
+    "androidApp/src/main/kotlin/app/veganbrain/android/MainActivity.kt" \
+    "AccessibiliteTest" \
+    "zones de toucher" \
+    "$cibles_avant" "$cibles_apres" \
+    "import androidx.compose.foundation.layout.Box" "$cibles_imports"
+temoin "a11y-cibles-trop-petites-atf" \
+    "androidApp/src/main/kotlin/app/veganbrain/android/MainActivity.kt" \
+    "AccessibiliteTest" \
+    "TouchTargetSizeCheck" \
+    "$cibles_avant" "$cibles_apres" \
+    "import androidx.compose.foundation.layout.Box" "$cibles_imports"
+
 {
     echo '<?xml version="1.0" encoding="UTF-8"?>'
     echo "<testsuite name=\"temoins\" tests=\"$total\" failures=\"$((total - mordus))\" errors=\"0\" skipped=\"0\">"

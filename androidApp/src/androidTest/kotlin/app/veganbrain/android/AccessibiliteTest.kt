@@ -5,7 +5,13 @@ import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -29,8 +35,10 @@ import org.junit.runner.RunWith
  *   `tryPerformAccessibilityChecks()` : https://developer.android.com/develop/ui/compose/accessibility/testing
  *   (mise à jour du 2026-11-13), ui-test-junit4-accessibility 1.13.0 (BOM 2026.11.01). Par défaut, le
  *   contrôle lève une exception sur les résultats de type ERROR. La page cite le nom accessible absent,
- *   le contraste, la cible tactile trop petite (A11-03) et l'ordre de parcours. Seul le nom accessible
- *   est éprouvé par un témoin : une cible Compose de 24 dp n'a pas été signalée (essai du 2026-12-06).
+ *   le contraste, la cible tactile trop petite et l'ordre de parcours. Le nom accessible et la cible
+ *   tactile y sont éprouvés par un témoin ; mais une cible Compose isolée de 24 dp n'est pas signalée
+ *   (essai du 2026-12-06).
+ * - A11-03 a donc aussi son propre contrôle, `ciblesTactilesDesOngletsFont48dpSansSeRecouvrir`.
  *   `enableAccessibilityChecks` exige l'API 34 (`@RequiresApi` dans l'artefact) : en dessous, le test
  *   est ignoré, et non compté comme réussi.
  * - Les mêmes contrôles sous `FontScale(2f)` (A11-06, 200 %, le maximum depuis Android 14), plus : aucun
@@ -38,7 +46,9 @@ import org.junit.runner.RunWith
  *
  * Témoins de scripts/ci/temoins-android.sh : `a11y-bouton-sans-nom` pose dans l'écran un bouton sans nom
  * accessible, le défaut volontaire de la tâche 16, et exige `SpeakableTextPresentCheck` ;
- * `a11y-libelle-coupe` rétrécit le libellé des onglets et exige « un mot est coupé » à 200 %.
+ * `a11y-libelle-coupe` rétrécit le libellé des onglets et exige « un mot est coupé » à 200 % ;
+ * `a11y-cibles-trop-petites` et `a11y-cibles-trop-petites-atf` posent deux cibles voisines de 24 dp et
+ * exigent l'échec du contrôle d'A11-03, puis celui de `TouchTargetSizeCheck`.
  */
 @RunWith(AndroidJUnit4::class)
 class AccessibiliteTest {
@@ -65,6 +75,68 @@ class AccessibiliteTest {
         verifierLesDeuxOnglets()
         listOf("Produits", "Recettes").forEach(::verifierLibelleEntier)
     }
+
+    /**
+     * A11-03, contrôle propre à la taille de cible : sur chaque onglet, tout élément touchable (action de
+     * clic dans l'arbre non fusionné) se touche sur au moins 48 × 48 dp, et sa zone de toucher ne recouvre
+     * celle d'aucun autre élément touchable.
+     *
+     * La zone de toucher est `SemanticsNode.touchBoundsInRoot` (Compose UI 1.13.0) : les limites du nœud,
+     * agrandies jusqu'à `ViewConfiguration.minimumTouchTargetSize` (48 dp) pour un élément cliquable. Compose
+     * agrandit ainsi seul une cible isolée de 24 dp, ce qui expliquerait qu'ATF ne la signale pas (déduction,
+     * docs/criteres.md:206). Mais deux cibles voisines trop petites se partagent cet agrandissement : leurs
+     * zones se recouvrent, et chacune se touche alors sur moins de 48 dp. C'est ce que
+     * `minimumInteractiveComponentSize` empêche en réservant 48 dp à chaque cible, et ce que vérifie le
+     * second contrôle. Témoins : `a11y-cibles-trop-petites`, et `a11y-cibles-trop-petites-atf` sur le même
+ * défaut, que `TouchTargetSizeCheck` signale aussi (scripts/ci/temoins-android.sh).
+     */
+    @Test
+    fun ciblesTactilesDesOngletsFont48dpSansSeRecouvrir() {
+        regle.setContent { AppVegan() }
+        verifierCiblesTactiles("Produits")
+        regle.onNodeWithTag("onglets.recettes").performClick()
+        verifierCiblesTactiles("Recettes")
+    }
+
+    private fun verifierCiblesTactiles(onglet: String) {
+        regle.waitForIdle()
+        val minimum = with(regle.density) { 48.dp.toPx() }
+        val cibles = regle.onAllNodes(hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes()
+        assertTrue("A11-03 : aucun élément touchable sur l'onglet $onglet", cibles.isNotEmpty())
+        cibles.forEach { cible ->
+            val zone = cible.touchBoundsInRoot
+            assertTrue(
+                "A11-03 : la zone de toucher de ${nom(cible)} fait ${dp(zone.width)} × ${dp(zone.height)} dp " +
+                    "sur l'onglet $onglet, moins de 48 × 48 dp",
+                zone.width >= minimum - 1 && zone.height >= minimum - 1,
+            )
+        }
+        cibles.forEachIndexed { i, a ->
+            cibles.drop(i + 1).filterNot { b -> parente(a, b) || parente(b, a) }.forEach { b ->
+                val commun = a.touchBoundsInRoot.intersect(b.touchBoundsInRoot)
+                assertFalse(
+                    "A11-03 : les zones de toucher de ${nom(a)} et de ${nom(b)} se recouvrent sur " +
+                        "${dp(commun.width)} × ${dp(commun.height)} dp (onglet $onglet) : " +
+                        "chacune se touche sur moins de 48 dp",
+                    commun.width > 1 && commun.height > 1,
+                )
+            }
+        }
+    }
+
+    /** Vrai si `a` est un ancêtre de `b` : un élément touchable peut en contenir un autre. */
+    private fun parente(a: SemanticsNode, b: SemanticsNode): Boolean =
+        generateSequence(b.parent) { it.parent }.any { it.id == a.id }
+
+    private fun nom(noeud: SemanticsNode): String {
+        val config = noeud.config
+        val texte = config.getOrNull(SemanticsProperties.TestTag)
+            ?: config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
+            ?: config.getOrNull(SemanticsProperties.Text)?.joinToString()
+        return "« ${texte ?: "nœud ${noeud.id}"} »"
+    }
+
+    private fun dp(px: Float): Int = with(regle.density) { px.toDp().value.roundToInt() }
 
     /** Contrôles ATF sur Produits (au lancement), puis sur Recettes. */
     private fun verifierLesDeuxOnglets() {
