@@ -56,10 +56,18 @@ class RechercheTest {
     }
 
     @Test
-    fun seulsLesDiacritiquesCombinantsSontRetires() {
-        // Bornes du bloc U+0300 à U+036F : les deux extrémités sont retirées, leurs voisines gardées.
+    fun seulesLesMarquesNonEspacantesSontRetirees() {
+        // Bornes du bloc U+0300 à U+036F : les deux extrémités sont retirées, leurs voisines gardées
+        // (U+02FF est une lettre modificative, U+0371 une lettre grecque).
         assertEquals("ae", Recherche.normaliser("a\u0300e\u036F"))
         assertEquals("a\u02FFe\u0371", Recherche.normaliser("a\u02FFe\u0371"))
+        // Marques non espaçantes (catégorie Mn) hors de ce bloc : supplément des diacritiques (U+1DC4),
+        // diacritiques pour symboles (U+20D7), demi-marques (U+FE20).
+        assertEquals("eaou", Recherche.normaliser("e\u1DC4a\u20D7o\uFE20u"))
+        // Arabe vocalisé : « sukkar » (sucre) avec damma, shadda et fatha (U+064F, U+0651, U+064E).
+        assertTrue(Recherche.correspond("\u0633\u064F\u0643\u0651\u064E\u0631", "\u0633\u0643\u0631"))
+        // Une marque espaçante (catégorie Mc, voyelle « ā » de la devanagari, U+093E) est une lettre : gardée.
+        assertEquals("\u0915\u093E", Recherche.normaliser("\u0915\u093E"))
     }
 
     @Test

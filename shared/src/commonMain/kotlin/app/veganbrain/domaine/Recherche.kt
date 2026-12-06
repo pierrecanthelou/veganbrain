@@ -6,18 +6,21 @@ package app.veganbrain.domaine
  * (U+2019) lue comme l'apostrophe droite.
  *
  * Les accents sont retirés en décomposant le texte (forme NFKD d'Unicode, propre à chaque plateforme :
- * [decomposer]) puis en ôtant les diacritiques combinants (U+0300 à U+036F). La décomposition de
- * compatibilité ramène aussi les espaces insécables à des espaces et « ﬁ » à « fi ». « œ » et « æ » ne
- * se décomposent pas : ce sont des lettres à part entière, remplacées ici. Restent tels quels : « ß »,
- * « ø », « ł ».
+ * [decomposer]) puis en ôtant les marques non espaçantes (catégorie générale Mn d'Unicode), comme la
+ * transformation « NFD; [:Nonspacing Mark:] Remove; NFC » d'ICU
+ * (https://unicode-org.github.io/icu/userguide/transforms/general/). Cela couvre le bloc U+0300 à U+036F,
+ * où tombent tous les accents des lettres latines, mais aussi les autres blocs de diacritiques et les
+ * voyelles de l'arabe ou de l'hébreu. Les marques espaçantes (Mc, voyelles des écritures indiennes) sont
+ * des lettres et restent. Une marque hors du plan multilingue de base (codée en deux `Char`) reste aussi.
+ * La décomposition de compatibilité ramène aussi les espaces insécables à des espaces et « ﬁ » à « fi ».
+ * « œ » et « æ » ne se décomposent pas : ce sont des lettres à part entière, remplacées ici. Restent tels
+ * quels : « ß », « ø », « ł ».
  */
 object Recherche {
-    private val diacritiques = '\u0300'..'\u036F'
-
     /** Forme comparable d'un texte : sans accents, en minuscules, ligatures et apostrophes ramenées. */
     fun normaliser(texte: String): String =
         decomposer(texte)
-            .filterNot { it in diacritiques }
+            .filterNot { it.category == CharCategory.NON_SPACING_MARK }
             .lowercase()
             .replace("œ", "oe")
             .replace("æ", "ae")
