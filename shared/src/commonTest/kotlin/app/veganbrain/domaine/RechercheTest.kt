@@ -1,0 +1,69 @@
+package app.veganbrain.domaine
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/**
+ * CHR-04 (docs/criteres.md:59), tâche 17 : la recherche ignore la casse et les accents, lit « œ » comme
+ * « oe » et « æ » comme « ae », trouve la saisie n'importe où dans le champ, et l'apostrophe droite vaut
+ * l'apostrophe typographique. Exemples tirés des données des maquettes (Main.dc.html:109-122,
+ * Recettes.dc.html:104-116), comme dans la ligne du critère.
+ */
+class RechercheTest {
+
+    @Test
+    fun exemplesDeChr04() {
+        assertTrue(Recherche.correspond("Crème d'avoine cuisine", "creme"))
+        assertTrue(Recherche.correspond("Nuggets de blé", "BLE"))
+        assertTrue(Recherche.correspond("Atelier du Blé", "BLE"))
+        assertTrue(Recherche.correspond("Mayonnaise sans œuf", "oeuf"))
+        assertTrue(Recherche.correspond("Quiche aux poireaux sans œuf", "oeuf"))
+        assertTrue(Recherche.correspond("Crêpes sans œuf", "oeuf"))
+    }
+
+    @Test
+    fun laSaisieAccentueeTrouveLeTexteSansAccent() {
+        assertTrue(Recherche.correspond("Creme d'avoine", "crème"))
+        assertTrue(Recherche.correspond("Mayonnaise sans oeuf", "Œuf"))
+    }
+
+    @Test
+    fun normalisationDesLettres() {
+        assertEquals("creme brulee", Recherche.normaliser("Crème Brûlée"))
+        assertEquals("ecole a l'ile", Recherche.normaliser("ÉCOLE À L'ÎLE"))
+        assertEquals("francois noel", Recherche.normaliser("François Noël"))
+        assertEquals("oeuf coeur", Recherche.normaliser("Œuf cœur"))
+        assertEquals("aeroport caecum", Recherche.normaliser("Æroport cæcum"))
+        assertEquals("hay les roses", Recherche.normaliser("Haÿ les Roses"))
+    }
+
+    @Test
+    fun lesDeuxApostrophesSeValent() {
+        assertTrue(Recherche.correspond("Crème d’avoine", "d'avoine"))
+        assertTrue(Recherche.correspond("Crème d'avoine", "d’avoine"))
+        assertEquals("l'ete", Recherche.normaliser("L’été"))
+    }
+
+    @Test
+    fun laSaisieEstTrouveeNImporteOu() {
+        assertTrue(Recherche.correspond("Steak végétal au poivre", "steak"), "au début")
+        assertTrue(Recherche.correspond("Steak végétal au poivre", "getal au"), "au milieu, à cheval sur deux mots")
+        assertTrue(Recherche.correspond("Steak végétal au poivre", "poivre"), "à la fin")
+        assertFalse(Recherche.correspond("Steak végétal au poivre", "poivron"))
+        assertFalse(Recherche.correspond("Blé", "blés"), "saisie plus longue que le champ")
+    }
+
+    @Test
+    fun seulsLesDiacritiquesCombinantsSontRetires() {
+        // Bornes du bloc U+0300 à U+036F : les deux extrémités sont retirées, leurs voisines gardées.
+        assertEquals("ae", Recherche.normaliser("a\u0300e\u036F"))
+        assertEquals("a\u02FFe\u0371", Recherche.normaliser("a\u02FFe\u0371"))
+    }
+
+    @Test
+    fun uneSaisieVideTrouveTout() {
+        assertTrue(Recherche.correspond("Tofu brouillé", ""))
+    }
+}

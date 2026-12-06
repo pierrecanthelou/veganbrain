@@ -8,6 +8,7 @@ exigées manque, ou si une suite trouvée compte un échec ou une erreur.
 Suites exigées (docs/suivi.md, tâche 11) :
 - OngletsPresenterTest : LIS-08 (jvmTest)
 - ContrastesTest : A11-01 (jvmTest)
+- RechercheTest : CHR-04, CodeBarresTest : clé de contrôle de SCN-16 (jvmTest, tâche 17)
 - ThemeSystemeTest : A11-08 (connectedDebugAndroidTest)
 - AccessibiliteTest : A11-03 et A11-06, contrôles ATF et police à 200 % (connectedDebugAndroidTest, tâche 16)
 - flux Maestro « onglets » (spikes/maestro/flows/onglets.yaml)
@@ -39,6 +40,8 @@ PROFILS = {
         "exigees": {
             "OngletsPresenterTest": "LIS-08",
             "ContrastesTest": "A11-01",
+            "RechercheTest": "CHR-04",
+            "CodeBarresTest": "SCN-16, clé de contrôle",
             "ThemeSystemeTest": "A11-08",
             "AccessibiliteTest": "A11-03, A11-06",
             "onglets": "flux Maestro",
@@ -58,6 +61,8 @@ PROFILS = {
         "exigees": {
             "OngletsPresenterTest": "LIS-08",
             "ContrastesTest": "A11-01",
+            "RechercheTest": "CHR-04",
+            "CodeBarresTest": "SCN-16, clé de contrôle",
             "lancement": "app SwiftUI lancée",
             "JetonsTests": "jetons Swift = tokens.json",
             "OngletsUITests": "LIS-08, XCUITest",

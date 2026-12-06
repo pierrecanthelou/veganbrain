@@ -9,6 +9,12 @@ Dernière mise à jour : 2026-12-06
   - Attend le job Linux : les mêmes, sur l'émulateur API 35 de la CI (résumé : `AccessibiliteTest`, `a11y-bouton-sans-nom` et `a11y-libelle-coupe` exigés).
   - Attend le job macOS : `AccessibiliteUITests` au vert (audit `.all` sur les deux onglets) et le témoin `a11y-bouton-sans-nom-ios` en échec sur une assertion de cette classe portant « AUDIT-PROBLEME ». Rien d'iOS n'a pu être compilé ici.
   - Écart au texte de la tâche : le défaut volontaire n'est pas posé sur une branche non fusionnée, mais par un témoin rejoué à chaque run (je ne crée pas de branche) ; voir le journal du passage.
+- Tâche 17, même branche : écrite et vérifiée en local, attend la CI.
+  - Tests d'abord : `RechercheTest` (CHR-04) et `CodeBarresTest` (clé de SCN-16), écrits avant le code ; sur des fonctions volontairement fausses, 8 tests sur 11 en échec (clé à -1, texte non normalisé) ; puis 21 tests JVM au vert.
+  - Clé GS1 : GS1 General Specifications, Release 26.0, §7.9.1, table 7-8 (https://ref.gs1.org/standards/genspecs/, PDF lu le 2026-12-06 ; la page gs1.org « how to calculate » refuse les requêtes automatiques).
+  - Mutation : tâche `:shared:pitest` (Pitest 1.30.2, pitest-junit5-plugin 1.2.3), reprise de `spikes/mutation-kmp/` ; tests JVM du module passés sur JUnit Platform. Local : 54 mutants, 51 tués (94 %), seuil 70 % ; les 3 survivants sont du code généré par Kotlin (`Intrinsics`) ou un mutant équivalent (index de `forEachIndexed` inliné, parité inchangée). Témoin du seuil : avec les seuls tests de présentation, « Mutation score of 0 is below threshold of 70 », code 1.
+  - Attend le job macOS : `RechercheTest` et `CodeBarresTest` sur simulateur (`iosSimulatorArm64Test`), qui prouvent la décomposition NFD côté iOS (`shared/src/iosMain/`), non compilée ici.
+  - Attend le workflow Mutation (`.github/workflows/mutation.yml`) sur la PR : score et témoin dans le résumé du job. La nuit, il ne tournera qu'une fois fusionné dans main.
 
 ## À faire
 

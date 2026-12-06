@@ -1,0 +1,82 @@
+package app.veganbrain.domaine
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/**
+ * SCN-16 (docs/criteres.md:84), clé de contrôle seulement (tâche 17) : un code saisi n'a sa clé juste que
+ * s'il a 8 ou 13 chiffres et que son dernier chiffre est la clé GS1 des autres.
+ *
+ * Algorithme : GS1 General Specifications, Release 26.0 (janvier 2026), §7.9.1 « Standard check digit
+ * calculations for GS1 data structures », table 7-8 : chaque position, comptée depuis la droite sans la
+ * clé, est multipliée par 3 puis 1 en alternance (la plus proche de la clé par 3) ; la clé est la
+ * différence entre la somme et le multiple de dix égal ou supérieur.
+ * Les messages, le préfixe 2 et les codes faits de zéros (point 10 du §14) attendent la tâche 24.
+ */
+class CodeBarresTest {
+
+    @Test
+    fun exemplesDeScn16() {
+        assertTrue(CodeBarres.cleJuste("2000000000008"), "EAN-13 de l'exemple accepté")
+        assertFalse(CodeBarres.cleJuste("2000000000009"), "EAN-13 à la clé fausse")
+        assertTrue(CodeBarres.cleJuste("20000004"), "EAN-8 de l'exemple accepté")
+        assertFalse(CodeBarres.cleJuste("12345"), "5 chiffres")
+    }
+
+    @Test
+    fun calculDeLaCleSelonGs1() {
+        // 13 chiffres : poids 1 sur la première position, 3 sur la deuxième… 3 sur la douzième.
+        assertEquals(8, CodeBarres.cle("200000000000"))
+        assertEquals(4, CodeBarres.cle("020000000000"))
+        assertEquals(3, CodeBarres.cle("000000000009"))
+        // 8 chiffres : poids 3 sur la première position… 3 sur la septième.
+        assertEquals(4, CodeBarres.cle("2000000"))
+        assertEquals(8, CodeBarres.cle("0200000"))
+        // Somme multiple de dix : clé 0, et non 10. 2 × 1 + 6 × 3 = 20.
+        assertEquals(0, CodeBarres.cle("260000000000"))
+        // Toutes les positions comptent : 1+2×3+3+4×3+5+6×3+7+8×3+9+0+1+2×3 = 92 → 8.
+        assertEquals(8, CodeBarres.cle("123456789012"))
+        // 7×3+3+5×3+1+3×3+5+3×3 = 63 → 7.
+        assertEquals(7, CodeBarres.cle("7351353"))
+    }
+
+    @Test
+    fun seuleLaBonneCleEstAcceptee() {
+        (0..9).forEach { chiffre ->
+            assertEquals(chiffre == 8, CodeBarres.cleJuste("123456789012$chiffre"), "123456789012$chiffre")
+            assertEquals(chiffre == 7, CodeBarres.cleJuste("7351353$chiffre"), "7351353$chiffre")
+        }
+        assertTrue(CodeBarres.cleJuste("2600000000000"), "clé 0")
+    }
+
+    @Test
+    fun ilFautHuitOuTreizeChiffres() {
+        listOf("", "2", "2000004", "200000004", "200000000008", "20000000000008", "000000000000000000")
+            .forEach { assertFalse(CodeBarres.cleJuste(it), "« $it » : ${it.length} chiffres") }
+    }
+
+    @Test
+    fun leCalculRefuseCeQuiNEstPasUnChiffre() {
+        // « / » et « : » encadrent « 0 » et « 9 » dans la table ASCII.
+        listOf("", "/", ":", "12a", "2000000:", "/000000").forEach { entree ->
+            assertFailsWith<IllegalArgumentException>("« $entree »") { CodeBarres.cle(entree) }
+        }
+    }
+
+    @Test
+    fun seulsLesChiffresAsciiComptent() {
+        listOf(
+            "200000000000A", // lettre
+            "2000000 000008", // espace
+            " 2000000000008", // espace devant
+            "2000000000008\n", // retour à la ligne
+            "+2000004", // signe, 8 caractères
+            "２０００００００００００００８", // chiffres pleine chasse, que Char.isDigit() accepte
+            "٢٠٠٠٠٠٠٤", // chiffres arabes-indiens, 8 caractères
+            "/2000000", "2000000:", "2000:004", // voisins ASCII de « 0 » et « 9 », 8 caractères
+        ).forEach { assertFalse(CodeBarres.cleJuste(it), "« $it »") }
+    }
+}
