@@ -4,7 +4,7 @@ Dernière mise à jour : 2026-12-05
 
 ## En cours
 
-- Rien. Prochaine : tâche 14, sur ton signal. Les PR #2 (tâche 12) et #3 (tâche 13) sont fusionnées.
+- Tâche 14, branche `tache-14-spike-maestro` : banc iOS (`spikes/maestro/banc-ios/`), flux `spikes/maestro/flows/banc-ios/` et flux `onglets` commun aux deux plateformes (`appId` par `-e APP_ID`), lancés dans le job macOS par `scripts/ci/maestro-ios.sh`. Attend le premier run macOS de la PR : ses résultats remplissent la section « Volet iOS » de spikes/maestro/README.md, puis je te pose les questions sur les lignes E (RAP-04, RAP-12, SCN-12, RAP-07, A11-09, hors réseau) et docs/criteres.md:34 et :220 sont mis à jour.
 
 ## À faire
 

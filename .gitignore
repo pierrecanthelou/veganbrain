@@ -50,6 +50,8 @@ xcuserdata/
 .build/
 # Projet généré par XcodeGen depuis iosApp/project.yml (tâche 12)
 iosApp/*.xcodeproj/
+# Et celui du banc iOS du spike Maestro, depuis spikes/maestro/banc-ios/project.yml (tâche 14)
+spikes/maestro/banc-ios/*.xcodeproj/
 
 # Système
 .DS_Store

@@ -1,0 +1,9 @@
+# Défaut de launchApp sur iOS pour la caméra, sans `permissions` : accordée sans boîte ?
+appId: app.veganbrain.banc
+---
+- launchApp
+- tapOn: "Ouvrir caméra"
+- extendedWaitUntil:
+    visible: "Caméra accordée"
+    timeout: 10000
+- assertNotVisible: "Don.t Allow"

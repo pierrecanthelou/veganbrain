@@ -1,0 +1,13 @@
+# SCN-12 sur iOS : caméra refusée dans la boîte système, l'app le sait.
+appId: app.veganbrain.banc
+---
+- launchApp:
+    permissions:
+      camera: unset
+- tapOn: "Ouvrir caméra"
+- extendedWaitUntil:
+    visible: "Don.t Allow"
+    timeout: 10000
+- takeScreenshot: boite-camera
+- tapOn: "Don.t Allow"
+- assertVisible: "Caméra refusée"

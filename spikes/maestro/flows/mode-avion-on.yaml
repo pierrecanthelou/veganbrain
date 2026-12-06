@@ -1,5 +1,5 @@
 # Mode avion activé par Maestro ; la coupure réelle se vérifie par adb (README, point 2).
-appId: app.veganbrain
+appId: ${APP_ID} # app.veganbrain (Android) ou app.veganbrain.ios, passé par -e APP_ID=…
 ---
 - launchApp
 - setAirplaneMode: enabled

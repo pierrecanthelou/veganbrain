@@ -1,0 +1,23 @@
+# RAP-07 sur iOS : la notification, touchée dans sa bannière sur l'écran d'accueil, rouvre l'app.
+# Le banc la programme 10 s après le toucher. Le texte est cherché par une expression large : sur iOS,
+# la bannière peut lire titre, corps et heure en un seul libellé (non vérifié).
+appId: app.veganbrain.banc
+---
+- launchApp:
+    permissions:
+      notifications: allow
+- tapOn: "Demander notifications"
+- extendedWaitUntil:
+    visible: "Notifications accordées"
+    timeout: 10000
+- tapOn: "Poster notification"
+- assertVisible: "Notification programmée"
+- pressKey: Home
+- extendedWaitUntil:
+    visible: ".*Rappel du banc.*"
+    timeout: 30000
+- takeScreenshot: banniere-notification
+- tapOn: ".*Rappel du banc.*"
+- extendedWaitUntil:
+    visible: "Ouvert depuis la notification.*"
+    timeout: 10000

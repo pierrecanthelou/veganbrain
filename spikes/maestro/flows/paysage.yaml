@@ -1,5 +1,9 @@
 # Rotation en paysage : les onglets restent visibles et pilotables (A11-09, sur téléphone ici).
-appId: app.veganbrain
+appId: ${APP_ID} # app.veganbrain (Android) ou app.veganbrain.ios, passé par -e APP_ID=…
+# Retour en portrait même si le flux échoue, pour ne pas fausser les flux suivants (tâche 14) :
+# « After every individual Flow finishes (Pass or Fail) », https://docs.maestro.dev/maestro-flows/flow-control-and-logic/hooks
+onFlowComplete:
+  - setOrientation: PORTRAIT
 ---
 - launchApp:
     clearState: true

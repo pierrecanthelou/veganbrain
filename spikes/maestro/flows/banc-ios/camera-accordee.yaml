@@ -1,0 +1,18 @@
+# Caméra accordée d'avance sur iOS (pas de boîte), puis ce que le simulateur offre : appareil de
+# capture, source caméra du sélecteur d'image, images reçues. Risque de docs/cadrage.md:430.
+# La capture est prise avant l'attente des images, pour garder l'état même si elle échoue.
+appId: app.veganbrain.banc
+---
+- launchApp:
+    permissions:
+      camera: allow
+- tapOn: "Ouvrir caméra"
+- extendedWaitUntil:
+    visible: "Caméra accordée"
+    timeout: 10000
+- assertNotVisible: "Don.t Allow"
+- takeScreenshot: camera-simulateur
+- assertNotVisible: "Appareil : aucun"
+- extendedWaitUntil:
+    visible: "Images reçues : [1-9][0-9]*"
+    timeout: 15000
