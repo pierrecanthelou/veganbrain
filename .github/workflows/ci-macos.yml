@@ -52,7 +52,8 @@ jobs:
   ios:
     name: Module partagé iOS, app sur simulateur
     runs-on: macos-26 # arm64, Xcode 26.6 par défaut (images/macos/macos-26-arm64-Readme.md d'actions/runner-images)
-    # 90 min : le spike Maestro (tâche 14) rejoue chaque flux trois fois sur les PR.
+    # 90 min : marge pour le spike Maestro (tâche 14, close), qui ne rejoue plus rien par défaut ;
+    # FLUX_SPIKE de scripts/ci/maestro-ios.sh relance un flux, trois fois, quand on le règle.
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -95,7 +96,9 @@ jobs:
       # Avant les témoins, qui reconstruisent l'app avec une ligne cassée. `continue-on-error` : un
       # incident de Maestro ne doit pas masquer les témoins ; le flux onglets reste exigé par le résumé.
       # Les flux du spike ne tournent que sur les PR et à la main, pas la nuit ni sur main.
-      # 50 min au plus, pour laisser au job (90 min) le temps des témoins et des rapports.
+      # 50 min au plus, pour laisser au job (90 min) le temps des témoins et des rapports. Le script
+      # s'arrête de lui-même avant (BUDGET_SPIKE, 40 min) : au-delà du délai, GitHub marque l'étape en
+      # échec mais laisse Maestro tourner en tâche de fond, pendant les témoins (run 47557929770).
       - name: Maestro sur simulateur (flux onglets, spike iOS)
         continue-on-error: true
         timeout-minutes: 50

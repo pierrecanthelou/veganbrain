@@ -1,21 +1,20 @@
 # Suivi du travail
 
-Dernière mise à jour : 2026-12-05
+Dernière mise à jour : 2026-12-06
 
 ## En cours
 
-- Tâche 14, branche `tache-14-spike-maestro` : banc iOS (`spikes/maestro/banc-ios/`), flux `spikes/maestro/flows/banc-ios/` et flux `onglets` commun aux deux plateformes (`appId` par `-e APP_ID`), lancés dans le job macOS par `scripts/ci/maestro-ios.sh`. Attend le premier run macOS de la PR : ses résultats remplissent la section « Volet iOS » de spikes/maestro/README.md, puis je te pose les questions sur les lignes E (RAP-04, RAP-12, SCN-12, RAP-07, A11-09, hors réseau) et docs/criteres.md:34 et :220 sont mis à jour.
+- Rien en cours.
 
 ## À faire
 
-Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-22), découpée le 2026-11-26 et commencée par le squelette (tâche 8, close le 2026-11-27). Closes : tâches 8 à 13, 15 et 18 (voir Fait).
+Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-22), découpée le 2026-11-26 et commencée par le squelette (tâche 8, close le 2026-11-27). Closes : tâches 8 à 15 et 18 (voir Fait).
 - Périmètre : chaque niveau de test (U, C, W, E, N, A, mutation) tourne sur un squelette, prouvé par quelques vrais critères au vert ; les choix d'outils, les spikes et les points de docs/criteres.md §14 sont tranchés. Exception : aucun critère E n'est faisable sur des onglets vides ; le niveau E n'est donc prouvé que par un flux technique en CI.
 - Les tests de chaque autre critère, dont les flux E2E des quatre parcours critiques (docs/cadrage.md:396 : scan, création, suppression avec confirmation, hors-ligne), s'écrivent avant leur code, dans la tranche de phase 3 qui les livre. Le contrat de synchro n'est écrit que pour ce dont les premiers tests C et W ont besoin.
 - Sans Mac, tout ce qui touche iOS se construit et se teste sur les runners macOS de GitHub Actions. Chaque push passe par ton feu vert : le travail iOS est regroupé en aussi peu de pushes que possible.
 - Secrets : sur ta demande du 2026-11-26 (« un script, pas une ia »), un script d'installation, lancé par toi, demande chaque secret et le range à sa place : fichier local ignoré par Git, secrets Wrangler du Worker (docs/cadrage.md:155), secrets GitHub (docs/cadrage.md:157). Aucune IA ne voit ni ne manipule un secret. Le script est créé à la tâche 8 avec le premier secret ; chaque tâche qui introduit un secret l'y ajoute, et son « Fini quand » comprend ce passage du script.
 - Ci-dessous, « point N du §14 » renvoie à docs/criteres.md section 14, « point N d'À trancher » à la section À trancher de ce fichier.
 
-14. **Spike Maestro, volet iOS, en CI macOS** : mêmes points que la tâche 10, caméra en simulateur comprise (docs/cadrage.md:430). Fini quand le README du spike est complété pour iOS, que le flux tourne dans le job macOS, que tu as tranché les lignes E concernées et que docs/criteres.md est mis à jour comme à la tâche 10. Critères : comme la tâche 10.
 16. **Accessibilité automatisée en CI** : `enableAccessibilityChecks()` et `FontScale` sur l'émulateur du job Linux, `performAccessibilityAudit` dans le job macOS, sur les écrans du squelette.
     - À vérifier dans la documentation : la version minimale de Xcode (docs/cadrage.md:386), un moyen de forcer Dynamic Type (docs/cadrage.md:480). La taille de cible est déjà tranchée à la tâche 15 : 48 × 48 dp sur Android, celle de `TouchTargetSizeCheck` (A11-03, docs/criteres.md:206).
     - Défaut volontaire, posé sur une branche non fusionnée : un bouton sans nom accessible. C'est ce que LIS-02 interdit pour les pastilles.
@@ -227,6 +226,10 @@ Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-
    - Encart du scan sous le halo (point 17) : preuve : ta réponse « Les inscrire maintenant (Recommandé) ». Texte 8,22:1 en clair et 5,71:1 en sombre (docs/design/contrastes.md:57), focus du lien ODbL 4,26:1 et 3,48:1 (:82). Le contrôle de ce focus dans l'app reste reporté à l'écran du scan inconnu, avec le point 13, sur ta décision du 2026-11-22.
    - Test de la tâche 9 ajusté : `ContrastesTest` vérifie maintenant 50 paires (33 texte, 2 contour, 15 focus) au lieu de 44. Essai d'échec, les nouvelles paires écrites avant de toucher tokens.json : `chaquePaireExigeeAtteintSonSeuil` échoue sur « contrastes.md:44 (clair) : 4.3505… < 4.5 » et « contrastes.md:45 (clair) : 3.6287… < 4.5 » ; après le changement d'opacité, 5 tests sur 5 au vert. Les autres valeurs calculées (8,22, 5,71, 11,82, 13,29, 4,26, 3,48) retrouvent celles des questions du 2026-11-29.
    - A11-01 renvoie aux nouvelles lignes de contrastes.md ; seul `bordure` (point 13) reste en attente.
+- 2026-12-06 : tâche 14 close sur le premier run macOS, résultats reportés et lignes E tranchées (preuve : ta demande du 2026-12-06, « Arrête tout et passe en réduit car de toute façon sur iOS simulateur un autre run ne changera rien », sur la version réduite proposée le même jour : caméra par scanner simulé, puis vérification manuelle via TestFlight une fois la tâche 28 faite).
+   - Run 47557929770 (commit 33fbf55, https://github.com/pierrecanthelou/veganbrain/actions/runs/47557929770), iPhone 17 Pro sous iOS 26.5, Maestro 2.12.1 : `id:` et `selected` lus sur iOS (onglets, 3 sur 3), boîtes de notification et de caméra ouvertes et touchées, notification touchée dans sa bannière, paysage, tout à 3 sur 3. Pas de caméra en simulateur (`camera-accordee`, 0 sur 3 : « Appareil : aucun »). Sous iOS, le défaut de `launchApp` accorde sans boîte, contrairement à Android. Détail dans spikes/maestro/README.md (volet iOS).
+   - docs/criteres.md:32 et :34 : scanner simulé et prise de photo simulée dans le build de test ; SCN-02 et la vraie photo restent manuels, par TestFlight une fois la tâche 28 faite ; M retiré de RAP-04, RAP-12 et SCN-12 ; RAP-07 par la bannière sous iOS ; §13 : `id:` vérifié sur iOS. docs/cadrage.md:430 et :481 mis à jour.
+   - scripts/ci/maestro-ios.sh : cause du premier échec lue sur la ligne « [Failed] » de Maestro 2.12.1 (la colonne était vide au premier run) ; plus aucun flux du spike rejoué par défaut (`FLUX_SPIKE` vide ; `notif-centre`, non concluant au premier run, n'est pas relancé) ; budget de 40 min, après un dépassement du délai de l'étape où Maestro a continué en tâche de fond pendant les témoins. `reseau-mode-avion` n'est plus lancé.
 
 ## À trancher
 
