@@ -136,8 +136,8 @@ tasks.named<Test>("jvmTest") {
 // Portée : le domaine (app.veganbrain.domaine), mutés seulement dans les classes `main` de la cible JVM.
 // Seuil : 70 % (docs/cadrage.md:410 ; à relever à 80 % une fois stable) ; en dessous, la tâche échoue
 // (--mutationThreshold). Lancée la nuit par .github/workflows/mutation.yml (docs/cadrage.md:411).
-// -PtestsMutation=<motif> change les tests lancés : le témoin du workflow s'en sert pour faire tomber le
-// score sous le seuil.
+// -PtestsMutation=<motif> change les tests lancés : le témoin du workflow (scripts/ci/mutation.sh) ne
+// lance que les tests du design, qui n'appellent pas le domaine, pour faire tomber le score sous le seuil.
 val pitestOutil: Configuration = configurations.create("pitestOutil")
 
 dependencies {
@@ -156,7 +156,7 @@ tasks.register<JavaExec>("pitest") {
     val sources = files("src/commonMain/kotlin", "src/jvmMain/kotlin")
     val sortiesMain = kotlin.jvm().compilations.getByName("main").output.classesDirs
     val tests = providers.gradleProperty("testsMutation").orElse("app.veganbrain.*")
-    doFirst { delete(rapport) } // pas de rapport périmé après un échec
+    doFirst { rapport.get().asFile.deleteRecursively() } // pas de rapport périmé après un échec
     argumentProviders.add(CommandLineArgumentProvider {
         listOf(
             "--reportDir", rapport.get().asFile.absolutePath,

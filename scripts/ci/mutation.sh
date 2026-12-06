@@ -2,8 +2,9 @@
 # Mutation du domaine (tâche 17), lancée par .github/workflows/mutation.yml ; tourne aussi en local sous
 # Git Bash. Tâche Gradle : :shared:pitest (shared/build.gradle.kts), seuil de 70 % (docs/cadrage.md:410).
 #
-# 1. Témoin : Pitest lancé avec les seuls tests de présentation, qui ne tuent aucun mutant du domaine.
-#    La tâche doit échouer sur le seuil (« is below threshold of 70 ») : sinon le seuil ne protège rien.
+# 1. Témoin : Pitest lancé avec les seuls tests du design (app.veganbrain.design : jetons et contrastes),
+#    qui n'appellent pas le domaine et n'en tuent donc aucun mutant. La tâche doit échouer sur le seuil
+#    (« Mutation score of N is below threshold of 70 ») : sinon le seuil ne protège rien.
 # 2. Le vrai passage, avec tous les tests. Son rapport reste dans shared/build/reports/pitest/.
 #
 # Journaux dans build/mutation/ ; score écrit dans le résumé du job quand GITHUB_STEP_SUMMARY existe.
@@ -15,10 +16,10 @@ mkdir -p "$sortie"
 echec=0
 
 echo "::group::Témoin du seuil"
-./gradlew :shared:pitest "-PtestsMutation=app.veganbrain.presentation.*" 2>&1 | tee "$sortie/temoin.log"
+./gradlew :shared:pitest "-PtestsMutation=app.veganbrain.design.*" 2>&1 | tee "$sortie/temoin.log"
 code="${PIPESTATUS[0]}"
 echo "::endgroup::"
-if [ "$code" -ne 0 ] && grep -q "is below threshold of 70" "$sortie/temoin.log"; then
+if [ "$code" -ne 0 ] && grep -qE "Mutation score of [0-9]+ is below threshold of 70" "$sortie/temoin.log"; then
     temoin="mordu (code $code, score sous le seuil)"
 else
     temoin="NON MORDU (code $code, message de seuil absent)"

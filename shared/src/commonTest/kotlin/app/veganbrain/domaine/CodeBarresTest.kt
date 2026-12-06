@@ -70,11 +70,11 @@ class CodeBarresTest {
     fun seulsLesChiffresAsciiComptent() {
         listOf(
             "200000000000A", // lettre
-            "2000000 000008", // espace
-            " 2000000000008", // espace devant
-            "2000000000008\n", // retour à la ligne
+            "200000 000008", // espace, 13 caractères
+            " 200000000008", // espace devant, 13 caractères
+            "200000000008\n", // retour à la ligne, 13 caractères
             "+2000004", // signe, 8 caractères
-            "２０００００００００００００８", // chiffres pleine chasse, que Char.isDigit() accepte
+            "２０００００００００００８", // chiffres pleine chasse, que Char.isDigit() accepte, 13 caractères
             "٢٠٠٠٠٠٠٤", // chiffres arabes-indiens, 8 caractères
             "/2000000", "2000000:", "2000:004", // voisins ASCII de « 0 » et « 9 », 8 caractères
         ).forEach { assertFalse(CodeBarres.cleJuste(it), "« $it »") }

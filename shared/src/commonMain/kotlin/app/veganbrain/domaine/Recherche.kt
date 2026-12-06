@@ -5,9 +5,11 @@ package app.veganbrain.domaine
  * « œ » lu « oe » et « æ » lu « ae », saisie trouvée n'importe où dans le champ, apostrophe typographique
  * (U+2019) lue comme l'apostrophe droite.
  *
- * Les accents sont retirés en décomposant le texte (forme NFD d'Unicode, propre à chaque plateforme :
- * [decomposer]) puis en ôtant les diacritiques combinants (U+0300 à U+036F). « œ » et « æ » ne se
- * décomposent pas : ce sont des lettres à part entière, remplacées ici.
+ * Les accents sont retirés en décomposant le texte (forme NFKD d'Unicode, propre à chaque plateforme :
+ * [decomposer]) puis en ôtant les diacritiques combinants (U+0300 à U+036F). La décomposition de
+ * compatibilité ramène aussi les espaces insécables à des espaces et « ﬁ » à « fi ». « œ » et « æ » ne
+ * se décomposent pas : ce sont des lettres à part entière, remplacées ici. Restent tels quels : « ß »,
+ * « ø », « ł ».
  */
 object Recherche {
     private val diacritiques = '\u0300'..'\u036F'
@@ -25,5 +27,5 @@ object Recherche {
     fun correspond(champ: String, saisie: String): Boolean = normaliser(champ).contains(normaliser(saisie))
 }
 
-/** Forme NFD (décomposition canonique) d'Unicode. */
+/** Forme NFKD (décomposition de compatibilité) d'Unicode. */
 internal expect fun decomposer(texte: String): String

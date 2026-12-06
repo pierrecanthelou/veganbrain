@@ -15,7 +15,7 @@ class RechercheTest {
 
     @Test
     fun exemplesDeChr04() {
-        assertTrue(Recherche.correspond("Crème d'avoine cuisine", "creme"))
+        assertTrue(Recherche.correspond("Crème d’avoine cuisine", "creme")) // apostrophe de Main.dc.html:116
         assertTrue(Recherche.correspond("Nuggets de blé", "BLE"))
         assertTrue(Recherche.correspond("Atelier du Blé", "BLE"))
         assertTrue(Recherche.correspond("Mayonnaise sans œuf", "oeuf"))
@@ -60,6 +60,15 @@ class RechercheTest {
         // Bornes du bloc U+0300 à U+036F : les deux extrémités sont retirées, leurs voisines gardées.
         assertEquals("ae", Recherche.normaliser("a\u0300e\u036F"))
         assertEquals("a\u02FFe\u0371", Recherche.normaliser("a\u02FFe\u0371"))
+    }
+
+    @Test
+    fun espacesInsecablesEtLigaturesTypographiques() {
+        // Décomposition de compatibilité (NFKD) : insécable et insécable fine deviennent des espaces,
+        // « ﬁ » (U+FB01) devient « fi ».
+        assertTrue(Recherche.correspond("Crème\u00A0brûlée", "creme brulee"))
+        assertTrue(Recherche.correspond("Tofu\u202Ffumé", "tofu fume"))
+        assertEquals("filet", Recherche.normaliser("\uFB01let"))
     }
 
     @Test

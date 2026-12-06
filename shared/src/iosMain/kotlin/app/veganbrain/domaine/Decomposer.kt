@@ -1,9 +1,9 @@
 package app.veganbrain.domaine
 
 import platform.Foundation.NSString
-import platform.Foundation.decomposedStringWithCanonicalMapping
+import platform.Foundation.decomposedStringWithCompatibilityMapping
 
-// NSString.decomposedStringWithCanonicalMapping, forme D (NFD) d'Unicode :
-// https://developer.apple.com/documentation/foundation/nsstring/decomposedstringwithcanonicalmapping
+// NSString.decomposedStringWithCompatibilityMapping, forme KD (NFKD) d'Unicode :
+// https://developer.apple.com/documentation/foundation/nsstring/decomposedstringwithcompatibilitymapping
 @Suppress("CAST_NEVER_SUCCEEDS")
-internal actual fun decomposer(texte: String): String = (texte as NSString).decomposedStringWithCanonicalMapping
+internal actual fun decomposer(texte: String): String = (texte as NSString).decomposedStringWithCompatibilityMapping

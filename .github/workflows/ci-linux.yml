@@ -1,6 +1,6 @@
 # CI Linux (tâche 11, docs/suivi.md) : à chaque PR et à chaque push sur main.
 # - scan : gitleaks sur tout l'historique, précédé d'un témoin qui prouve que le scan échoue sur un jeton.
-# - tests : jvmTest (LIS-08, A11-01), build Android, puis sur émulateur le témoin d'accessibilité, les
+# - tests : jvmTest (LIS-08, A11-01, CHR-04, clé de SCN-16), build Android, puis sur émulateur le témoin d'accessibilité, les
 #   tests instrumentés (A11-08 ; A11-03 et A11-06 par les contrôles ATF, tâche 16) et le flux Maestro du
 #   spike (spikes/maestro/flows/onglets.yaml).
 #
