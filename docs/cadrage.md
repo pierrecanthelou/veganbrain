@@ -215,9 +215,9 @@ Source LWW : https://docs.powersync.com/usage/lifecycle-maintenance/handling-upd
 ### Suppressions hors-ligne
 
 - **Pierres tombales** : une suppression pose `deleted_at` au lieu d'effacer la ligne. Elle se propage par la même synchro.
-- **La suppression gagne** sur une modification concurrente. C'est la règle documentée par PowerSync (« Deletes always win ») et par Couchbase Lite (« A deleted document (that is, a tombstone) always wins over a document update », https://docs.couchbase.com/couchbase-lite/current/android/conflict.html).
+- **La suppression gagne** sur une modification concurrente. C'est la règle documentée par PowerSync (« Deletes always win ») et par Couchbase Lite (« A deleted document (that is, a tombstone) always wins over a document update », https://docs.couchbase.com/couchbase-lite/current/android/conflict.html). Elle vaut pour les produits et les recettes, pas pour les liens `recette_produit` : un lien est identifié par la paire (recette, produit), et son état « lié / délié » est un champ départagé par l'HLC comme les autres. Le même lien créé des deux côtés donne une seule ligne, et relier après avoir délié gagne si c'est plus récent (décision du 2026-12-06 : LIE-07 et SYN-09 dans docs/criteres.md).
 - **Cascade produit → recettes** : supprimer un produit pose aussi une pierre tombale sur ses liens `recette_produit`. La cascade est exécutée côté client et rejouée côté serveur. Si l'autre personne lie ce produit à une recette pendant ce temps, le lien arrive avec un produit supprimé : le serveur l'ignore et le marque supprimé. Aucune source officielle ne traite ce cas : c'est une décision de conception.
-- **Suppression d'une recette** : pose aussi une pierre tombale sur ses liens `recette_produit` ; les produits restent (décision de conception).
+- **Suppression d'une recette** : pose aussi une pierre tombale sur ses liens `recette_produit` ; les produits restent (décision de conception). Un lien arrivé ensuite vers cette recette est ignoré et marqué supprimé, comme pour un produit (décision du 2026-12-06).
 - **Confirmation** : la demande de confirmation est une affaire d'interface (glissement ou bouton) ; elle sera décrite avec les maquettes ⟳.
 - Purge des pierres tombales : après N jours, quand tous les appareils connus ont synchronisé au-delà (N à trancher plus tard). Point ouvert, relevé en contre-revue : un appareil enrôlé qui ne revient jamais bloquerait la purge, et un appareil qui revient après la purge avec une file ancienne doit être forcé à une resynchronisation complète. Règle à fixer en phase 2.
 
@@ -383,7 +383,7 @@ Vouloir que le rappel arrive aussi chez l'autre personne. Il faudrait alors FCM 
 | Mutation | Pitest seul sur la cible **JVM** du module partagé, par une tâche Gradle maison (Arcmutate écarté le 2026-11-26, voir plus bas) | Pitest 1.30.2 | https://pitest.org/quickstart/commandline/, `spikes/mutation-kmp/README.md` |
 | End to end, deux plateformes | **Maestro** (comparaison ci-dessous) | CLI 2.12.1, gratuit. iOS : « Full support for simulators ». | https://docs.maestro.dev/get-started/supported-platform |
 | Accessibilité Android | Compose : `enableAccessibilityChecks()` (ATF, Compose 1.8+). Taille de texte : `DeviceConfigurationOverride.FontScale`. | — | https://developer.android.com/develop/ui/compose/accessibility/testing, https://developer.android.com/develop/ui/compose/testing/common-patterns |
-| Accessibilité iOS | XCUITest `performAccessibilityAudit` (iOS 17+), catégories `.dynamicType` et `.contrast` | Version Xcode minimale non établie | https://developer.apple.com/documentation/xcuiautomation/xcuiapplication/performaccessibilityaudit(for:_:) |
+| Accessibilité iOS | XCUITest `performAccessibilityAudit` (iOS 17+), catégories `.dynamicType` et `.contrast` | Xcode 15 au moins d'après les notes de version de Xcode 15 (« Accessibility Audit support »), Xcode 16.3 d'après la page de XCUIAutomation qui documente l'API aujourd'hui (sans doute la date du nouveau framework, non vérifié) ; iOS 17.0 ; les deux lues le 2026-12-06, la CI a Xcode 26.6 | https://developer.apple.com/documentation/xcuiautomation/xcuiapplication/performaccessibilityaudit(for:_:) |
 
 ### End to end : options
 
@@ -408,7 +408,7 @@ Vouloir que le rappel arrive aussi chez l'autre personne. Il faudrait alors FCM 
 **Recommandation** :
 - Tranché le 2026-11-26 : **Pitest seul** sur la cible JVM du module partagé, Arcmutate écarté (décision de l'utilisateur du 2026-11-26 : pas de licence gratuite ; la page citée plus haut annonce pourtant des licences open source gratuites, conditions non relues). Le spike du 2026-11-26 montre que Pitest tourne sur la cible `jvm()` d'un module KMP par une tâche Gradle maison, sans extraire de module JVM (`spikes/mutation-kmp/README.md`). Conséquence : chaque `expect` de `commonMain` a un `actual` pour la JVM. Les mutants de code généré par Kotlin restent dans le score. Le filtre `--avoidCallsTo` écarte 4 de ces 6 mutants de code généré non tués ou en dépassement de délai, mais ligne entière, au prix d'un vrai mutant tué : il n'est pas activé.
 - **Seuil** proposé, sans recommandation officielle trouvée : 70 % au départ sur le domaine (règles de la table dorée, fusion de synchro), relevé à 80 % une fois stable.
-- **Fréquence** : nuit et avant chaque version, pas sur chaque PR. Pitest a sa propre analyse incrémentale, marquée expérimentale (« PIT contains an experimental feature [...] incremental analysis », https://pitest.org/quickstart/incremental_analysis/ ; options `--historyInputLocation` et `--historyOutputLocation`). Non essayée par le spike.
+- **Fréquence** : nuit et avant chaque version, pas sur chaque PR. Pitest a sa propre analyse incrémentale, marquée expérimentale (« PIT contains an experimental feature [...] incremental analysis », https://pitest.org/quickstart/incremental_analysis/ ; options `--historyInputLocation` et `--historyOutputLocation`). Non essayée par le spike. Branché le 2026-12-06 (tâche 17) : tâche `:shared:pitest`, workflow `.github/workflows/mutation.yml` la nuit et, écart à la règle ci-dessus pour prouver le job avant la fusion, sur les PR qui touchent le module partagé, avec un témoin qui prouve que le seuil fait échouer le job ; premier passage local : 54 mutants, 51 tués (94 %).
 
 ### CI
 
@@ -477,6 +477,6 @@ Sources :
 - Gratuité de Zero Trust jusqu'à 50 utilisateurs : seule une architecture de référence le dit (sans effet sur la recommandation).
 - Plafond de dépense Workers : D1 n'est pas nommé parmi les produits exclus ; à confirmer.
 - Taille ajoutée au binaire iOS par CMP : non trouvée (sans effet, CMP non retenu).
-- Forcer Dynamic Type dans un test XCUITest : pas de méthode officielle trouvée.
+- Forcer Dynamic Type dans un test XCUITest : pas de méthode officielle trouvée (revérifié le 2026-12-06 : les notes de version de Xcode 11.4 ne documentent `simctl ui` que pour l'apparence claire ou sombre).
 - Maestro et caméra en simulateur : vérifié sur l'émulateur Android pour l'aperçu (spikes/maestro/README.md, 2026-11-27) ; le simulateur iOS n'a pas de caméra (même fichier, volet iOS, 2026-12-05) ; prise de photo non vérifiée sur Android.
 - Qualification « usage public » de l'ODbL pour une app à deux personnes : question juridique.

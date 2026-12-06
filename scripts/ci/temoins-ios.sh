@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Témoins des tests iOS (tâche 13), après scripts/ci/tester-app-ios.sh : chaque test doit échouer
+# Témoins des tests iOS (tâches 13 et 16), après scripts/ci/tester-app-ios.sh : chaque test doit échouer
 # quand on casse ce qu'il vérifie. Un témoin modifie une ligne du code, relance le test concerné et
 # exige que XCTest y signale une assertion en échec (une ligne « error: -[Classe methode] » dans le
 # journal) : un échec de build ne compte pas. Le fichier est rétabli ensuite, même en cas d'erreur.
@@ -28,9 +28,11 @@ restaurer() {
 }
 trap restaurer EXIT
 
-# temoin <nom> <fichier> <texte d'origine> <texte modifié> <cible -only-testing> <classe XCTest>
+# temoin <nom> <fichier> <texte d'origine> <texte modifié> <cible -only-testing> <classe XCTest> [motif]
+# motif, facultatif : texte exigé sur au moins une des lignes « error: » de la classe, pour que l'échec
+# vienne bien du défaut posé et pas d'un problème déjà là.
 temoin() {
-    local nom="$1" avant="$3" apres="$4" cible="$5" classe="$6"
+    local nom="$1" avant="$3" apres="$4" cible="$5" classe="$6" motif="${7:-}"
     fichier="$2"
     total=$((total + 1))
     echo "::group::Témoin $nom"
@@ -55,8 +57,8 @@ PY
     local code=$?
     restaurer
     local erreurs
-    erreurs="$(grep -cE "error: -\[$classe " "$sortie/temoin-$nom.log" || true)"
-    echo "Témoin $nom : code de sortie $code, assertions en échec dans $classe : $erreurs"
+    erreurs="$(grep -E "error: -\[$classe " "$sortie/temoin-$nom.log" | grep -cF -- "$motif" || true)"
+    echo "Témoin $nom : code de sortie $code, assertions en échec dans $classe${motif:+ portant « $motif »} : $erreurs"
     if [ "$code" -ne 0 ] && [ "$erreurs" -gt 0 ]; then
         mordus=$((mordus + 1))
         cas+=("$nom|")
@@ -90,6 +92,18 @@ temoin "lis08-marque" \
     ".accessibilityAddTraits([])" \
     "VeganBrainUITests/OngletsUITests" \
     "VeganBrainUITests.OngletsUITests"
+
+# Tâche 16, A11 : le défaut volontaire, un bouton sans nom accessible (ce que LIS-02 interdit aux
+# pastilles), posé dans le contenu de l'onglet : un rond touchable, sans texte ni libellé. L'audit
+# d'AccessibiliteUITests doit le signaler : l'échec exigé porte le marqueur du gestionnaire de l'audit,
+# pas celui d'une autre assertion. Si l'audit échoue déjà sur l'app intacte, tests.xml rend la CI rouge.
+temoin "a11y-bouton-sans-nom-ios" \
+    "iosApp/VeganBrain/EcranPrincipal.swift" \
+    $'        palette.fond.ignoresSafeArea()\n    }' \
+    $'        palette.fond.ignoresSafeArea()\n            .overlay { Button {} label: { Circle().fill(palette.encre).frame(width: 48, height: 48) } }\n    }' \
+    "VeganBrainUITests/AccessibiliteUITests" \
+    "VeganBrainUITests.AccessibiliteUITests" \
+    "AUDIT-PROBLEME"
 
 {
     echo '<?xml version="1.0" encoding="UTF-8"?>'

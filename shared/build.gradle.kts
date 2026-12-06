@@ -123,6 +123,56 @@ kotlin {
     }
 }
 
+// Tests JVM sur JUnit Platform, comme le spike de mutation (spikes/mutation-kmp/) : kotlin("test") tire
+// alors kotlin-test-junit5, et Pitest les lit par pitest-junit5-plugin.
+tasks.named<Test>("jvmTest") {
+    useJUnitPlatform()
+}
+
+// Mutation (tâche 17), reprise de spikes/mutation-kmp/build.gradle.kts. Le plugin Gradle de Pitest ne
+// prend pas KMP en charge (szpak/gradle-pitest-plugin#234) : tâche maison qui lance la ligne de commande
+// (https://pitest.org/quickstart/commandline/). L'outil et son extension JUnit 5 vont sur le classpath de
+// lancement ; le code et ses tests passent par --classPath, avec --includeLaunchClasspath=false.
+// Portée : le domaine (app.veganbrain.domaine), mutés seulement dans les classes `main` de la cible JVM.
+// Seuil : 70 % (docs/cadrage.md:410 ; à relever à 80 % une fois stable) ; en dessous, la tâche échoue
+// (--mutationThreshold). Lancée la nuit par .github/workflows/mutation.yml (docs/cadrage.md:411).
+// -PtestsMutation=<motif> change les tests lancés : le témoin du workflow (scripts/ci/mutation.sh) ne
+// lance que les tests du design, qui n'appellent pas le domaine, pour faire tomber le score sous le seuil.
+val pitestOutil: Configuration = configurations.create("pitestOutil")
+
+dependencies {
+    pitestOutil(libs.pitest.command.line)
+    pitestOutil(libs.pitest.junit5.plugin)
+}
+
+tasks.register<JavaExec>("pitest") {
+    group = "verification"
+    description = "Mutation (Pitest) du domaine sur la cible JVM, seuil de 70 %."
+    dependsOn("jvmTestClasses")
+    mainClass.set("org.pitest.mutationtest.commandline.MutationCoverageReport")
+    classpath = pitestOutil
+    val classesProjet = tasks.named<Test>("jvmTest").map { it.classpath }
+    val rapport = layout.buildDirectory.dir("reports/pitest")
+    val sources = files("src/commonMain/kotlin", "src/jvmMain/kotlin")
+    val sortiesMain = kotlin.jvm().compilations.getByName("main").output.classesDirs
+    val tests = providers.gradleProperty("testsMutation").orElse("app.veganbrain.*")
+    doFirst { rapport.get().asFile.deleteRecursively() } // pas de rapport périmé après un échec
+    argumentProviders.add(CommandLineArgumentProvider {
+        listOf(
+            "--reportDir", rapport.get().asFile.absolutePath,
+            "--targetClasses", "app.veganbrain.domaine.*",
+            "--targetTests", tests.get(),
+            "--mutableCodePaths", sortiesMain.joinToString(",") { it.absolutePath },
+            "--sourceDirs", sources.joinToString(",") { it.absolutePath },
+            "--classPath", classesProjet.get().files.joinToString(",") { it.absolutePath },
+            "--includeLaunchClasspath", "false",
+            "--outputFormats", "HTML,XML",
+            "--timestampedReports", "false",
+            "--mutationThreshold", "70",
+        )
+    })
+}
+
 /**
  * Traduit docs/design/tokens.json en Kotlin (Jetons.kt). Toute forme inattendue arrête le build,
  * avec le nom du jeton en cause : on ne devine aucune valeur.

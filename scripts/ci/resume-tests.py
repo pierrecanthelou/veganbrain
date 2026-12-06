@@ -8,13 +8,17 @@ exigées manque, ou si une suite trouvée compte un échec ou une erreur.
 Suites exigées (docs/suivi.md, tâche 11) :
 - OngletsPresenterTest : LIS-08 (jvmTest)
 - ContrastesTest : A11-01 (jvmTest)
+- RechercheTest : CHR-04, CodeBarresTest : clé de contrôle de SCN-16 (jvmTest, tâche 17)
 - ThemeSystemeTest : A11-08 (connectedDebugAndroidTest)
+- AccessibiliteTest : A11-03 et A11-06, contrôles ATF, taille des zones de toucher et police à 200 % (connectedDebugAndroidTest, tâche 16)
 - flux Maestro « onglets » (spikes/maestro/flows/onglets.yaml)
+- témoins a11y-bouton-sans-nom, a11y-libelle-coupe, a11y-cibles-trop-petites et a11y-cibles-trop-petites-atf (scripts/ci/temoins-android.sh, tâche 16), qui doivent avoir fait échouer leur test
 
 Profil ios (tâches 12 et 13) : les mêmes tests de commonTest sur simulateur (iosSimulatorArm64Test),
 le lancement de l'app SwiftUI (scripts/ci/lancer-app-ios.sh), ses tests (scripts/ci/tester-app-ios.sh) :
 - JetonsTests : couleurs Swift générées égales à docs/design/tokens.json
 - OngletsUITests : LIS-08 en XCUITest
+- AccessibiliteUITests : audit d'accessibilité XCUITest sur les deux onglets (tâche 16)
 le flux Maestro « onglets » sur simulateur (scripts/ci/maestro-ios.sh, tâche 14),
 et leurs témoins (scripts/ci/temoins-ios.sh), qui doivent tous avoir fait échouer leur test.
 """
@@ -31,12 +35,20 @@ PROFILS = {
             ("jvmTest", "shared/build/test-results/jvmTest/*.xml"),
             ("émulateur", "androidApp/build/outputs/androidTest-results/connected/**/*.xml"),
             ("Maestro", "build/maestro/rapport.xml"),
+            ("témoins", "build/emulateur/temoins.xml"),
         ],
         "exigees": {
             "OngletsPresenterTest": "LIS-08",
             "ContrastesTest": "A11-01",
+            "RechercheTest": "CHR-04",
+            "CodeBarresTest": "SCN-16, clé de contrôle",
             "ThemeSystemeTest": "A11-08",
+            "AccessibiliteTest": "A11-03, A11-06",
             "onglets": "flux Maestro",
+            "a11y-bouton-sans-nom": "témoin d'AccessibiliteTest (nom accessible)",
+            "a11y-libelle-coupe": "témoin d'AccessibiliteTest (libellé à 200 %)",
+            "a11y-cibles-trop-petites": "témoin d'AccessibiliteTest (zones de toucher, A11-03)",
+            "a11y-cibles-trop-petites-atf": "témoin d'AccessibiliteTest (TouchTargetSizeCheck d'ATF, A11-03)",
         },
     },
     "ios": {
@@ -51,13 +63,17 @@ PROFILS = {
         "exigees": {
             "OngletsPresenterTest": "LIS-08",
             "ContrastesTest": "A11-01",
+            "RechercheTest": "CHR-04",
+            "CodeBarresTest": "SCN-16, clé de contrôle",
             "lancement": "app SwiftUI lancée",
             "JetonsTests": "jetons Swift = tokens.json",
             "OngletsUITests": "LIS-08, XCUITest",
+            "AccessibiliteUITests": "audit d'accessibilité, XCUITest",
             "onglets": "flux Maestro",
             "jetons-fond-clair": "témoin de JetonsTests",
             "lis08-navigation": "témoin d'OngletsUITests",
             "lis08-marque": "témoin d'OngletsUITests",
+            "a11y-bouton-sans-nom-ios": "témoin d'AccessibiliteUITests",
         },
     },
 }
