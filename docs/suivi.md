@@ -4,17 +4,21 @@ Dernière mise à jour : 2026-12-06
 
 ## En cours
 
-- Rien. Les tâches 16 et 17 sont closes (voir Fait). Prochaine : tâche 19.
+- Tâche 17 : tests et mutation prouvés sur les runs de la PR #8 (voir Fait) ; attend le premier run de nuit du workflow Mutation sur main (`schedule`, 2 h 41 UTC, .github/workflows/mutation.yml:26-27), qui doit lancer Pitest et passer le seuil de 70 %. À relever par `gh run list --workflow Mutation --event schedule`. Rouverte après la revue Codex (remarque T2-R1) : le « Fini quand » demande un job de nuit, et le run de PR ne prouve pas le déclencheur planifié.
+- Tâche 16 close (voir Fait). Prochaine : tâche 19.
 
 ## À faire
 
-Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-22), découpée le 2026-11-26 et commencée par le squelette (tâche 8, close le 2026-11-27). Closes : tâches 8 à 18 (voir Fait).
+Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-22), découpée le 2026-11-26 et commencée par le squelette (tâche 8, close le 2026-11-27). Closes : tâches 8 à 16 et 18 (voir Fait).
 - Périmètre : chaque niveau de test (U, C, W, E, N, A, mutation) tourne sur un squelette, prouvé par quelques vrais critères au vert ; les choix d'outils, les spikes et les points de docs/criteres.md §14 sont tranchés. Exception : aucun critère E n'est faisable sur des onglets vides ; le niveau E n'est donc prouvé que par un flux technique en CI.
 - Les tests de chaque autre critère, dont les flux E2E des quatre parcours critiques (docs/cadrage.md:396 : scan, création, suppression avec confirmation, hors-ligne), s'écrivent avant leur code, dans la tranche de phase 3 qui les livre. Le contrat de synchro n'est écrit que pour ce dont les premiers tests C et W ont besoin.
 - Sans Mac, tout ce qui touche iOS se construit et se teste sur les runners macOS de GitHub Actions. Chaque push passe par ton feu vert : le travail iOS est regroupé en aussi peu de pushes que possible.
 - Secrets : sur ta demande du 2026-11-26 (« un script, pas une ia »), un script d'installation, lancé par toi, demande chaque secret et le range à sa place : fichier local ignoré par Git, secrets Wrangler du Worker (docs/cadrage.md:155), secrets GitHub (docs/cadrage.md:157). Aucune IA ne voit ni ne manipule un secret. Le script est créé à la tâche 8 avec le premier secret ; chaque tâche qui introduit un secret l'y ajoute, et son « Fini quand » comprend ce passage du script.
 - Ci-dessous, « point N du §14 » renvoie à docs/criteres.md section 14, « point N d'À trancher » à la section À trancher de ce fichier.
 
+17. **Premiers critères du domaine et mutation.**
+    - Contenu : CHR-04 (casse, accents, « œ », apostrophes) et la clé de contrôle de SCN-16 seulement, algorithme EAN-8 et EAN-13 cité depuis la documentation GS1, écrits en commençant par les tests. Les messages et le préfixe 2 (point 10 du §14) attendent la tâche 24. La tâche Pitest de `spikes/mutation-kmp/` est reprise dans le module partagé.
+    - Fini quand ces tests passent sur JVM et sur simulateur iOS, et qu'un job de nuit lance Pitest et échoue si le score de mutation du domaine passe sous 70 % (docs/cadrage.md:410 : seuil relevé à 80 % une fois stable ; :411 : fréquence, nuit et avant chaque version). Critères : CHR-04, SCN-16.
 19. **Squelette du Worker** : D1 en local, une route minimale, authentification par jeton d'appareil, empreinte par Web Crypto à sourcer (docs/cadrage.md:129). Fini quand le test W de SYN-14 passe en local et dans le job Linux. Critère : SYN-14.
 20. **Décisions de synchro**, avec toi, une question à la fois : points 1 (tranché le 2026-12-06, voir Fait), 2, 7 et 12 du §14 ; purge des pierres tombales (N jours, appareil qui ne revient pas, retour après la purge : docs/cadrage.md:222) ; effacement et sauvegarde des photos R2 (docs/cadrage.md:94, :235). Fini quand chaque point est tranché et sa ligne complétée dans docs/criteres.md ou docs/cadrage.md. Critères : SYN-01, SYN-04, SYN-05, SYN-07, SYN-09, SYN-11, LIS-06, LIE-07, SCN-10, SUP-03.
 21. **Décisions d'erreurs et de serveur** : points 11 et 13 du §14, délais d'ERR-04 (point 17 du §14). Fini quand ils sont tranchés et les lignes complétées. Critères : ERR-04, SYN-13.
@@ -234,11 +238,11 @@ Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-
    - Job macOS, run 47681609845 (https://github.com/pierrecanthelou/veganbrain/actions/runs/47681609845), Xcode 26.6, iPhone 17 Pro sous iOS 26.5 : `AccessibiliteUITests` au vert (audit `.all` sur les deux onglets) ; témoin `a11y-bouton-sans-nom-ios` (scripts/ci/temoins-ios.sh) : 2 assertions en échec portant « AUDIT-PROBLEME », une par onglet.
    - Documentation : Xcode 15 au moins pour `performAccessibilityAudit` (docs/cadrage.md:386) ; pas de moyen officiel de forcer Dynamic Type dans un test (docs/cadrage.md:480), d'où le contrôle manuel d'A11-06. Vérifications écrites dans docs/criteres.md:26, A11-03 et A11-06.
    - Écart au texte de la tâche : le défaut volontaire est posé par des témoins rejoués à chaque run, pas sur une branche non fusionnée (ta revue « OK » du 2026-12-06 sur cette décision).
-- 2026-12-06 : **tâche 17 close** : CHR-04 et clé de contrôle de SCN-16, écrits en commençant par les tests ; mutation du domaine. PR #8, fusionnée ; checks verts au commit a041c96.
+- 2026-12-06 : tâche 17, tout prouvé sauf le run de nuit : CHR-04 et clé de contrôle de SCN-16, écrits en commençant par les tests ; mutation du domaine. PR #8, fusionnée ; checks verts au commit a041c96. La tâche reste ouverte (voir En cours).
    - JVM, run 47681609914 : `RechercheTest` (9 tests) et `CodeBarresTest` (6 tests) au vert.
    - Simulateur iOS, run 47681609845 (`iosSimulatorArm64Test`) : `RechercheTest` (9) et `CodeBarresTest` (6) au vert ; ils prouvent la décomposition NFKD côté iOS (shared/src/iosMain/).
    - Workflow Mutation, run 47681610012 (https://github.com/pierrecanthelou/veganbrain/actions/runs/47681610012), Pitest 1.30.2 : 52 mutants, 48 tués (92 %), seuil 70 % ; témoin du seuil mordu (« Mutation score of 0 is below threshold of 70 », code 1).
-   - Le déclencheur de nuit (`schedule`, 2 h 41 UTC, .github/workflows/mutation.yml:26-27) n'a pas encore tourné à la clôture : le fichier n'est sur main que depuis la fusion de la PR #8. Clôture sur le run de la PR, qui lance le même job, comme le prévoyait ta revue « OK » du 2026-12-06 sur les déclencheurs ; le premier run planifié sera relevé au passage suivant.
+   - Le déclencheur de nuit (`schedule`, 2 h 41 UTC, .github/workflows/mutation.yml:26-27) n'a pas encore tourné le 2026-12-06 : le fichier n'est sur main que depuis la fusion de la PR #8. Le run de la PR lance le même job, mais ne prouve pas que le déclencheur planifié tourne : la tâche reste ouverte jusqu'au premier run de nuit vert (revue Codex, remarque T2-R1).
 
 ## À trancher
 
