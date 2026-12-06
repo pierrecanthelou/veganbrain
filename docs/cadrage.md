@@ -427,7 +427,7 @@ Tranché le 2026-11-22 : dépôt public. La CI sur runners standard est gratuite
 ### Ce qui me ferait changer d'avis
 
 - ~~Le spike de mutation échoue des deux façons : on ferait de la mutation sur le seul module domaine JVM.~~ Tombé le 2026-11-26 : Pitest seul tourne sur la cible `jvm()` (`spikes/mutation-kmp/README.md`).
-- Maestro ne peut pas piloter l'écran caméra en simulateur (non vérifié) : il faudrait des E2E de scan avec un scanner simulé injecté.
+- Maestro ne peut pas piloter l'écran caméra en simulateur : vérifié le 2026-12-05 pour iOS, dont le simulateur n'a pas de caméra (`spikes/maestro/README.md`, volet iOS). Les E2E de scan passent par un scanner simulé injecté dans le build de test (décision du 2026-12-06, `docs/criteres.md:32`).
 
 ---
 
@@ -478,5 +478,5 @@ Sources :
 - Plafond de dépense Workers : D1 n'est pas nommé parmi les produits exclus ; à confirmer.
 - Taille ajoutée au binaire iOS par CMP : non trouvée (sans effet, CMP non retenu).
 - Forcer Dynamic Type dans un test XCUITest : pas de méthode officielle trouvée.
-- Maestro et caméra en simulateur : vérifié sur l'émulateur Android pour l'aperçu (spikes/maestro/README.md, 2026-11-27) ; prise de photo et iOS non vérifiés.
+- Maestro et caméra en simulateur : vérifié sur l'émulateur Android pour l'aperçu (spikes/maestro/README.md, 2026-11-27) ; le simulateur iOS n'a pas de caméra (même fichier, volet iOS, 2026-12-05) ; prise de photo non vérifiée sur Android.
 - Qualification « usage public » de l'ODbL pour une app à deux personnes : question juridique.

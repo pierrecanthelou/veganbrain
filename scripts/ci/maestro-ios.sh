@@ -9,18 +9,28 @@
 #    scripts/ci/resume-tests.py ios. La hiérarchie vue par Maestro est gardée (hierarchie-app.json) :
 #    elle montre ce que `id:` et `selected` lisent sur iOS.
 # 2. Si SPIKE_MAESTRO vaut true (PR et lancement à la main, pas la nuit) : le banc iOS
-#    (spikes/maestro/banc-ios/) est construit, puis chaque flux du spike tourne REPETITIONS fois, le banc
-#    réinstallé avant chaque essai. `simctl privacy` ne remet à zéro que les services TCC, et
+#    (spikes/maestro/banc-ios/) est construit, puis chaque flux de FLUX_SPIKE (noms de
+#    spikes/maestro/flows/banc-ios/, séparés par des espaces) tourne REPETITIONS fois, le banc
+#    réinstallé avant chaque essai. Le premier run (PR #6) a mesuré tous les flux et la tâche 14 est
+#    close sur ce run : FLUX_SPIKE est vide par défaut, il sert à relancer un flux à la main
+#    (spikes/maestro/README.md, « Volet iOS »). `simctl privacy` ne remet à zéro que les services TCC, et
 #    l'autorisation de notifier n'en fait pas partie : avant un flux qui suppose une autorisation
 #    vierge, ou au moins non refusée, le banc lit donc son propre état (sonde `--etat-autorisations`,
 #    relancée jusqu'à trois fois si elle ne répond pas). Si l'état n'est pas celui que le flux exige,
 #    le simulateur est effacé (`simctl erase`), puis l'état relu ; s'il ne convient toujours pas, ou
 #    si la sonde reste muette alors que le flux exige un état, l'essai n'est pas lancé et le tableau
-#    le dit. Un flux du spike en échec ne fait pas échouer le job : c'est un résultat à lire. Le tableau va dans le résumé du job, les sorties de Maestro
-#    (captures, commandes) dans l'artefact rapports-tests-ios.
+#    le dit. Un flux du spike en échec ne fait pas échouer le job : c'est un résultat à lire. Le
+#    tableau va dans le résumé du job, les sorties de Maestro (captures, commandes) dans l'artefact
+#    rapports-tests-ios.
+#    Avant chaque essai de notif-centre, le simulateur est redémarré : un essai en échec laisse le
+#    centre de notifications ouvert par-dessus l'app.
+#    Budget : BUDGET_SPIKE secondes depuis le début du script (40 min par défaut, sous les 50 min de
+#    l'étape) ; au-delà, plus aucun essai ne part. Au premier run, l'étape a dépassé ses 50 min :
+#    GitHub l'a marquée en échec, mais Maestro a continué en tâche de fond pendant les témoins, sur le
+#    même simulateur.
 #
 # Code de sortie : 0, sauf si Maestro ou le banc ne s'installent pas, ou si le simulateur ne
-# redémarre pas après un effacement. L'échec du flux onglets est relevé par resume-tests.py, qui lit
+# redémarre pas après un effacement ou avant notif-centre. L'échec du flux onglets est relevé par resume-tests.py, qui lit
 # son rapport.
 
 set -uo pipefail
@@ -28,6 +38,8 @@ set -uo pipefail
 sortie="build/ios/maestro"
 mkdir -p "$sortie/spike"
 repetitions="${REPETITIONS:-3}"
+flux_spike="${FLUX_SPIKE:-}"
+budget="${BUDGET_SPIKE:-2400}"
 
 # Le pilote iOS de Maestro démarre plus lentement sur un runner que les 15 s par défaut
 # (MAESTRO_DRIVER_STARTUP_TIMEOUT, en ms, https://docs.maestro.dev/maestro-cli/environment-variables).
@@ -64,6 +76,10 @@ echo "::endgroup::"
 
 if [ "${SPIKE_MAESTRO:-false}" != "true" ]; then
     echo "Flux du spike sautés (SPIKE_MAESTRO=${SPIKE_MAESTRO:-})"
+    exit 0
+fi
+if [ -z "${flux_spike// /}" ]; then
+    echo "Flux du spike sautés : FLUX_SPIKE vide (tâche 14 close), banc non construit"
     exit 0
 fi
 
@@ -147,6 +163,26 @@ etat_admis() {
     return 1
 }
 
+# Simulateur éteint puis redémarré, sans effacement : ferme ce qu'un essai a laissé ouvert (centre de
+# notifications). Les apps et les autorisations restent.
+redemarrer_simulateur() {
+    xcrun simctl shutdown "$udid" 2>/dev/null || true
+    xcrun simctl boot "$udid" && xcrun simctl bootstatus "$udid" -b > /dev/null
+}
+
+# Cause du premier échec, pour le tableau. Maestro 2.12.1 l'écrit en fin de flux :
+# « [Failed] <flux> (<durée>) (<cause>) » ; une sortie plus ancienne : « <commande>... FAILED ».
+# Les crochets sont échappés : nus, `[Failed]` serait une classe de caractères. Les « | » sont
+# échappés en « \| » pour ne pas couper la ligne du tableau Markdown.
+premier_echec() {
+    local l
+    l="$(grep -m1 -E '^\[Failed\]|FAILED$' "$1" 2>/dev/null)"
+    case "$l" in
+        "[Failed] "*) l="$(printf '%s\n' "$l" | sed -E 's/^\[Failed\] [^ ]+ \([^)]*\) \((.*)\)$/\1/')" ;;
+    esac
+    printf '%s\n' "$l" | sed -e 's/|/\\|/g' | cut -c1-160
+}
+
 # Simulateur effacé (toutes les autorisations, toutes les apps), redémarré, banc réinstallé.
 effacer_simulateur() {
     xcrun simctl shutdown "$udid" 2>/dev/null || true
@@ -165,6 +201,16 @@ essai() {
     for i in $(seq 1 "$repetitions"); do
         local dossier="$sortie/spike/$nom-$i" etat="-"
         mkdir -p "$dossier"
+        if [ "$SECONDS" -ge "$budget" ]; then
+            ligne "| $nom | $i | | non lancé | budget de $budget s épuisé |"
+            echo "::warning::$nom, essai $i : budget de $budget s épuisé, essai non lancé"
+            continue
+        fi
+        if [ "$nom" = "banc-ios/notif-centre" ] && ! redemarrer_simulateur; then
+            ligne "| $nom | $i | redémarrage du simulateur en échec | | |"
+            echo "::error::Redémarrage du simulateur en échec avant $nom, essai $i"
+            exit 1
+        fi
         if [ "$cible" = "banc" ]; then
             # Banc non installé : les essais suivants ne mesureraient rien, l'étape échoue (en-tête).
             if ! reinstaller_banc; then
@@ -207,23 +253,20 @@ essai() {
         echo "::endgroup::"
         # Captures écrites dans le dossier courant par certaines versions : rangées avec l'essai.
         mv -f ./*.png "$dossier"/ 2>/dev/null || true
-        # Première commande en échec, telle que Maestro l'écrit (« … FAILED »), pour le tableau.
         local echec
-        echec="$(grep -m1 -E 'FAILED' "$dossier/sortie.txt" | sed -e 's/|/\|/g' | cut -c1-160)"
+        echec="$(premier_echec "$dossier/sortie.txt")"
         ligne "| $nom | $i | $etat | $code | ${echec:-} |"
         echo "Spike $nom, essai $i : code de sortie $code"
     done
 }
 
-essai onglets app - spikes/maestro/flows/onglets.yaml -e APP_ID=app.veganbrain.ios
-essai paysage app - spikes/maestro/flows/paysage.yaml -e APP_ID=app.veganbrain.ios
-essai mode-avion-on app - spikes/maestro/flows/mode-avion-on.yaml -e APP_ID=app.veganbrain.ios
+# Les flux de l'app (onglets, paysage, mode-avion-on) ne sont plus rejoués ici : 3 essais sur 3 au
+# premier run. Le flux onglets reste exigé plus haut, à chaque run.
 # État de départ que chaque flux du banc suppose, vérifié par la sonde. Les flux qui mesurent la
 # première demande exigent une autorisation vierge (notDetermined). Ceux qui accordent les
 # notifications admettent aussi « authorized », mais pas « denied » : iOS ne rouvre pas la boîte d'une
 # autorisation refusée.
-for flux in camera-defaut notif-defaut camera-accordee camera-refus notif-demande notif-refus \
-    notif-deny-lancement notif-touchee notif-centre reseau-mode-avion; do
+for flux in $flux_spike; do
     case "$flux" in
         notif-defaut | notif-demande | notif-refus | notif-deny-lancement) exige=notifications=notDetermined ;;
         notif-touchee | notif-centre) exige=notifications=notDetermined,authorized ;;
@@ -233,5 +276,4 @@ for flux in camera-defaut notif-defaut camera-accordee camera-refus notif-demand
     essai "banc-ios/$flux" banc "$exige" "spikes/maestro/flows/banc-ios/$flux.yaml"
 done
 xcrun simctl uninstall "$udid" app.veganbrain.banc 2>/dev/null || true
-maestro_ios test --no-ansi -e APP_ID=app.veganbrain.ios spikes/maestro/flows/mode-avion-off.yaml >/dev/null 2>&1 || true
 exit 0
