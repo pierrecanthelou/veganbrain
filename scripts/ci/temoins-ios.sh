@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Témoins des tests iOS (tâche 13), après scripts/ci/tester-app-ios.sh : chaque test doit échouer
+# Témoins des tests iOS (tâches 13 et 16), après scripts/ci/tester-app-ios.sh : chaque test doit échouer
 # quand on casse ce qu'il vérifie. Un témoin modifie une ligne du code, relance le test concerné et
 # exige que XCTest y signale une assertion en échec (une ligne « error: -[Classe methode] » dans le
 # journal) : un échec de build ne compte pas. Le fichier est rétabli ensuite, même en cas d'erreur.
@@ -90,6 +90,16 @@ temoin "lis08-marque" \
     ".accessibilityAddTraits([])" \
     "VeganBrainUITests/OngletsUITests" \
     "VeganBrainUITests.OngletsUITests"
+
+# Tâche 16, A11 : le défaut volontaire, un bouton sans nom accessible (ce que LIS-02 interdit aux
+# pastilles), posé dans le contenu de l'onglet : un rond touchable, sans texte ni libellé. L'audit
+# d'AccessibiliteUITests doit le signaler.
+temoin "a11y-bouton-sans-nom-ios" \
+    "iosApp/VeganBrain/EcranPrincipal.swift" \
+    $'        palette.fond.ignoresSafeArea()\n    }' \
+    $'        palette.fond.ignoresSafeArea()\n            .overlay { Button {} label: { Circle().fill(palette.encre).frame(width: 48, height: 48) } }\n    }' \
+    "VeganBrainUITests/AccessibiliteUITests" \
+    "VeganBrainUITests.AccessibiliteUITests"
 
 {
     echo '<?xml version="1.0" encoding="UTF-8"?>'

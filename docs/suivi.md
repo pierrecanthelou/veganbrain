@@ -4,7 +4,11 @@ Dernière mise à jour : 2026-12-06
 
 ## En cours
 
-- Rien en cours.
+- Tâche 16, branche `tache-14-spike-maestro` (passage du 2026-12-06) : écrite et vérifiée en local, attend la CI.
+  - Prouvé en local sur l'émulateur (API 36.1) : `AccessibiliteTest` au vert (contrôles ATF à 100 % et sous `FontScale(2f)`, A11-03 et A11-06 sur les deux onglets) ; le témoin `a11y-bouton-sans-nom` (scripts/ci/temoins-android.sh) fait échouer les deux cas sur `SpeakableTextPresentCheck`.
+  - Attend le job Linux : les mêmes, sur l'émulateur API 35 de la CI (résumé : `AccessibiliteTest` et `a11y-bouton-sans-nom` exigés).
+  - Attend le job macOS : `AccessibiliteUITests` au vert (audit `.all` sur les deux onglets) et le témoin `a11y-bouton-sans-nom-ios` en échec sur une assertion de cette classe. Rien d'iOS n'a pu être compilé ici.
+  - Écart au texte de la tâche : le défaut volontaire n'est pas posé sur une branche non fusionnée, mais par un témoin rejoué à chaque run (je ne crée pas de branche) ; voir le journal du passage.
 
 ## À faire
 

@@ -383,7 +383,7 @@ Vouloir que le rappel arrive aussi chez l'autre personne. Il faudrait alors FCM 
 | Mutation | Pitest seul sur la cible **JVM** du module partagé, par une tâche Gradle maison (Arcmutate écarté le 2026-11-26, voir plus bas) | Pitest 1.30.2 | https://pitest.org/quickstart/commandline/, `spikes/mutation-kmp/README.md` |
 | End to end, deux plateformes | **Maestro** (comparaison ci-dessous) | CLI 2.12.1, gratuit. iOS : « Full support for simulators ». | https://docs.maestro.dev/get-started/supported-platform |
 | Accessibilité Android | Compose : `enableAccessibilityChecks()` (ATF, Compose 1.8+). Taille de texte : `DeviceConfigurationOverride.FontScale`. | — | https://developer.android.com/develop/ui/compose/accessibility/testing, https://developer.android.com/develop/ui/compose/testing/common-patterns |
-| Accessibilité iOS | XCUITest `performAccessibilityAudit` (iOS 17+), catégories `.dynamicType` et `.contrast` | Version Xcode minimale non établie | https://developer.apple.com/documentation/xcuiautomation/xcuiapplication/performaccessibilityaudit(for:_:) |
+| Accessibilité iOS | XCUITest `performAccessibilityAudit` (iOS 17+), catégories `.dynamicType` et `.contrast` | Xcode 15 au moins (notes de version de Xcode 15, « Accessibility Audit support », relues le 2026-12-06) ; documenté aujourd'hui dans XCUIAutomation, iOS 17.0 | https://developer.apple.com/documentation/xcuiautomation/xcuiapplication/performaccessibilityaudit(for:_:) |
 
 ### End to end : options
 
@@ -477,6 +477,6 @@ Sources :
 - Gratuité de Zero Trust jusqu'à 50 utilisateurs : seule une architecture de référence le dit (sans effet sur la recommandation).
 - Plafond de dépense Workers : D1 n'est pas nommé parmi les produits exclus ; à confirmer.
 - Taille ajoutée au binaire iOS par CMP : non trouvée (sans effet, CMP non retenu).
-- Forcer Dynamic Type dans un test XCUITest : pas de méthode officielle trouvée.
+- Forcer Dynamic Type dans un test XCUITest : pas de méthode officielle trouvée (revérifié le 2026-12-06 : les notes de version de Xcode 11.4 ne documentent `simctl ui` que pour l'apparence claire ou sombre).
 - Maestro et caméra en simulateur : vérifié sur l'émulateur Android pour l'aperçu (spikes/maestro/README.md, 2026-11-27) ; le simulateur iOS n'a pas de caméra (même fichier, volet iOS, 2026-12-05) ; prise de photo non vérifiée sur Android.
 - Qualification « usage public » de l'ODbL pour une app à deux personnes : question juridique.

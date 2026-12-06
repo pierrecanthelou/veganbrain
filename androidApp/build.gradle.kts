@@ -42,6 +42,8 @@ dependencies {
     // Tests d'écran natif (niveau N, docs/criteres.md:27), sur émulateur : A11-08.
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
+    // Accessibilité automatisée (niveau A, docs/criteres.md:26) : A11-03, A11-06 (tâche 16).
+    androidTestImplementation(libs.compose.ui.test.junit4.accessibility)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
     debugImplementation(libs.compose.ui.test.manifest)

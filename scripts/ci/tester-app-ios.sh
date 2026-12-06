@@ -2,7 +2,8 @@
 # Tests de l'app iOS sur simulateur (tâche 13), après scripts/ci/lancer-app-ios.sh :
 # - VeganBrainTests/JetonsTests : chaque couleur Swift générée vaut sa valeur de docs/design/tokens.json ;
 # - VeganBrainUITests/OngletsUITests : LIS-08, la barre d'onglets mène aux deux onglets et marque le
-#   courant (XCUITest).
+#   courant (XCUITest) ;
+# - VeganBrainUITests/AccessibiliteUITests : audit d'accessibilité XCUITest des deux onglets (tâche 16).
 # Même simulateur et mêmes dossiers de build que le lancement. Le journal de xcodebuild est gardé
 # (build/ios/tests.log) et converti en JUnit (build/ios/tests.xml) pour scripts/ci/resume-tests.py.
 #

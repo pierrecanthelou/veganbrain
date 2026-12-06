@@ -2,10 +2,16 @@
 # Tests sur émulateur de la CI Linux (tâche 11), lancés par android-emulator-runner une fois l'émulateur prêt.
 # Tourne aussi en local sous Git Bash, avec un émulateur ouvert et `maestro` dans le PATH.
 #
-# 1. Tests instrumentés (niveau N) : A11-08 (ThemeSystemeTest).
-# 2. App de debug installée, puis flux Maestro technique du squelette (niveau E, docs/suivi.md :
+# 1. Témoins (scripts/ci/temoins-android.sh, tâche 16) : un défaut posé dans l'app doit faire échouer
+#    son test. Avant les tests eux-mêmes, dont ils remplaceraient sinon les rapports.
+# 2. Tests instrumentés : A11-08 (ThemeSystemeTest, niveau N) ; A11-03 et A11-06 (AccessibiliteTest,
+#    niveau A : contrôles ATF, puis police à 200 %).
+# 3. App de debug installée, puis flux Maestro technique du squelette (niveau E, docs/suivi.md :
 #    aucun critère E n'est faisable sur des onglets vides). connectedDebugAndroidTest désinstalle l'app
 #    à la fin, d'où l'installation qui suit.
+#
+# Un témoin qui ne mord pas n'arrête pas les tests : le script finit en échec après eux, et
+# scripts/ci/resume-tests.py le relève aussi dans build/emulateur/temoins.xml.
 
 set -euo pipefail
 
@@ -20,6 +26,9 @@ diagnostic() {
 }
 trap diagnostic EXIT
 
+temoins=0
+bash scripts/ci/temoins-android.sh || temoins=$?
+
 ./gradlew :androidApp:connectedDebugAndroidTest
 ./gradlew :androidApp:installDebug
 
@@ -30,3 +39,5 @@ maestro test --no-ansi \
     --format JUNIT --output build/maestro/rapport.xml \
     --test-output-dir build/maestro/sortie \
     spikes/maestro/flows/onglets.yaml
+
+[ "$temoins" -eq 0 ] || { echo "::error::Témoins Android : au moins un test n'a pas mordu"; exit 1; }

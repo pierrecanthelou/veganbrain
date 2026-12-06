@@ -9,12 +9,15 @@ Suites exigées (docs/suivi.md, tâche 11) :
 - OngletsPresenterTest : LIS-08 (jvmTest)
 - ContrastesTest : A11-01 (jvmTest)
 - ThemeSystemeTest : A11-08 (connectedDebugAndroidTest)
+- AccessibiliteTest : A11-03 et A11-06, contrôles ATF et police à 200 % (connectedDebugAndroidTest, tâche 16)
 - flux Maestro « onglets » (spikes/maestro/flows/onglets.yaml)
+- témoin a11y-bouton-sans-nom (scripts/ci/temoins-android.sh, tâche 16), qui doit avoir fait échouer son test
 
 Profil ios (tâches 12 et 13) : les mêmes tests de commonTest sur simulateur (iosSimulatorArm64Test),
 le lancement de l'app SwiftUI (scripts/ci/lancer-app-ios.sh), ses tests (scripts/ci/tester-app-ios.sh) :
 - JetonsTests : couleurs Swift générées égales à docs/design/tokens.json
 - OngletsUITests : LIS-08 en XCUITest
+- AccessibiliteUITests : audit d'accessibilité XCUITest sur les deux onglets (tâche 16)
 le flux Maestro « onglets » sur simulateur (scripts/ci/maestro-ios.sh, tâche 14),
 et leurs témoins (scripts/ci/temoins-ios.sh), qui doivent tous avoir fait échouer leur test.
 """
@@ -31,12 +34,15 @@ PROFILS = {
             ("jvmTest", "shared/build/test-results/jvmTest/*.xml"),
             ("émulateur", "androidApp/build/outputs/androidTest-results/connected/**/*.xml"),
             ("Maestro", "build/maestro/rapport.xml"),
+            ("témoins", "build/emulateur/temoins.xml"),
         ],
         "exigees": {
             "OngletsPresenterTest": "LIS-08",
             "ContrastesTest": "A11-01",
             "ThemeSystemeTest": "A11-08",
+            "AccessibiliteTest": "A11-03, A11-06",
             "onglets": "flux Maestro",
+            "a11y-bouton-sans-nom": "témoin d'AccessibiliteTest",
         },
     },
     "ios": {
@@ -54,10 +60,12 @@ PROFILS = {
             "lancement": "app SwiftUI lancée",
             "JetonsTests": "jetons Swift = tokens.json",
             "OngletsUITests": "LIS-08, XCUITest",
+            "AccessibiliteUITests": "audit d'accessibilité, XCUITest",
             "onglets": "flux Maestro",
             "jetons-fond-clair": "témoin de JetonsTests",
             "lis08-navigation": "témoin d'OngletsUITests",
             "lis08-marque": "témoin d'OngletsUITests",
+            "a11y-bouton-sans-nom-ios": "témoin d'AccessibiliteUITests",
         },
     },
 }

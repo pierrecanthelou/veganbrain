@@ -1,6 +1,6 @@
-# CI macOS (tâches 12, 13 et 14, docs/suivi.md) : module partagé compilé et testé pour iOS, app SwiftUI
+# CI macOS (tâches 12, 13, 14 et 16, docs/suivi.md) : module partagé compilé et testé pour iOS, app SwiftUI
 # générée par XcodeGen, construite et lancée sur simulateur, puis ses tests : couleurs Swift générées
-# contre docs/design/tokens.json, LIS-08 en XCUITest, le flux Maestro du squelette (le même que sous
+# contre docs/design/tokens.json, LIS-08 en XCUITest, audit d'accessibilité XCUITest (tâche 16), le flux Maestro du squelette (le même que sous
 # Android), les flux du spike Maestro iOS sur les PR, et les témoins qui prouvent que les tests mordent.
 #
 # Déclencheurs : push sur main et la nuit (docs/cadrage.md:423), plus deux écarts annoncés :
@@ -86,7 +86,7 @@ jobs:
       - name: Build et lancement de l'app sur simulateur
         run: bash scripts/ci/lancer-app-ios.sh
 
-      - name: Tests de l'app (jetons Swift, XCUITest LIS-08)
+      - name: Tests de l'app (jetons Swift, XCUITest LIS-08, audit d'accessibilité)
         run: bash scripts/ci/tester-app-ios.sh
 
       # Maestro 2.12.1, même version et même empreinte que la CI Linux. Java 17 vient de setup-java.
