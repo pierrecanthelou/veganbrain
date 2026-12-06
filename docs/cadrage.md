@@ -383,7 +383,7 @@ Vouloir que le rappel arrive aussi chez l'autre personne. Il faudrait alors FCM 
 | Mutation | Pitest seul sur la cible **JVM** du module partagé, par une tâche Gradle maison (Arcmutate écarté le 2026-11-26, voir plus bas) | Pitest 1.30.2 | https://pitest.org/quickstart/commandline/, `spikes/mutation-kmp/README.md` |
 | End to end, deux plateformes | **Maestro** (comparaison ci-dessous) | CLI 2.12.1, gratuit. iOS : « Full support for simulators ». | https://docs.maestro.dev/get-started/supported-platform |
 | Accessibilité Android | Compose : `enableAccessibilityChecks()` (ATF, Compose 1.8+). Taille de texte : `DeviceConfigurationOverride.FontScale`. | — | https://developer.android.com/develop/ui/compose/accessibility/testing, https://developer.android.com/develop/ui/compose/testing/common-patterns |
-| Accessibilité iOS | XCUITest `performAccessibilityAudit` (iOS 17+), catégories `.dynamicType` et `.contrast` | Xcode 15 au moins (notes de version de Xcode 15, « Accessibility Audit support », relues le 2026-12-06) ; documenté aujourd'hui dans XCUIAutomation, iOS 17.0 | https://developer.apple.com/documentation/xcuiautomation/xcuiapplication/performaccessibilityaudit(for:_:) |
+| Accessibilité iOS | XCUITest `performAccessibilityAudit` (iOS 17+), catégories `.dynamicType` et `.contrast` | Xcode 15 au moins d'après les notes de version de Xcode 15 (« Accessibility Audit support »), Xcode 16.3 d'après la page de XCUIAutomation qui documente l'API aujourd'hui (sans doute la date du nouveau framework, non vérifié) ; iOS 17.0 ; les deux lues le 2026-12-06, la CI a Xcode 26.6 | https://developer.apple.com/documentation/xcuiautomation/xcuiapplication/performaccessibilityaudit(for:_:) |
 
 ### End to end : options
 

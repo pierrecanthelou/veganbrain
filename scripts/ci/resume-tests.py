@@ -11,7 +11,7 @@ Suites exigées (docs/suivi.md, tâche 11) :
 - ThemeSystemeTest : A11-08 (connectedDebugAndroidTest)
 - AccessibiliteTest : A11-03 et A11-06, contrôles ATF et police à 200 % (connectedDebugAndroidTest, tâche 16)
 - flux Maestro « onglets » (spikes/maestro/flows/onglets.yaml)
-- témoin a11y-bouton-sans-nom (scripts/ci/temoins-android.sh, tâche 16), qui doit avoir fait échouer son test
+- témoins a11y-bouton-sans-nom et a11y-libelle-coupe (scripts/ci/temoins-android.sh, tâche 16), qui doivent avoir fait échouer leur test
 
 Profil ios (tâches 12 et 13) : les mêmes tests de commonTest sur simulateur (iosSimulatorArm64Test),
 le lancement de l'app SwiftUI (scripts/ci/lancer-app-ios.sh), ses tests (scripts/ci/tester-app-ios.sh) :
@@ -42,7 +42,8 @@ PROFILS = {
             "ThemeSystemeTest": "A11-08",
             "AccessibiliteTest": "A11-03, A11-06",
             "onglets": "flux Maestro",
-            "a11y-bouton-sans-nom": "témoin d'AccessibiliteTest",
+            "a11y-bouton-sans-nom": "témoin d'AccessibiliteTest (nom accessible)",
+            "a11y-libelle-coupe": "témoin d'AccessibiliteTest (libellé à 200 %)",
         },
     },
     "ios": {

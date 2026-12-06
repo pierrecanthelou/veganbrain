@@ -113,6 +113,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp"
 
+# A11-06 : le libellé des onglets est rétréci à 60 dp ; à 200 %, « Produits » passe sur deux lignes, et
+# verifierLibelleEntier doit le voir (le cas à 100 % reste vert).
+temoin "a11y-libelle-coupe" \
+    "androidApp/src/main/kotlin/app/veganbrain/android/MainActivity.kt" \
+    "AccessibiliteTest" \
+    "un mot est coup" \
+    "label = { Text(libelle) }," \
+    "label = { Text(libelle, modifier = Modifier.width(60.dp)) }," \
+    "import androidx.compose.foundation.layout.Box" \
+    "import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.unit.dp"
+
 {
     echo '<?xml version="1.0" encoding="UTF-8"?>'
     echo "<testsuite name=\"temoins\" tests=\"$total\" failures=\"$((total - mordus))\" errors=\"0\" skipped=\"0\">"
