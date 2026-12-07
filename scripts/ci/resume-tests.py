@@ -1,6 +1,6 @@
 """Résumé des rapports JUnit de la CI, écrit dans le résumé du job GitHub Actions.
 
-Usage : resume-tests.py [linux|ios] (linux par défaut).
+Usage : resume-tests.py [linux|ios|worker] (linux par défaut).
 
 Un job vert ne prouve pas que les tests attendus ont tourné : ce script échoue si l'une des suites
 exigées manque, ou si une suite trouvée compte un échec ou une erreur.
@@ -21,6 +21,9 @@ le lancement de l'app SwiftUI (scripts/ci/lancer-app-ios.sh), ses tests (scripts
 - AccessibiliteUITests : audit d'accessibilité XCUITest sur les deux onglets (tâche 16)
 le flux Maestro « onglets » sur simulateur (scripts/ci/maestro-ios.sh, tâche 14),
 et leurs témoins (scripts/ci/temoins-ios.sh), qui doivent tous avoir fait échouer leur test.
+
+Profil worker (tâche 19) : la suite Vitest « syn14 » du Worker (SYN-14, niveau W) et ses témoins
+(scripts/ci/tests-worker.sh), qui doivent tous avoir fait échouer leur test.
 """
 
 import glob
@@ -74,6 +77,19 @@ PROFILS = {
             "lis08-navigation": "témoin d'OngletsUITests",
             "lis08-marque": "témoin d'OngletsUITests",
             "a11y-bouton-sans-nom-ios": "témoin d'AccessibiliteUITests",
+        },
+    },
+    "worker": {
+        "titre": "Tests du Worker",
+        "rapports": [
+            ("Vitest (workerd)", "worker/build/test-results/junit.xml"),
+            ("témoins", "build/worker/temoins.xml"),
+        ],
+        "exigees": {
+            "syn14": "SYN-14",
+            "syn14-sans-controle": "témoin de syn14 (refus sans jeton)",
+            "syn14-schema-ignore": "témoin de syn14 (schéma Bearer)",
+            "syn14-jeton-en-clair": "témoin de syn14 (empreinte SHA-256)",
         },
     },
 }

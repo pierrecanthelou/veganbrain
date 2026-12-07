@@ -4,7 +4,10 @@ Dernière mise à jour : 2026-12-07
 
 ## En cours
 
-- Tâche 17 close sur le premier run de nuit (voir Fait). Prochaine : tâche 19.
+- Tâche 17 close sur le premier run de nuit (voir Fait).
+- Tâche 19, branche `tache-17-premiers-criteres-2` : squelette du Worker écrit (`worker/`), test W de SYN-14 (`worker/test/syn14.test.ts`, 9 cas) et trois témoins (`scripts/ci/tests-worker.sh`) dans le nouveau job « Worker » de la CI Linux. Attend :
+  - le job Linux, dont le résumé (`resume-tests.py worker`) doit montrer la suite `syn14` au vert et les trois témoins mordus ;
+  - « passe en local » : bloqué sur ce poste, Smart App Control refuse de lancer `workerd.exe` (journal CodeIntegrity, 2026-12-07) ; question posée sur la suite à donner. Les tests n'ont donc pas encore tourné, et l'essai d'échec est confié aux témoins du job.
 
 ## À faire
 
