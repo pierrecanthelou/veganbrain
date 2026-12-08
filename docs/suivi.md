@@ -5,17 +5,17 @@ Dernière mise à jour : 2026-12-08
 ## En cours
 
 - Tâche 19 close sur le job Linux (voir Fait).
+- Tâche 20 close : tes onze réponses du 2026-12-05 reportées (voir Fait).
 
 ## À faire
 
-Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-22), découpée le 2026-11-26 et commencée par le squelette (tâche 8, close le 2026-11-27). Closes : tâches 8 à 19 (voir Fait).
+Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-22), découpée le 2026-11-26 et commencée par le squelette (tâche 8, close le 2026-11-27). Closes : tâches 8 à 20 (voir Fait).
 - Périmètre : chaque niveau de test (U, C, W, E, N, A, mutation) tourne sur un squelette, prouvé par quelques vrais critères au vert ; les choix d'outils, les spikes et les points de docs/criteres.md §14 sont tranchés. Exception : aucun critère E n'est faisable sur des onglets vides ; le niveau E n'est donc prouvé que par un flux technique en CI.
 - Les tests de chaque autre critère, dont les flux E2E des quatre parcours critiques (docs/cadrage.md:396 : scan, création, suppression avec confirmation, hors-ligne), s'écrivent avant leur code, dans la tranche de phase 3 qui les livre. Le contrat de synchro n'est écrit que pour ce dont les premiers tests C et W ont besoin.
 - Sans Mac, tout ce qui touche iOS se construit et se teste sur les runners macOS de GitHub Actions. Chaque push passe par ton feu vert : le travail iOS est regroupé en aussi peu de pushes que possible.
 - Secrets : sur ta demande du 2026-11-26 (« un script, pas une ia »), un script d'installation, lancé par toi, demande chaque secret et le range à sa place : fichier local ignoré par Git, secrets Wrangler du Worker (docs/cadrage.md:155), secrets GitHub (docs/cadrage.md:157). Aucune IA ne voit ni ne manipule un secret. Le script est créé à la tâche 8 avec le premier secret ; chaque tâche qui introduit un secret l'y ajoute, et son « Fini quand » comprend ce passage du script.
 - Ci-dessous, « point N du §14 » renvoie à docs/criteres.md section 14, « point N d'À trancher » à la section À trancher de ce fichier.
 
-20. **Décisions de synchro**, avec toi, une question à la fois : points 1 (tranché le 2026-12-06, voir Fait), 2, 7 et 12 du §14 ; purge des pierres tombales (N jours, appareil qui ne revient pas, retour après la purge : docs/cadrage.md:222) ; effacement et sauvegarde des photos R2 (docs/cadrage.md:94, :235). Fini quand chaque point est tranché et sa ligne complétée dans docs/criteres.md ou docs/cadrage.md. Critères : SYN-01, SYN-04, SYN-05, SYN-07, SYN-09, SYN-11, LIS-06, LIE-07, SCN-10, SUP-03.
 21. **Décisions d'erreurs et de serveur** : points 11 et 13 du §14, délais d'ERR-04 (point 17 du §14). Fini quand ils sont tranchés et les lignes complétées. Critères : ERR-04, SYN-13.
 22. **Premier test de convergence.** Le contrat de `/sync/push` et `/sync/pull` n'est écrit que pour ces deux tests ; le reste vient avec les tranches. Fini quand SYN-06 (deux clients simulés et le serveur) et SYN-13 passent dans le job Linux (pas en local : Smart App Control bloque workerd sur ce poste, voir Fait, tâche 19). Critères : SYN-06, SYN-13.
 23. **Décisions des rappels** : points 3, 8 et 9 du §14 ; AlarmManager ou WorkManager côté Android (docs/cadrage.md:368). Fini quand ils sont tranchés et les lignes complétées. Critères : RAP-03, RAP-04, RAP-07, RAP-08, RAP-09, RAP-11, RAP-12.
@@ -246,6 +246,19 @@ Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-
    - Run de la PR, 47926137050 (https://github.com/pierrecanthelou/veganbrain/actions/runs/47926137050, commit 6db21e4), et run de main, 47992645364 (https://github.com/pierrecanthelou/veganbrain/actions/runs/47992645364, commit 5cbd3a9) : Vitest 5.1.2 dans workerd, suite `syn14`, 9 tests, aucun échec ; résumé « Suites exigées absentes : aucune », « Suites en échec : aucune ».
    - Essai d'échec, par les témoins de scripts/ci/tests-worker.sh, mêmes deux runs : `syn14-sans-controle` fait échouer 7 cas sur « to be 401 », `syn14-schema-ignore` 1 cas sur « to be 401 », `syn14-jeton-en-clair` 2 cas sur « to be 200 » ; « Témoins : 3 sur 3 ont fait échouer leur test ».
    - Empreinte du jeton par Web Crypto (SHA-256, `crypto.subtle.digest`) sourcée en docs/cadrage.md:129.
+- 2026-12-08 : **tâche 20 close** : décisions de synchro, tes onze réponses du 2026-12-05 reportées. Points 2, 7 et 12 du §14 tranchés (le point 1 l'était le 2026-12-06), purge et photos R2 tranchées. Critères : SYN-01, SYN-03, SYN-04, SYN-05, SYN-07, SYN-08, SYN-09, SYN-11, SYN-12, LIS-06, SCN-04, SCN-10, SUP-03.
+   - Même code-barres créé hors réseau sur les deux téléphones (point 2) : preuve : ta réponse « Deux fiches gardées, la plus ancienne au scan (Recommandé) ». SYN-01 (docs/criteres.md:175, niveau C ajouté), SCN-04 (:72) et SCN-10 (:80).
+   - Date de création de LIS-06 (point 7) : preuve : ta réponse « L'HLC de création, jamais modifiée (Recommandé) ». docs/criteres.md:45.
+   - Avance à la réception et départage à égalité (point 7) : preuve : ta réponse « Règle standard, départage par appareil (Recommandé) ». SYN-05 (docs/criteres.md:179) et SYN-07 (:181), docs/cadrage.md:206. La règle est attribuée à Kulkarni et al. (2014) sans que le texte ait été relu : non vérifié.
+   - Horloge très décalée (point 7) : preuve : ta réponse « L'heure du serveur sert de référence (Recommandé) ». SYN-05 (niveau U ajouté), SYN-04 et docs/cadrage.md:193 (heure du serveur dans chaque réponse).
+   - Ordre des mutations d'un lot (point 12) : preuve : ta réponse « Ordre de l'outbox (Recommandé) ». Écrit dans SYN-03 (docs/criteres.md:177), la ligne du push, et non dans SYN-04 comme l'annonçait la question ; renvoi dans SYN-09 (:183) ; docs/cadrage.md:192.
+   - Premier pull et pagination (point 12) : preuve : ta réponse « Pages bornées, le client relance (Recommandé) ». SYN-04 (docs/criteres.md:178), docs/cadrage.md:193. La taille des pages se fixe avec le contrat (tâche 22).
+   - Push puis pull (point 12) : preuve : ta réponse « Push puis pull (Recommandé) ». SYN-11 (docs/criteres.md:185), docs/cadrage.md:194.
+   - Tâche périodique sur iOS (point 12) : preuve : ta réponse « Premier plan et réseau seulement garantis (Recommandé) ». SYN-11.
+   - Purge des pierres tombales : preuve : ta réponse « Pas de purge en V1 (Recommandé) ». docs/cadrage.md:222, SYN-08 (docs/criteres.md:182) ; Parking mis à jour.
+   - Photos R2 d'une fiche supprimée ou remplacée : preuve : ta réponse « Effacée quand le serveur pose la pierre tombale (Recommandé) ». docs/cadrage.md:235, SUP-03 (docs/criteres.md:155 : « en attente » retiré, niveaux C et W ajoutés), SYN-12 (:186). « Up to 1000 keys may be deleted per call » relu le 2026-12-08 sur https://developers.cloudflare.com/r2/api/workers/workers-api-reference/.
+   - Sauvegarde des photos R2 : preuve : ta réponse « Pas de sauvegarde en V1 (Recommandé) ». docs/cadrage.md:94.
+   - Aucun test écrit : les tests de ces lignes s'écrivent avant leur code, dans la tranche de phase 3 qui les livre (règle de la phase, plus haut), sauf ceux de la tâche 22.
 
 ## À trancher
 
@@ -289,6 +302,6 @@ Relevé à la tâche 2c :
 - Contribution en retour vers Open Food Facts (produits créés à la main) : hors V1.
 - Cache local de produits OFF pour consulter hors réseau : hors V1.
 - OCR sur l'appareil pour préremplir un produit sans code-barres : V2, selon le taux de scans inconnus mesuré.
-- Durée de rétention des pierres tombales avant purge (N jours) : à fixer en phase 2.
-- Points ouverts de synchro relevés en contre-revue (docs/cadrage.md §3), à fixer en phase 2 : appareil qui ne revient jamais ou qui revient après la purge ; effacement de l'objet R2 d'une fiche supprimée ; sauvegarde des photos R2.
+- ~~Durée de rétention des pierres tombales avant purge (N jours)~~ : pas de purge en V1 (tâche 20, voir Fait).
+- ~~Points ouverts de synchro relevés en contre-revue (docs/cadrage.md §3) : appareil qui ne revient jamais ou qui revient après la purge ; effacement de l'objet R2 d'une fiche supprimée ; sauvegarde des photos R2.~~ Tranchés le 2026-12-05 (tâche 20, voir Fait) : sans purge, aucun appareil ne bloque ; photo effacée avec la pierre tombale ; pas de sauvegarde en V1.
 - Dépôt public : vérifier avant chaque commit qu'aucune donnée personnelle (photos, avis réels, identifiants d'appareil) n'entre dans le dépôt, y compris dans les jeux de test.
