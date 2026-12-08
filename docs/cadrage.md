@@ -469,7 +469,7 @@ Sources :
 | Scan sans résultat OFF | Écran Erreur, sans la phrase sur la connexion ; « Saisir le produit à la main » garde le code-barres (écart 2, docs/suivi.md) |
 | OFF indisponible ou limite atteinte (15 req/min) | Traité comme « pas de réseau » pour ce produit ; nouvel essai plus tard. Les sous-agents ont reçu plusieurs réponses « Page temporarily unavailable » d'OFF le 2026-11-22. |
 | Caméra refusée | Écran d'explication et lien vers les réglages ; saisie manuelle du code-barres |
-| Échec de synchro ou d'envoi de photo | Données gardées en file locale, nouvel essai automatique ; indicateur discret « non synchronisé ». Seules les erreurs passagères sont rejouées ; 401 et 403 arrêtent la synchro, 400 et 422 mettent la mutation de côté (décision du 2026-12-05, ERR-03 dans docs/criteres.md) |
+| Échec de synchro ou d'envoi de photo | Données gardées en file locale, nouvel essai automatique ; indicateur discret « non synchronisé ». Seules les erreurs passagères sont rejouées ; 401 et 403 arrêtent la synchro, 400 et 422 mettent de côté la mutation que la réponse désigne (décision du 2026-12-05, ERR-03 dans docs/criteres.md) ; 400 sans mutation désignée : en question (2026-12-08) |
 | Erreur serveur (Worker ou D1) | Traitée comme un échec de synchro ; nouvel essai avec délai croissant : 30 s, doublé, plafonné à 15 min, remis à zéro au premier succès (décision du 2026-12-05, ERR-04). Plus de blocage quotidien de D1 : le compte est en Workers Paid. L'erreur `1103` du plafond de dépense (§2) reçoit le même traitement. |
 
 ## Incertitudes restantes
