@@ -1,31 +1,27 @@
 # Suivi du travail
 
-Dernière mise à jour : 2026-12-07
+Dernière mise à jour : 2026-12-08
 
 ## En cours
 
-- Tâche 17 close sur le premier run de nuit (voir Fait).
-- Tâche 19, branche `tache-17-premiers-criteres-2` : squelette du Worker écrit (`worker/`), test W de SYN-14 (`worker/test/syn14.test.ts`, 9 cas) et trois témoins (`scripts/ci/tests-worker.sh`) dans le nouveau job « Worker » de la CI Linux. Attend :
-  - le job Linux, dont le résumé (`resume-tests.py worker`) doit montrer la suite `syn14` au vert et les trois témoins mordus ;
-  - « passe en local » : bloqué sur ce poste, Smart App Control refuse de lancer `workerd.exe` (journal CodeIntegrity, 2026-12-07) ; question posée sur la suite à donner. Les tests n'ont donc pas encore tourné, et l'essai d'échec est confié aux témoins du job.
+- Tâche 19 close sur le job Linux (voir Fait).
+- Tâche 20 close : tes onze réponses du 2026-12-05 reportées (voir Fait).
 
 ## À faire
 
-Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-22), découpée le 2026-11-26 et commencée par le squelette (tâche 8, close le 2026-11-27). Closes : tâches 8 à 18 (voir Fait).
+Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-22), découpée le 2026-11-26 et commencée par le squelette (tâche 8, close le 2026-11-27). Closes : tâches 8 à 20 (voir Fait).
 - Périmètre : chaque niveau de test (U, C, W, E, N, A, mutation) tourne sur un squelette, prouvé par quelques vrais critères au vert ; les choix d'outils, les spikes et les points de docs/criteres.md §14 sont tranchés. Exception : aucun critère E n'est faisable sur des onglets vides ; le niveau E n'est donc prouvé que par un flux technique en CI.
 - Les tests de chaque autre critère, dont les flux E2E des quatre parcours critiques (docs/cadrage.md:396 : scan, création, suppression avec confirmation, hors-ligne), s'écrivent avant leur code, dans la tranche de phase 3 qui les livre. Le contrat de synchro n'est écrit que pour ce dont les premiers tests C et W ont besoin.
 - Sans Mac, tout ce qui touche iOS se construit et se teste sur les runners macOS de GitHub Actions. Chaque push passe par ton feu vert : le travail iOS est regroupé en aussi peu de pushes que possible.
 - Secrets : sur ta demande du 2026-11-26 (« un script, pas une ia »), un script d'installation, lancé par toi, demande chaque secret et le range à sa place : fichier local ignoré par Git, secrets Wrangler du Worker (docs/cadrage.md:155), secrets GitHub (docs/cadrage.md:157). Aucune IA ne voit ni ne manipule un secret. Le script est créé à la tâche 8 avec le premier secret ; chaque tâche qui introduit un secret l'y ajoute, et son « Fini quand » comprend ce passage du script.
 - Ci-dessous, « point N du §14 » renvoie à docs/criteres.md section 14, « point N d'À trancher » à la section À trancher de ce fichier.
 
-19. **Squelette du Worker** : D1 en local, une route minimale, authentification par jeton d'appareil, empreinte par Web Crypto à sourcer (docs/cadrage.md:129). Fini quand le test W de SYN-14 passe en local et dans le job Linux. Critère : SYN-14.
-20. **Décisions de synchro**, avec toi, une question à la fois : points 1 (tranché le 2026-12-06, voir Fait), 2, 7 et 12 du §14 ; purge des pierres tombales (N jours, appareil qui ne revient pas, retour après la purge : docs/cadrage.md:222) ; effacement et sauvegarde des photos R2 (docs/cadrage.md:94, :235). Fini quand chaque point est tranché et sa ligne complétée dans docs/criteres.md ou docs/cadrage.md. Critères : SYN-01, SYN-04, SYN-05, SYN-07, SYN-09, SYN-11, LIS-06, LIE-07, SCN-10, SUP-03.
-21. **Décisions d'erreurs et de serveur** : points 11 et 13 du §14, délais d'ERR-04 (point 17 du §14). Fini quand ils sont tranchés et les lignes complétées. Critères : ERR-04, SYN-13.
-22. **Premier test de convergence.** Le contrat de `/sync/push` et `/sync/pull` n'est écrit que pour ces deux tests ; le reste vient avec les tranches. Fini quand SYN-06 (deux clients simulés et le serveur) et SYN-13 passent en local et dans le job Linux. Critères : SYN-06, SYN-13.
+21. **Décisions d'erreurs et de serveur** : points 11 et 13 du §14, délais d'ERR-04 (point 17 du §14). Fini quand ils sont tranchés et les lignes complétées. Critères : ERR-04, SYN-13. Tes trois réponses du 2026-12-05 sont reportées (voir Fait) ; restent la taille et les types d'une photo (SYN-16), le plafond de longueur d'un texte (SYN-17) et la réponse 400, que le serveur réserve à une requête illisible en entier (ERR-03 et SYN-17, relevée par la revue Codex du 2026-12-08), en question.
+22. **Premier test de convergence.** Le contrat de `/sync/push` et `/sync/pull` n'est écrit que pour ces deux tests ; le reste vient avec les tranches. Fini quand SYN-06 (deux clients simulés et le serveur) et SYN-13 passent dans le job Linux (pas en local : Smart App Control bloque workerd sur ce poste, voir Fait, tâche 19). Critères : SYN-06, SYN-13.
 23. **Décisions des rappels** : points 3, 8 et 9 du §14 ; AlarmManager ou WorkManager côté Android (docs/cadrage.md:368). Fini quand ils sont tranchés et les lignes complétées. Critères : RAP-03, RAP-04, RAP-07, RAP-08, RAP-09, RAP-11, RAP-12.
 24. **Décisions du scan** : points 4 et 10 du §14. Fini quand ils sont tranchés et les lignes complétées. Critères : SCN-05, SCN-09, SCN-14, SCN-16.
 25. **Décisions des fiches et des listes** : points 5, 6, 15 et 16 du §14 ; modèle des recettes (docs/cadrage.md:442) ; feuille de choix des liens, proposée sans validation (LIE-04). Fini quand ils sont tranchés et les lignes complétées. Critères : LIE-04, RCT-03, RCT-04, LIS-01, LIS-04, LIS-05, FPR-12, SUP-04.
-26. **Textes et journal** : point 17 du §14 (textes « à fixer », format du journal d'OFF-04), plus les textes de FPR-09, FPR-11, A11-07, ERR-01 et la cible du lien de FPR-13. Je te les propose groupés. Fini quand tu les as validés, que « à fixer à l'implémentation » a disparu de leurs lignes et que le §14 est vide. Critères : LIS-04, LIS-11, RAP-07, RAP-10, RAP-12, SCN-09, SCN-16, RCT-04, FPR-09, FPR-11, FPR-13, A11-07, ERR-01, OFF-04.
+26. **Textes et journal** : point 17 du §14 (textes « à fixer », format du journal d'OFF-04), plus les textes de FPR-09, FPR-11, A11-07, ERR-01, les deux messages d'ERR-03 (téléphone plus autorisé, modification refusée) et la cible du lien de FPR-13. Je te les propose groupés. Fini quand tu les as validés, que « à fixer à l'implémentation » a disparu de leurs lignes et que le §14 est vide. Critères : LIS-04, LIS-11, RAP-07, RAP-10, RAP-12, SCN-09, SCN-16, RCT-04, FPR-09, FPR-11, FPR-13, A11-07, ERR-01, ERR-03, OFF-04.
 27. **Ordre des tranches de phase 3**, proposé puis validé par toi (ton brief : « Propose l'ordre »). Pas d'identifiant propre : la tâche ordonne toutes les lignes.
     - Elle place aussi ce que la phase 2 laisse aux tranches : la tâche 7 et le nom de l'app du User-Agent (OFF-02, « à confirmer ») ; le faux serveur OFF (docs/criteres.md:34) et la correspondance d'OFF-03 ; le stockage du jeton dans Keychain et Keystore (docs/cadrage.md:129) ; l'envoi des photos, en-tête de longueur et coût CPU (docs/cadrage.md:118) ; la distribution (comptes, signature, TestFlight, test interne).
     - Fini quand tu as validé l'ordre.
@@ -245,6 +241,29 @@ Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-
 - 2026-12-07 : **tâche 17 close** sur le premier run de nuit du workflow Mutation. Critères : CHR-04, SCN-16 (clé de contrôle).
    - Run 47816623827 (https://github.com/pierrecanthelou/veganbrain/actions/runs/47816623827), déclencheur `schedule`, branche main, commit fd480fc : 52 mutants, 48 tués (92 %), seuil 70 % ; résumé du job : « Score : >> Generated 52 mutations Killed 48 (92%) (seuil 70 %, code de sortie 0) » et « Témoin du seuil : mordu (code 1, score sous le seuil) ». Artefact `rapport-mutation` publié.
    - Le run est parti à 12 h 06 UTC, pas à 2 h 41 comme le prévoit le cron (.github/workflows/mutation.yml:26-27) : le déclenchement planifié de GitHub a pris du retard. Le « Fini quand » demande un job de nuit qui lance Pitest et échoue sous le seuil ; les deux sont prouvés par ce run.
+- 2026-12-08 : **tâche 19 close** : squelette du Worker (`worker/`), test W de SYN-14 au vert dans le job « Worker » de la CI Linux. PR #10 (https://github.com/pierrecanthelou/veganbrain/pull/10), fusionnée. Critère : SYN-14.
+   - « Fini quand » ramené au job Linux, pour cette tâche et pour la tâche 22 : preuve : ta réponse « Le job Linux suffit pour ces tests (Recommandé) ». Raison : sur ce poste, Smart App Control refuse de lancer `workerd.exe` (journal Microsoft-Windows-CodeIntegrity/Operational, 2026-12-07), et aucune distribution WSL n'est installée. Chaque essai des tests du Worker passe donc par un push.
+   - Run de la PR, 47926137050 (https://github.com/pierrecanthelou/veganbrain/actions/runs/47926137050, commit 6db21e4), et run de main, 47992645364 (https://github.com/pierrecanthelou/veganbrain/actions/runs/47992645364, commit 5cbd3a9) : Vitest 5.1.2 dans workerd, suite `syn14`, 9 tests, aucun échec ; résumé « Suites exigées absentes : aucune », « Suites en échec : aucune ».
+   - Essai d'échec, par les témoins de scripts/ci/tests-worker.sh, mêmes deux runs : `syn14-sans-controle` fait échouer 7 cas sur « to be 401 », `syn14-schema-ignore` 1 cas sur « to be 401 », `syn14-jeton-en-clair` 2 cas sur « to be 200 » ; « Témoins : 3 sur 3 ont fait échouer leur test ».
+   - Empreinte du jeton par Web Crypto (SHA-256, `crypto.subtle.digest`) sourcée en docs/cadrage.md:129.
+- 2026-12-08 : **tâche 20 close** : décisions de synchro, tes onze réponses du 2026-12-05 reportées. Points 2, 7 et 12 du §14 tranchés (le point 1 l'était le 2026-12-06), purge et photos R2 tranchées. Critères : SYN-01, SYN-03, SYN-04, SYN-05, SYN-07, SYN-08, SYN-09, SYN-11, SYN-12, LIS-06, SCN-04, SCN-10, SUP-03.
+   - Même code-barres créé hors réseau sur les deux téléphones (point 2) : preuve : ta réponse « Deux fiches gardées, la plus ancienne au scan (Recommandé) ». SYN-01 (docs/criteres.md:175, niveau C ajouté), SCN-04 (:72) et SCN-10 (:80).
+   - Date de création de LIS-06 (point 7) : preuve : ta réponse « L'HLC de création, jamais modifiée (Recommandé) ». docs/criteres.md:45.
+   - Avance à la réception et départage à égalité (point 7) : preuve : ta réponse « Règle standard, départage par appareil (Recommandé) ». SYN-05 (docs/criteres.md:179) et SYN-07 (:181), docs/cadrage.md:206. La règle est attribuée à Kulkarni et al. (2014) sans que le texte ait été relu : non vérifié.
+   - Horloge très décalée (point 7) : preuve : ta réponse « L'heure du serveur sert de référence (Recommandé) ». SYN-05 (niveau U ajouté), SYN-04 et docs/cadrage.md:193 (heure du serveur dans chaque réponse).
+   - Ordre des mutations d'un lot (point 12) : preuve : ta réponse « Ordre de l'outbox (Recommandé) ». Écrit dans SYN-03 (docs/criteres.md:177), la ligne du push, et non dans SYN-04 comme l'annonçait la question ; renvoi dans SYN-09 (:183) ; docs/cadrage.md:192.
+   - Premier pull et pagination (point 12) : preuve : ta réponse « Pages bornées, le client relance (Recommandé) ». SYN-04 (docs/criteres.md:178), docs/cadrage.md:193. La taille des pages se fixe avec le contrat (tâche 22).
+   - Push puis pull (point 12) : preuve : ta réponse « Push puis pull (Recommandé) ». SYN-11 (docs/criteres.md:185), docs/cadrage.md:194.
+   - Tâche périodique sur iOS (point 12) : preuve : ta réponse « Premier plan et réseau seulement garantis (Recommandé) ». SYN-11.
+   - Purge des pierres tombales : preuve : ta réponse « Pas de purge en V1 (Recommandé) ». docs/cadrage.md:222, SYN-08 (docs/criteres.md:182) ; Parking mis à jour.
+   - Photos R2 d'une fiche supprimée ou remplacée : preuve : ta réponse « Effacée quand le serveur pose la pierre tombale (Recommandé) ». docs/cadrage.md:235, SUP-03 (docs/criteres.md:155 : « en attente » retiré, niveaux C et W ajoutés), SYN-12 (:186). « Up to 1000 keys may be deleted per call » relu le 2026-12-08 sur https://developers.cloudflare.com/r2/api/workers/workers-api-reference/.
+   - Sauvegarde des photos R2 : preuve : ta réponse « Pas de sauvegarde en V1 (Recommandé) ». docs/cadrage.md:94.
+   - Aucun test écrit : les tests de ces lignes s'écrivent avant leur code, dans la tranche de phase 3 qui les livre (règle de la phase, plus haut), sauf ceux de la tâche 22.
+- 2026-12-08 : tâche 21, tes trois réponses du 2026-12-05 reportées. Points 11 et 13 du §14 tranchés, délais d'ERR-04 fixés (point 17 du §14).
+   - Erreurs à ne pas rejouer (point 11) : preuve : ta réponse « Rejouer seulement les erreurs passagères (Recommandé) ». ERR-03 (docs/criteres.md:166) et docs/cadrage.md:472. Les deux messages vont à la tâche 26, ajoutés à sa liste.
+   - Délais des nouveaux essais : preuve : ta réponse « 30 s, doublé, plafond 15 min (Recommandé) ». ERR-04 (docs/criteres.md:167), avec l'exemple 30 s, 60 s, 120 s ; docs/cadrage.md:473.
+   - Contrôles côté serveur (point 13) : preuve : ta réponse « Trois nouvelles lignes W (Recommandé) ». SYN-15 (push vers un autre carnet, docs/criteres.md:189), SYN-16 (envoi de photo, :190), SYN-17 (validation, :191) ; renvoi depuis SYN-13 (:187). Choix annoncés dans ces lignes : 403 pour un autre carnet, 422 pour une mutation invalide, lot entier refusé et mutation en cause nommée dans la réponse.
+   - Restent, en question depuis le 2026-12-08 : taille maximale et types d'une photo (SYN-16), plafond de longueur d'un texte (SYN-17). La tâche reste dans « À faire ».
 
 ## À trancher
 
@@ -288,6 +307,6 @@ Relevé à la tâche 2c :
 - Contribution en retour vers Open Food Facts (produits créés à la main) : hors V1.
 - Cache local de produits OFF pour consulter hors réseau : hors V1.
 - OCR sur l'appareil pour préremplir un produit sans code-barres : V2, selon le taux de scans inconnus mesuré.
-- Durée de rétention des pierres tombales avant purge (N jours) : à fixer en phase 2.
-- Points ouverts de synchro relevés en contre-revue (docs/cadrage.md §3), à fixer en phase 2 : appareil qui ne revient jamais ou qui revient après la purge ; effacement de l'objet R2 d'une fiche supprimée ; sauvegarde des photos R2.
+- ~~Durée de rétention des pierres tombales avant purge (N jours)~~ : pas de purge en V1 (tâche 20, voir Fait).
+- ~~Points ouverts de synchro relevés en contre-revue (docs/cadrage.md §3) : appareil qui ne revient jamais ou qui revient après la purge ; effacement de l'objet R2 d'une fiche supprimée ; sauvegarde des photos R2.~~ Tranchés le 2026-12-05 (tâche 20, voir Fait) : sans purge, aucun appareil ne bloque ; photo effacée avec la pierre tombale ; pas de sauvegarde en V1.
 - Dépôt public : vérifier avant chaque commit qu'aucune donnée personnelle (photos, avis réels, identifiants d'appareil) n'entre dans le dépôt, y compris dans les jeux de test.
