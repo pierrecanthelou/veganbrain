@@ -1,27 +1,23 @@
 # Suivi du travail
 
-Dernière mise à jour : 2026-12-07
+Dernière mise à jour : 2026-12-08
 
 ## En cours
 
-- Tâche 17 close sur le premier run de nuit (voir Fait).
-- Tâche 19, branche `tache-17-premiers-criteres-2` : squelette du Worker écrit (`worker/`), test W de SYN-14 (`worker/test/syn14.test.ts`, 9 cas) et trois témoins (`scripts/ci/tests-worker.sh`) dans le nouveau job « Worker » de la CI Linux. Attend :
-  - le job Linux, dont le résumé (`resume-tests.py worker`) doit montrer la suite `syn14` au vert et les trois témoins mordus ;
-  - « passe en local » : bloqué sur ce poste, Smart App Control refuse de lancer `workerd.exe` (journal CodeIntegrity, 2026-12-07) ; question posée sur la suite à donner. Les tests n'ont donc pas encore tourné, et l'essai d'échec est confié aux témoins du job.
+- Tâche 19 close sur le job Linux (voir Fait).
 
 ## À faire
 
-Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-22), découpée le 2026-11-26 et commencée par le squelette (tâche 8, close le 2026-11-27). Closes : tâches 8 à 18 (voir Fait).
+Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-22), découpée le 2026-11-26 et commencée par le squelette (tâche 8, close le 2026-11-27). Closes : tâches 8 à 19 (voir Fait).
 - Périmètre : chaque niveau de test (U, C, W, E, N, A, mutation) tourne sur un squelette, prouvé par quelques vrais critères au vert ; les choix d'outils, les spikes et les points de docs/criteres.md §14 sont tranchés. Exception : aucun critère E n'est faisable sur des onglets vides ; le niveau E n'est donc prouvé que par un flux technique en CI.
 - Les tests de chaque autre critère, dont les flux E2E des quatre parcours critiques (docs/cadrage.md:396 : scan, création, suppression avec confirmation, hors-ligne), s'écrivent avant leur code, dans la tranche de phase 3 qui les livre. Le contrat de synchro n'est écrit que pour ce dont les premiers tests C et W ont besoin.
 - Sans Mac, tout ce qui touche iOS se construit et se teste sur les runners macOS de GitHub Actions. Chaque push passe par ton feu vert : le travail iOS est regroupé en aussi peu de pushes que possible.
 - Secrets : sur ta demande du 2026-11-26 (« un script, pas une ia »), un script d'installation, lancé par toi, demande chaque secret et le range à sa place : fichier local ignoré par Git, secrets Wrangler du Worker (docs/cadrage.md:155), secrets GitHub (docs/cadrage.md:157). Aucune IA ne voit ni ne manipule un secret. Le script est créé à la tâche 8 avec le premier secret ; chaque tâche qui introduit un secret l'y ajoute, et son « Fini quand » comprend ce passage du script.
 - Ci-dessous, « point N du §14 » renvoie à docs/criteres.md section 14, « point N d'À trancher » à la section À trancher de ce fichier.
 
-19. **Squelette du Worker** : D1 en local, une route minimale, authentification par jeton d'appareil, empreinte par Web Crypto à sourcer (docs/cadrage.md:129). Fini quand le test W de SYN-14 passe en local et dans le job Linux. Critère : SYN-14.
 20. **Décisions de synchro**, avec toi, une question à la fois : points 1 (tranché le 2026-12-06, voir Fait), 2, 7 et 12 du §14 ; purge des pierres tombales (N jours, appareil qui ne revient pas, retour après la purge : docs/cadrage.md:222) ; effacement et sauvegarde des photos R2 (docs/cadrage.md:94, :235). Fini quand chaque point est tranché et sa ligne complétée dans docs/criteres.md ou docs/cadrage.md. Critères : SYN-01, SYN-04, SYN-05, SYN-07, SYN-09, SYN-11, LIS-06, LIE-07, SCN-10, SUP-03.
 21. **Décisions d'erreurs et de serveur** : points 11 et 13 du §14, délais d'ERR-04 (point 17 du §14). Fini quand ils sont tranchés et les lignes complétées. Critères : ERR-04, SYN-13.
-22. **Premier test de convergence.** Le contrat de `/sync/push` et `/sync/pull` n'est écrit que pour ces deux tests ; le reste vient avec les tranches. Fini quand SYN-06 (deux clients simulés et le serveur) et SYN-13 passent en local et dans le job Linux. Critères : SYN-06, SYN-13.
+22. **Premier test de convergence.** Le contrat de `/sync/push` et `/sync/pull` n'est écrit que pour ces deux tests ; le reste vient avec les tranches. Fini quand SYN-06 (deux clients simulés et le serveur) et SYN-13 passent dans le job Linux (pas en local : Smart App Control bloque workerd sur ce poste, voir Fait, tâche 19). Critères : SYN-06, SYN-13.
 23. **Décisions des rappels** : points 3, 8 et 9 du §14 ; AlarmManager ou WorkManager côté Android (docs/cadrage.md:368). Fini quand ils sont tranchés et les lignes complétées. Critères : RAP-03, RAP-04, RAP-07, RAP-08, RAP-09, RAP-11, RAP-12.
 24. **Décisions du scan** : points 4 et 10 du §14. Fini quand ils sont tranchés et les lignes complétées. Critères : SCN-05, SCN-09, SCN-14, SCN-16.
 25. **Décisions des fiches et des listes** : points 5, 6, 15 et 16 du §14 ; modèle des recettes (docs/cadrage.md:442) ; feuille de choix des liens, proposée sans validation (LIE-04). Fini quand ils sont tranchés et les lignes complétées. Critères : LIE-04, RCT-03, RCT-04, LIS-01, LIS-04, LIS-05, FPR-12, SUP-04.
@@ -245,6 +241,11 @@ Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-
 - 2026-12-07 : **tâche 17 close** sur le premier run de nuit du workflow Mutation. Critères : CHR-04, SCN-16 (clé de contrôle).
    - Run 47816623827 (https://github.com/pierrecanthelou/veganbrain/actions/runs/47816623827), déclencheur `schedule`, branche main, commit fd480fc : 52 mutants, 48 tués (92 %), seuil 70 % ; résumé du job : « Score : >> Generated 52 mutations Killed 48 (92%) (seuil 70 %, code de sortie 0) » et « Témoin du seuil : mordu (code 1, score sous le seuil) ». Artefact `rapport-mutation` publié.
    - Le run est parti à 12 h 06 UTC, pas à 2 h 41 comme le prévoit le cron (.github/workflows/mutation.yml:26-27) : le déclenchement planifié de GitHub a pris du retard. Le « Fini quand » demande un job de nuit qui lance Pitest et échoue sous le seuil ; les deux sont prouvés par ce run.
+- 2026-12-08 : **tâche 19 close** : squelette du Worker (`worker/`), test W de SYN-14 au vert dans le job « Worker » de la CI Linux. PR #10 (https://github.com/pierrecanthelou/veganbrain/pull/10), fusionnée. Critère : SYN-14.
+   - « Fini quand » ramené au job Linux, pour cette tâche et pour la tâche 22 : preuve : ta réponse « Le job Linux suffit pour ces tests (Recommandé) ». Raison : sur ce poste, Smart App Control refuse de lancer `workerd.exe` (journal Microsoft-Windows-CodeIntegrity/Operational, 2026-12-07), et aucune distribution WSL n'est installée. Chaque essai des tests du Worker passe donc par un push.
+   - Run de la PR, 47926137050 (https://github.com/pierrecanthelou/veganbrain/actions/runs/47926137050, commit 6db21e4), et run de main, 47992645364 (https://github.com/pierrecanthelou/veganbrain/actions/runs/47992645364, commit 5cbd3a9) : Vitest 5.1.2 dans workerd, suite `syn14`, 9 tests, aucun échec ; résumé « Suites exigées absentes : aucune », « Suites en échec : aucune ».
+   - Essai d'échec, par les témoins de scripts/ci/tests-worker.sh, mêmes deux runs : `syn14-sans-controle` fait échouer 7 cas sur « to be 401 », `syn14-schema-ignore` 1 cas sur « to be 401 », `syn14-jeton-en-clair` 2 cas sur « to be 200 » ; « Témoins : 3 sur 3 ont fait échouer leur test ».
+   - Empreinte du jeton par Web Crypto (SHA-256, `crypto.subtle.digest`) sourcée en docs/cadrage.md:129.
 
 ## À trancher
 
