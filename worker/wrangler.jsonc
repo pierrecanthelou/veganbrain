@@ -1,0 +1,17 @@
+// Worker de veganbrain (tâche 19, docs/suivi.md) : squelette, D1 en local seulement.
+// La base distante n'est pas encore créée : `database_id` est un identifiant de remplissage, que
+// Miniflare accepte en local. Il sera remplacé à la mise en ligne (tâche 27). Aucun secret ici :
+// les secrets passent par les secrets Wrangler, jamais par `vars` (docs/cadrage.md, « Secrets et dépôt public »).
+{
+  "name": "veganbrain",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "veganbrain",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

@@ -3,6 +3,8 @@
 # - tests : jvmTest (LIS-08, A11-01, CHR-04, clé de SCN-16), build Android, puis sur émulateur le témoin d'accessibilité, les
 #   tests instrumentés (A11-08 ; A11-03 par les contrôles ATF et la taille des zones de toucher, A11-06, tâche 16) et le flux Maestro du
 #   spike (spikes/maestro/flows/onglets.yaml).
+# - worker : tests W du Worker (SYN-14, tâche 19) par Vitest dans workerd, précédés de leurs témoins
+#   (scripts/ci/tests-worker.sh).
 #
 # Aucun secret n'est utilisé : le build compile sans l'adresse de contact OFF (contact@exemple.invalid
 # par défaut, shared/build.gradle.kts). Le déclencheur est `pull_request`, jamais `pull_request_target` :
@@ -38,6 +40,41 @@ jobs:
           persist-credentials: false
       - name: Gitleaks (témoin puis dépôt)
         run: bash scripts/ci/scanner-secrets.sh
+
+  worker:
+    name: Worker (Vitest dans workerd)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Node 24, compris dans les moteurs exigés par Vitest 5.1.2 (^22.12.0 || ^24.0.0 || >=26.0.0).
+      # Empreinte de v7.2.0 lue le 2026-12-07 par l'API GitHub (refs/tags).
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+
+      # `npm ci --ignore-scripts` sur le lockfile versionné, témoins puis tests.
+      - name: Tests du Worker et témoins
+        run: bash scripts/ci/tests-worker.sh
+
+      - name: Résumé des tests
+        if: ${{ !cancelled() }}
+        run: python3 scripts/ci/resume-tests.py worker
+
+      - name: Rapports de tests
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rapports-worker
+          path: |
+            worker/build/test-results/
+            build/worker/
+          if-no-files-found: warn
 
   tests:
     name: Tests JVM, build Android, émulateur
