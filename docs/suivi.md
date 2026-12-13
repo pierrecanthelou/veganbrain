@@ -302,6 +302,7 @@ Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-
    - Préfixe 2 des codes d'exemple : toujours non vérifié, pages GS1 en 403 le 2026-12-13 (gs1.org) ou trop lourde (ref.gs1.org) ; note sous la table du §3 (docs/criteres.md:86). Aucune règle n'en dépend.
    - Lignes complétées en place, sans décaler la suite de docs/criteres.md : les renvois `docs/criteres.md:N` du dépôt restent justes.
    - Relu par un sous-agent sans ma conclusion : cinq remarques intégrées (UPC non vérifié, décompte des 7 jours signalé, cadrage hors réseau, commentaire du test, annonce de l'indicateur rattachée au mécanisme d'A11-12 et non à sa règle).
+   - Revue Codex du 2026-12-13 (remarque T1-R1) : la file était décrite par code-barres, alors que deux fiches peuvent porter le même code (SYN-01). SCN-14 dit maintenant qu'une entrée vise un seul produit, par son identifiant, et qu'une fiche reçue de l'autre téléphone au même code n'est préremplie que par le téléphone qui l'a scannée (choix annoncé, exemple ajouté) ; exemple d'ERR-02 aligné.
    - Aucun test écrit : ces tests s'écrivent avant leur code, dans la tranche de phase 3 qui les livre (règle de la phase).
 
 ## À trancher
