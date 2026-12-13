@@ -1,27 +1,27 @@
 # Suivi du travail
 
-Dernière mise à jour : 2026-12-08
+Dernière mise à jour : 2026-12-13
 
 ## En cours
 
 - Tâche 19 close sur le job Linux (voir Fait).
 - Tâche 20 close : tes onze réponses du 2026-12-05 reportées (voir Fait).
+- Tâche 21 close : tes trois réponses du 2026-12-08 reportées (voir Fait).
 
 ## À faire
 
-Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-22), découpée le 2026-11-26 et commencée par le squelette (tâche 8, close le 2026-11-27). Closes : tâches 8 à 20 (voir Fait).
+Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-22), découpée le 2026-11-26 et commencée par le squelette (tâche 8, close le 2026-11-27). Closes : tâches 8 à 21 (voir Fait).
 - Périmètre : chaque niveau de test (U, C, W, E, N, A, mutation) tourne sur un squelette, prouvé par quelques vrais critères au vert ; les choix d'outils, les spikes et les points de docs/criteres.md §14 sont tranchés. Exception : aucun critère E n'est faisable sur des onglets vides ; le niveau E n'est donc prouvé que par un flux technique en CI.
 - Les tests de chaque autre critère, dont les flux E2E des quatre parcours critiques (docs/cadrage.md:396 : scan, création, suppression avec confirmation, hors-ligne), s'écrivent avant leur code, dans la tranche de phase 3 qui les livre. Le contrat de synchro n'est écrit que pour ce dont les premiers tests C et W ont besoin.
 - Sans Mac, tout ce qui touche iOS se construit et se teste sur les runners macOS de GitHub Actions. Chaque push passe par ton feu vert : le travail iOS est regroupé en aussi peu de pushes que possible.
 - Secrets : sur ta demande du 2026-11-26 (« un script, pas une ia »), un script d'installation, lancé par toi, demande chaque secret et le range à sa place : fichier local ignoré par Git, secrets Wrangler du Worker (docs/cadrage.md:155), secrets GitHub (docs/cadrage.md:157). Aucune IA ne voit ni ne manipule un secret. Le script est créé à la tâche 8 avec le premier secret ; chaque tâche qui introduit un secret l'y ajoute, et son « Fini quand » comprend ce passage du script.
 - Ci-dessous, « point N du §14 » renvoie à docs/criteres.md section 14, « point N d'À trancher » à la section À trancher de ce fichier.
 
-21. **Décisions d'erreurs et de serveur** : points 11 et 13 du §14, délais d'ERR-04 (point 17 du §14). Fini quand ils sont tranchés et les lignes complétées. Critères : ERR-04, SYN-13. Tes trois réponses du 2026-12-05 sont reportées (voir Fait) ; restent la taille et les types d'une photo (SYN-16), le plafond de longueur d'un texte (SYN-17) et la réponse 400, que le serveur réserve à une requête illisible en entier (ERR-03 et SYN-17, relevée par la revue Codex du 2026-12-08), en question.
 22. **Premier test de convergence.** Le contrat de `/sync/push` et `/sync/pull` n'est écrit que pour ces deux tests ; le reste vient avec les tranches. Fini quand SYN-06 (deux clients simulés et le serveur) et SYN-13 passent dans le job Linux (pas en local : Smart App Control bloque workerd sur ce poste, voir Fait, tâche 19). Critères : SYN-06, SYN-13.
 23. **Décisions des rappels** : points 3, 8 et 9 du §14 ; AlarmManager ou WorkManager côté Android (docs/cadrage.md:368). Fini quand ils sont tranchés et les lignes complétées. Critères : RAP-03, RAP-04, RAP-07, RAP-08, RAP-09, RAP-11, RAP-12.
 24. **Décisions du scan** : points 4 et 10 du §14. Fini quand ils sont tranchés et les lignes complétées. Critères : SCN-05, SCN-09, SCN-14, SCN-16.
-25. **Décisions des fiches et des listes** : points 5, 6, 15 et 16 du §14 ; modèle des recettes (docs/cadrage.md:442) ; feuille de choix des liens, proposée sans validation (LIE-04). Fini quand ils sont tranchés et les lignes complétées. Critères : LIE-04, RCT-03, RCT-04, LIS-01, LIS-04, LIS-05, FPR-12, SUP-04.
-26. **Textes et journal** : point 17 du §14 (textes « à fixer », format du journal d'OFF-04), plus les textes de FPR-09, FPR-11, A11-07, ERR-01, les deux messages d'ERR-03 (téléphone plus autorisé, modification refusée) et la cible du lien de FPR-13. Je te les propose groupés. Fini quand tu les as validés, que « à fixer à l'implémentation » a disparu de leurs lignes et que le §14 est vide. Critères : LIS-04, LIS-11, RAP-07, RAP-10, RAP-12, SCN-09, SCN-16, RCT-04, FPR-09, FPR-11, FPR-13, A11-07, ERR-01, ERR-03, OFF-04.
+25. **Décisions des fiches et des listes** : points 5, 6, 15 et 16 du §14 ; modèle des recettes (docs/cadrage.md:442) ; limites de saisie des textes dans les formulaires, s'il en faut, sous le plafond de 10 000 caractères de SYN-17 ; feuille de choix des liens, proposée sans validation (LIE-04). Fini quand ils sont tranchés et les lignes complétées. Critères : LIE-04, RCT-03, RCT-04, LIS-01, LIS-04, LIS-05, FPR-12, SUP-04.
+26. **Textes et journal** : point 17 du §14 (textes « à fixer », format du journal d'OFF-04), plus les textes de FPR-09, FPR-11, A11-07, ERR-01, les trois messages d'ERR-03 (téléphone plus autorisé, modification refusée, synchro arrêtée) et la cible du lien de FPR-13. Je te les propose groupés. Fini quand tu les as validés, que « à fixer à l'implémentation » a disparu de leurs lignes et que le §14 est vide. Critères : LIS-04, LIS-11, RAP-07, RAP-10, RAP-12, SCN-09, SCN-16, RCT-04, FPR-09, FPR-11, FPR-13, A11-07, ERR-01, ERR-03, OFF-04.
 27. **Ordre des tranches de phase 3**, proposé puis validé par toi (ton brief : « Propose l'ordre »). Pas d'identifiant propre : la tâche ordonne toutes les lignes.
     - Elle place aussi ce que la phase 2 laisse aux tranches : la tâche 7 et le nom de l'app du User-Agent (OFF-02, « à confirmer ») ; le faux serveur OFF (docs/criteres.md:34) et la correspondance d'OFF-03 ; le stockage du jeton dans Keychain et Keystore (docs/cadrage.md:129) ; l'envoi des photos, en-tête de longueur et coût CPU (docs/cadrage.md:118) ; la distribution (comptes, signature, TestFlight, test interne).
     - Fini quand tu as validé l'ordre.
@@ -264,6 +264,12 @@ Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-
    - Délais des nouveaux essais : preuve : ta réponse « 30 s, doublé, plafond 15 min (Recommandé) ». ERR-04 (docs/criteres.md:167), avec l'exemple 30 s, 60 s, 120 s ; docs/cadrage.md:473.
    - Contrôles côté serveur (point 13) : preuve : ta réponse « Trois nouvelles lignes W (Recommandé) ». SYN-15 (push vers un autre carnet, docs/criteres.md:189), SYN-16 (envoi de photo, :190), SYN-17 (validation, :191) ; renvoi depuis SYN-13 (:187). Choix annoncés dans ces lignes : 403 pour un autre carnet, 422 pour une mutation invalide, lot entier refusé et mutation en cause nommée dans la réponse.
    - Restent, en question depuis le 2026-12-08 : taille maximale et types d'une photo (SYN-16), plafond de longueur d'un texte (SYN-17). La tâche reste dans « À faire ».
+- 2026-12-13 : **tâche 21 close**, tes trois réponses du 2026-12-08 reportées. Points 11 et 13 du §14 tranchés en entier.
+   - Photo envoyée au serveur : preuve : ta réponse « JPEG seulement, 2 Mo au plus, l'app réduit la photo (Recommandé) ». SYN-16 (docs/criteres.md:190) : JPEG seulement, reconnu à sa signature `FF D8 FF` (https://mimesniff.spec.whatwg.org/#matching-an-image-type-pattern, relu le 2026-12-13), 2 000 000 octets au plus. SYN-12 (:186) : l'app ramène toute photo, celle d'OFF comprise, à 1 600 px au plus grand côté, en JPEG. docs/cadrage.md:116. Choix annoncés : 2 Mo au sens du Système international ; codes de refus d'une photo, 403 pour un autre carnet et 422 pour le reste, la photo refusée mise de côté comme une mutation (ERR-03), trou relevé à la relecture.
+   - Plafond de longueur d'un texte : preuve : ta réponse « Un plafond commun de 10 000 caractères (Recommandé) ». SYN-17 (docs/criteres.md:191). Choix annoncé : caractères comptés en points de code Unicode. La longueur de « Page » reste au point 15 du §14, et les limites de saisie vont à la tâche 25, ajoutées à sa liste.
+   - Taille garantie d'une photo (revue Codex du 2026-12-13) : réduire à 1 600 px ne plafonne pas la taille d'un JPEG. SYN-12 (docs/criteres.md:186) et docs/cadrage.md:116 disent maintenant que l'app mesure le fichier encodé. Choix annoncés : qualité 85, puis 70 et 50 au-delà de 2 000 000 octets, puis plus grand côté réduit d'un quart jusqu'à passer ; deux exemples U avec un encodeur simulé.
+   - Réponse 400 : preuve : ta réponse « Arrêter la synchro, comme 401 et 403 (Recommandé) ». ERR-03 (docs/criteres.md:166) et docs/cadrage.md:472 : synchro arrêtée, file gardée, reprise avec une nouvelle version de l'app. Le message va à la tâche 26, ajouté à sa liste. La ligne W du 400 est dans SYN-17 : exemple « corps JSON sans lot » ajouté à celui du corps illisible.
+   - Aucun test écrit : ces tests s'écrivent avant leur code, dans la tranche de phase 3 qui les livre (règle de la phase).
 
 ## À trancher
 
