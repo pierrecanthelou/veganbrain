@@ -113,7 +113,7 @@ Ordre de grandeur (hypothèse) : quelques milliers de photos compressées à env
 | Limite de taille | Corps de requête limité selon le plan du domaine (100 Mo, voir Workers), largement suffisant | Non indiquée sur la page des URL présignées (à sourcer) |
 | Domaine | Celui du Worker | Domaine S3 de R2 obligatoire |
 
-Lecture des photos : `GET` via le Worker avec le même jeton (§ authentification), bucket non public. Le client garde la photo en cache local.
+Lecture des photos : `GET` via le Worker avec le même jeton (§ authentification), bucket non public. Le client garde la photo en cache local. Taille et type (décision du 2026-12-08, SYN-12 et SYN-16 dans docs/criteres.md) : avant l'envoi, l'app réduit chaque photo à 1 600 px au plus sur son plus grand côté et l'enregistre en JPEG ; le Worker refuse au-delà de 2 Mo (2 000 000 octets) ou si le fichier ne commence pas par la signature d'un JPEG (`FF D8 FF`, https://mimesniff.spec.whatwg.org/#matching-an-image-type-pattern).
 
 **Recommandation : passer par le Worker.** Les photos sont petites, il n'y a aucun secret de plus à gérer et l'authentification est la même que pour l'API. Le coût CPU d'un envoi en flux est « à sourcer ». Contrainte R2 : un flux passé à `put()` doit avoir une longueur connue (« its length must be known: for example, a request body with a `Content-Length` header »), sinon `put()` lève une `TypeError` (https://developers.cloudflare.com/r2/api/workers/workers-api-reference/). L'envoi depuis un fichier (§3) devrait fournir cet en-tête (hypothèse, à vérifier sur les deux plateformes).
 
@@ -469,7 +469,7 @@ Sources :
 | Scan sans résultat OFF | Écran Erreur, sans la phrase sur la connexion ; « Saisir le produit à la main » garde le code-barres (écart 2, docs/suivi.md) |
 | OFF indisponible ou limite atteinte (15 req/min) | Traité comme « pas de réseau » pour ce produit ; nouvel essai plus tard. Les sous-agents ont reçu plusieurs réponses « Page temporarily unavailable » d'OFF le 2026-11-22. |
 | Caméra refusée | Écran d'explication et lien vers les réglages ; saisie manuelle du code-barres |
-| Échec de synchro ou d'envoi de photo | Données gardées en file locale, nouvel essai automatique ; indicateur discret « non synchronisé ». Seules les erreurs passagères sont rejouées ; 401 et 403 arrêtent la synchro, 422 met de côté la mutation que la réponse désigne (décision du 2026-12-05, ERR-03 et SYN-17 dans docs/criteres.md) ; 400, réservé à une requête illisible en entier et qui ne désigne jamais de mutation : en question (2026-12-08) |
+| Échec de synchro ou d'envoi de photo | Données gardées en file locale, nouvel essai automatique ; indicateur discret « non synchronisé ». Seules les erreurs passagères sont rejouées ; 401 et 403 arrêtent la synchro, 422 met de côté la mutation que la réponse désigne (décision du 2026-12-05, ERR-03 et SYN-17 dans docs/criteres.md) ; 400, réservé à une requête illisible en entier et qui ne désigne jamais de mutation, arrête aussi la synchro, qui repart avec une nouvelle version de l'app (décision du 2026-12-08, ERR-03) |
 | Erreur serveur (Worker ou D1) | Traitée comme un échec de synchro ; nouvel essai avec délai croissant : 30 s, doublé, plafonné à 15 min, remis à zéro au premier succès (décision du 2026-12-05, ERR-04). Plus de blocage quotidien de D1 : le compte est en Workers Paid. L'erreur `1103` du plafond de dépense (§2) reçoit le même traitement. |
 
 ## Incertitudes restantes
