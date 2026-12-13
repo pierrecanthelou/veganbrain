@@ -49,7 +49,7 @@ Choix annoncés : les bornes du lot, 100 mutations et 500 champs, soit au plus 6
 
 ## `GET /sync/pull?since=<curseur>&limit=<n>`
 
-- `since` : dernier curseur reçu, 0 au premier pull (défaut 0). `limit` : taille de page, 100 par défaut et au plus ; une valeur plus grande est ramenée à 100 (choix annoncés, SYN-04).
+- `since` : dernier curseur reçu, 0 au premier pull (défaut 0). `limit` : taille de page, 100 par défaut et au plus ; une valeur plus grande, quel que soit son nombre de chiffres, est ramenée à 100 (choix annoncés, SYN-04).
 - Renvoie, par séquence croissante, l'état actuel des champs dont la séquence dépasse `since`, dans les seuls carnets dont l'utilisateur de l'appareil est membre (SYN-13).
 - Réponse 200 :
 

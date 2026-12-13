@@ -154,12 +154,23 @@ function entierPositif(texte: string | null, defaut: number): number | null {
   return Number(texte);
 }
 
+// Taille de page : un entier décimal de 1 à 100, ou plus grand, quelle que soit sa longueur, ramené à 100
+// (docs/contrat-synchro.md, « GET /sync/pull »). Le plafond s'applique sur le texte, avant toute conversion :
+// un nombre de plus de 15 chiffres n'est pas refusé. null pour 0 ou ce qui n'est pas un entier décimal.
+function taillePage(texte: string | null): number | null {
+  if (texte === null) return PAGE;
+  if (!/^\d+$/.test(texte)) return null;
+  const chiffres = texte.replace(/^0+/, "");
+  if (chiffres === "") return null;
+  if (chiffres.length > String(PAGE).length) return PAGE;
+  return Math.min(Number(chiffres), PAGE);
+}
+
 export async function tirer(requete: Request, db: D1Database, appareil: Appareil): Promise<Response> {
   const parametres = new URL(requete.url).searchParams;
   const depuis = entierPositif(parametres.get("since"), 0);
-  const demande = entierPositif(parametres.get("limit"), PAGE);
-  if (depuis === null || demande === null || demande === 0) return new Response(null, { status: 400 });
-  const limite = Math.min(demande, PAGE);
+  const limite = taillePage(parametres.get("limit"));
+  if (depuis === null || limite === null) return new Response(null, { status: 400 });
 
   // Un appareil ne reçoit que les changements des carnets dont son utilisateur est membre (SYN-13).
   // Une ligne de plus que la page dit s'il en reste.
