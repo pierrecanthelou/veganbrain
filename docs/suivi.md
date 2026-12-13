@@ -7,18 +7,18 @@ Dernière mise à jour : 2026-12-13
 - Tâche 19 close sur le job Linux (voir Fait).
 - Tâche 20 close : tes onze réponses du 2026-12-05 reportées (voir Fait).
 - Tâche 21 close : tes trois réponses du 2026-12-08 reportées (voir Fait).
-- Tâche 22, branche `tache-22-premier-test` : contrat de `/sync/push` et `/sync/pull` écrit pour SYN-06 et SYN-13 (docs/contrat-synchro.md), tests `worker/test/syn06.test.ts` (C) et `worker/test/syn13.test.ts` (W), témoins `syn06-fiche-entiere`, `syn06-lww-par-fiche` et `syn13-sans-filtre` (scripts/ci/tests-worker.sh). Attend le job « Worker » de la CI Linux : suites `syn06` et `syn13` au vert, trois témoins mordus, « Suites exigées absentes : aucune ». En local, seul un banc hors dépôt a tourné (code du Worker sur le SQLite de Node 24, workerd étant bloqué ici) : les quatre cas de SYN-06, SYN-13 et les trois défauts des témoins y donnent le résultat attendu.
+- Tâche 22 close sur le job Linux, PR #13 fusionnée (voir Fait).
+- Prochaine tâche : 23, décisions des rappels.
 
 ## À faire
 
-Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-22), découpée le 2026-11-26 et commencée par le squelette (tâche 8, close le 2026-11-27). Closes : tâches 8 à 21 (voir Fait).
+Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-22), découpée le 2026-11-26 et commencée par le squelette (tâche 8, close le 2026-11-27). Closes : tâches 8 à 22 (voir Fait).
 - Périmètre : chaque niveau de test (U, C, W, E, N, A, mutation) tourne sur un squelette, prouvé par quelques vrais critères au vert ; les choix d'outils, les spikes et les points de docs/criteres.md §14 sont tranchés. Exception : aucun critère E n'est faisable sur des onglets vides ; le niveau E n'est donc prouvé que par un flux technique en CI.
 - Les tests de chaque autre critère, dont les flux E2E des quatre parcours critiques (docs/cadrage.md:396 : scan, création, suppression avec confirmation, hors-ligne), s'écrivent avant leur code, dans la tranche de phase 3 qui les livre. Le contrat de synchro n'est écrit que pour ce dont les premiers tests C et W ont besoin.
 - Sans Mac, tout ce qui touche iOS se construit et se teste sur les runners macOS de GitHub Actions. Chaque push passe par ton feu vert : le travail iOS est regroupé en aussi peu de pushes que possible.
 - Secrets : sur ta demande du 2026-11-26 (« un script, pas une ia »), un script d'installation, lancé par toi, demande chaque secret et le range à sa place : fichier local ignoré par Git, secrets Wrangler du Worker (docs/cadrage.md:155), secrets GitHub (docs/cadrage.md:157). Aucune IA ne voit ni ne manipule un secret. Le script est créé à la tâche 8 avec le premier secret ; chaque tâche qui introduit un secret l'y ajoute, et son « Fini quand » comprend ce passage du script.
 - Ci-dessous, « point N du §14 » renvoie à docs/criteres.md section 14, « point N d'À trancher » à la section À trancher de ce fichier.
 
-22. **Premier test de convergence.** Le contrat de `/sync/push` et `/sync/pull` n'est écrit que pour ces deux tests ; le reste vient avec les tranches. Fini quand SYN-06 (deux clients simulés et le serveur) et SYN-13 passent dans le job Linux (pas en local : Smart App Control bloque workerd sur ce poste, voir Fait, tâche 19). Critères : SYN-06, SYN-13.
 23. **Décisions des rappels** : points 3, 8 et 9 du §14 ; AlarmManager ou WorkManager côté Android (docs/cadrage.md:368). Fini quand ils sont tranchés et les lignes complétées. Critères : RAP-03, RAP-04, RAP-07, RAP-08, RAP-09, RAP-11, RAP-12.
 24. **Décisions du scan** : points 4 et 10 du §14. Fini quand ils sont tranchés et les lignes complétées. Critères : SCN-05, SCN-09, SCN-14, SCN-16.
 25. **Décisions des fiches et des listes** : points 5, 6, 15 et 16 du §14 ; modèle des recettes (docs/cadrage.md:442) ; limites de saisie des textes dans les formulaires, s'il en faut, sous le plafond de 10 000 caractères de SYN-17 ; feuille de choix des liens, proposée sans validation (LIE-04). Fini quand ils sont tranchés et les lignes complétées. Critères : LIE-04, RCT-03, RCT-04, LIS-01, LIS-04, LIS-05, FPR-12, SUP-04.
@@ -271,6 +271,11 @@ Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-
    - Taille garantie d'une photo (revue Codex du 2026-12-13) : réduire à 1 600 px ne plafonne pas la taille d'un JPEG. SYN-12 (docs/criteres.md:186) et docs/cadrage.md:116 disent maintenant que l'app mesure le fichier encodé. Choix annoncés : qualité 85, puis 70 et 50 au-delà de 2 000 000 octets, puis plus grand côté réduit d'un quart jusqu'à passer ; deux exemples U avec un encodeur simulé.
    - Réponse 400 : preuve : ta réponse « Arrêter la synchro, comme 401 et 403 (Recommandé) ». ERR-03 (docs/criteres.md:166) et docs/cadrage.md:472 : synchro arrêtée, file gardée, reprise avec une nouvelle version de l'app. Le message va à la tâche 26, ajouté à sa liste. La ligne W du 400 est dans SYN-17 : exemple « corps JSON sans lot » ajouté à celui du corps illisible.
    - Aucun test écrit : ces tests s'écrivent avant leur code, dans la tranche de phase 3 qui les livre (règle de la phase).
+- 2026-12-13 : **tâche 22 close** : premier test de convergence, SYN-06 (niveau C, deux clients simulés et le serveur) et SYN-13 (niveau W) au vert dans le job « Worker » de la CI Linux. PR #13 (https://github.com/pierrecanthelou/veganbrain/pull/13), fusionnée. Critères : SYN-06, SYN-13.
+   - Contenu (commits 670b8ed, 88019e3 et 0243ab5) : contrat de `/sync/push` et `/sync/pull` limité à ces deux tests (docs/contrat-synchro.md) ; tests `worker/test/syn06.test.ts` et `worker/test/syn13.test.ts`, renvoyés depuis SYN-06 (docs/criteres.md:180) et SYN-13 (:187) ; témoins `syn06-fiche-entiere`, `syn06-lww-par-fiche` et `syn13-sans-filtre` dans scripts/ci/tests-worker.sh.
+   - Run de la PR, 49155257782 (https://github.com/pierrecanthelou/veganbrain/actions/runs/49155257782, commit 0243ab5), et run de main, 49159569136 (https://github.com/pierrecanthelou/veganbrain/actions/runs/49159569136, commit de fusion ad28baa) : Vitest 5.1.2 dans workerd ; suites `syn06` 4 tests et `syn13` 4 tests sans échec, avec `syn14` (9) et `pagination` (18) ; résumé « Suites exigées absentes : aucune », « Suites en échec : aucune ».
+   - Essai d'échec, par les témoins, mêmes deux runs : `syn06-fiche-entiere` fait échouer 4 cas de syn06, `syn06-lww-par-fiche` 1 cas, `syn13-sans-filtre` 3 cas de syn13 ; « Témoins : 6 sur 6 ont fait échouer leur test », les trois de SYN-14 compris.
+   - En local, seul un banc hors dépôt avait tourné (code du Worker sur le SQLite de Node 24), workerd restant bloqué par Smart App Control sur ce poste.
 
 ## À trancher
 
