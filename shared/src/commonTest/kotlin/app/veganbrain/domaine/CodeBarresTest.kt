@@ -14,7 +14,8 @@ import kotlin.test.assertTrue
  * calculations for GS1 data structures », table 7-8 : chaque position, comptée depuis la droite sans la
  * clé, est multipliée par 3 puis 1 en alternance (la plus proche de la clé par 3) ; la clé est la
  * différence entre la somme et le multiple de dix égal ou supérieur.
- * Les messages, le préfixe 2 et les codes faits de zéros (point 10 du §14) attendent la tâche 24.
+ * Trois refus tranchés à la tâche 24 (SCN-16) : longueur, clé, code fait de zéros. Leurs tests viennent avec la
+ * tranche du scan ; le sens du préfixe 2 reste non vérifié.
  */
 class CodeBarresTest {
 
