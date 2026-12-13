@@ -1,7 +1,9 @@
-// Worker de veganbrain, squelette (tâche 19, docs/suivi.md) : toute requête passe d'abord par
-// l'authentification ; sans jeton d'appareil valide, refus 401 sans corps (SYN-14), quelle que soit la route.
-// Une seule route pour l'instant, GET /moi, qui renvoie l'appareil authentifié et son utilisateur.
+// Worker de veganbrain : toute requête passe d'abord par l'authentification ; sans jeton d'appareil valide,
+// refus 401 sans corps (SYN-14), quelle que soit la route.
+// Routes : GET /moi (tâche 19), qui renvoie l'appareil authentifié et son utilisateur ; POST /sync/push et
+// GET /sync/pull (tâche 22, docs/contrat-synchro.md).
 import { authentifier } from "./authentification";
+import { pousser, tirer } from "./synchro";
 
 export interface Env {
   DB: D1Database;
@@ -18,6 +20,8 @@ export default {
 
     const { pathname } = new URL(requete.url);
     if (requete.method === "GET" && pathname === "/moi") return Response.json(appareil);
+    if (requete.method === "POST" && pathname === "/sync/push") return pousser(requete, env.DB, appareil);
+    if (requete.method === "GET" && pathname === "/sync/pull") return tirer(requete, env.DB, appareil);
     return new Response(null, { status: 404 });
   },
 } satisfies ExportedHandler<Env>;

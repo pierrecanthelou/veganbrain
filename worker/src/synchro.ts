@@ -1,0 +1,181 @@
+// Synchro, premier contrat (tâche 22) : `POST /sync/push` et `GET /sync/pull`, écrits pour SYN-06 et
+// SYN-13 seulement (docs/contrat-synchro.md). Le reste (idempotence, pierres tombales, liens, validation
+// des champs, heure du serveur) vient avec les tranches de phase 3.
+//
+// D1 : `batch()` exécute les instructions dans l'ordre, en une seule transaction SQLite ; si l'une échoue,
+// aucune n'a d'effet (https://developers.cloudflare.com/d1/worker-api/d1-database/, modifiée le 2026-12-08).
+import type { Appareil } from "./authentification";
+
+export interface Mutation {
+  id: string;
+  carnet: string;
+  entite: "produit";
+  fiche: string;
+  hlc: string;
+  champs: Record<string, unknown>;
+}
+
+export interface Changement {
+  seq: number;
+  carnet: string;
+  entite: string;
+  fiche: string;
+  champ: string;
+  valeur: unknown;
+  hlc: string;
+}
+
+// HLC : millisecondes sur 15 chiffres, compteur sur 5 chiffres, identifiant d'appareil. À largeur fixe,
+// l'ordre des chaînes est celui de (instant, compteur, appareil) : le plus grand gagne (SYN-05).
+const FORME_HLC = /^\d{15}-\d{5}-[A-Za-z0-9_-]{1,64}$/;
+const FORME_ID = /^[A-Za-z0-9_-]{1,64}$/;
+// Une fiche est identifiée par un UUID créé sur le téléphone (SYN-01).
+const FORME_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const FORME_CHAMP = /^[a-z][a-z_]{0,39}$/;
+const ENTITES = new Set(["produit"]);
+
+// Bornes d'un lot (choix annoncés, docs/contrat-synchro.md), garde-fou contre un envoi aberrant : au plus
+// 100 mutations et 500 champs, soit au plus 601 instructions dans le batch d'écriture.
+export const MAX_MUTATIONS = 100;
+export const MAX_CHAMPS = 500;
+// Taille d'une page du pull : 100 par défaut et au plus (choix annoncé, SYN-04).
+export const PAGE = 100;
+
+function estObjet(x: unknown): x is Record<string, unknown> {
+  return typeof x === "object" && x !== null && !Array.isArray(x);
+}
+
+// L'HLC doit finir par l'identifiant de l'appareil authentifié : un appareil ne peut pas se faire passer
+// pour un autre au départage (SYN-05).
+function lireMutation(x: unknown, appareil: string): Mutation | null {
+  if (!estObjet(x)) return null;
+  const { id, carnet, entite, fiche, hlc, champs } = x;
+  if (typeof id !== "string" || !FORME_ID.test(id)) return null;
+  if (typeof carnet !== "string" || !FORME_ID.test(carnet)) return null;
+  if (typeof entite !== "string" || !ENTITES.has(entite)) return null;
+  if (typeof fiche !== "string" || !FORME_UUID.test(fiche)) return null;
+  if (typeof hlc !== "string" || !FORME_HLC.test(hlc) || hlc.slice(22) !== appareil) return null;
+  if (!estObjet(champs) || Object.keys(champs).length === 0) return null;
+  if (!Object.keys(champs).every((nom) => FORME_CHAMP.test(nom))) return null;
+  return { id, carnet, entite: "produit", fiche, hlc, champs };
+}
+
+function identifiantDe(x: unknown): string | null {
+  return estObjet(x) && typeof x.id === "string" ? x.id : null;
+}
+
+async function carnetsDe(db: D1Database, utilisateur: string): Promise<Set<string>> {
+  const { results } = await db
+    .prepare("SELECT carnet FROM membres WHERE utilisateur = ?")
+    .bind(utilisateur)
+    .all<{ carnet: string }>();
+  return new Set(results.map((ligne) => ligne.carnet));
+}
+
+// Une fiche ne change jamais de carnet. Une instruction par fiche distincte : au plus MAX_MUTATIONS.
+async function carnetsDesFiches(db: D1Database, fiches: string[]): Promise<Map<string, string>> {
+  const lignes = await db.batch(
+    fiches.map((fiche) => db.prepare("SELECT id, carnet FROM fiches WHERE id = ?").bind(fiche)),
+  );
+  const carnets = new Map<string, string>();
+  for (const { results } of lignes as D1Result<{ id: string; carnet: string }>[]) {
+    for (const ligne of results) carnets.set(ligne.id, ligne.carnet);
+  }
+  return carnets;
+}
+
+export async function pousser(requete: Request, db: D1Database, appareil: Appareil): Promise<Response> {
+  let corps: unknown;
+  try {
+    corps = await requete.json();
+  } catch {
+    return new Response(null, { status: 400 });
+  }
+  if (!estObjet(corps) || !Array.isArray(corps.mutations)) return new Response(null, { status: 400 });
+
+  if (corps.mutations.length > MAX_MUTATIONS) return new Response(null, { status: 413 });
+
+  const mutations: Mutation[] = [];
+  for (const brute of corps.mutations) {
+    const mutation = lireMutation(brute, appareil.appareil);
+    if (mutation === null) return Response.json({ refusee: identifiantDe(brute) }, { status: 422 });
+    mutations.push(mutation);
+  }
+  const nombreDeChamps = mutations.reduce((n, m) => n + Object.keys(m.champs).length, 0);
+  if (nombreDeChamps > MAX_CHAMPS) return new Response(null, { status: 413 });
+  if (mutations.length === 0) return Response.json({ acceptees: [] });
+
+  // Un lot qui vise un carnet dont l'utilisateur n'est pas membre est refusé en entier, rien n'est écrit
+  // (SYN-15, dont les tests viennent avec leur tranche).
+  const siens = await carnetsDe(db, appareil.utilisateur);
+  const existantes = await carnetsDesFiches(db, [...new Set(mutations.map((m) => m.fiche))]);
+  for (const m of mutations) {
+    // Une fiche créée par ce lot prend le carnet de sa première mutation.
+    if (!existantes.has(m.fiche)) existantes.set(m.fiche, m.carnet);
+    if (!siens.has(m.carnet) || existantes.get(m.fiche) !== m.carnet) {
+      return Response.json({ refusee: m.id }, { status: 403 });
+    }
+  }
+
+  // Séquences : le compteur avance d'un coup du nombre de champs du lot ; le i-ème champ reçoit
+  // (compteur après l'avance) - nombreDeChamps + i. Elles se suivent dans l'ordre du lot (SYN-03).
+  const instructions: D1PreparedStatement[] = [
+    db.prepare("UPDATE compteur SET valeur = valeur + ? WHERE id = 1").bind(nombreDeChamps),
+  ];
+  let rang = 0;
+  for (const m of mutations) {
+    instructions.push(
+      db.prepare("INSERT INTO fiches (id, carnet, entite) VALUES (?, ?, ?) ON CONFLICT (id) DO NOTHING")
+        .bind(m.fiche, m.carnet, m.entite),
+    );
+    for (const [champ, valeur] of Object.entries(m.champs)) {
+      rang += 1;
+      // LWW par champ : seul ce champ est touché, les autres champs de la fiche restent (SYN-06). Le WHERE
+      // EXISTS garde la fiche dans son carnet même si une autre requête l'a créée entre-temps ailleurs.
+      instructions.push(
+        db.prepare(
+          `INSERT INTO champs (fiche, champ, valeur, hlc, seq)
+           SELECT ?1, ?2, ?3, ?4, (SELECT valeur FROM compteur WHERE id = 1) - ?5
+           WHERE EXISTS (SELECT 1 FROM fiches WHERE id = ?6 AND carnet = ?7)
+           ON CONFLICT (fiche, champ) DO UPDATE
+             SET valeur = excluded.valeur, hlc = excluded.hlc, seq = excluded.seq
+             WHERE excluded.hlc > champs.hlc`,
+        ).bind(m.fiche, champ, JSON.stringify(valeur), m.hlc, nombreDeChamps - rang, m.fiche, m.carnet),
+      );
+    }
+  }
+  await db.batch(instructions);
+  return Response.json({ acceptees: mutations.map((m) => m.id) });
+}
+
+function entierPositif(texte: string | null, defaut: number): number | null {
+  if (texte === null) return defaut;
+  if (!/^\d{1,15}$/.test(texte)) return null;
+  return Number(texte);
+}
+
+export async function tirer(requete: Request, db: D1Database, appareil: Appareil): Promise<Response> {
+  const parametres = new URL(requete.url).searchParams;
+  const depuis = entierPositif(parametres.get("since"), 0);
+  const demande = entierPositif(parametres.get("limit"), PAGE);
+  if (depuis === null || demande === null || demande === 0) return new Response(null, { status: 400 });
+  const limite = Math.min(demande, PAGE);
+
+  // Un appareil ne reçoit que les changements des carnets dont son utilisateur est membre (SYN-13).
+  // Une ligne de plus que la page dit s'il en reste.
+  const { results } = await db
+    .prepare(
+      `SELECT c.seq, f.carnet, f.entite, c.fiche, c.champ, c.valeur, c.hlc
+       FROM champs c JOIN fiches f ON f.id = c.fiche
+       WHERE c.seq > ? AND f.carnet IN (SELECT carnet FROM membres WHERE utilisateur = ?)
+       ORDER BY c.seq
+       LIMIT ?`,
+    )
+    .bind(depuis, appareil.utilisateur, limite + 1)
+    .all<Omit<Changement, "valeur"> & { valeur: string }>();
+
+  const page = results.slice(0, limite);
+  const changements: Changement[] = page.map((ligne) => ({ ...ligne, valeur: JSON.parse(ligne.valeur) }));
+  const curseur = page.length > 0 ? page[page.length - 1].seq : depuis;
+  return Response.json({ changements, curseur, reste: results.length > limite });
+}

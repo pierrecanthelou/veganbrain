@@ -22,8 +22,9 @@ le lancement de l'app SwiftUI (scripts/ci/lancer-app-ios.sh), ses tests (scripts
 le flux Maestro « onglets » sur simulateur (scripts/ci/maestro-ios.sh, tâche 14),
 et leurs témoins (scripts/ci/temoins-ios.sh), qui doivent tous avoir fait échouer leur test.
 
-Profil worker (tâche 19) : la suite Vitest « syn14 » du Worker (SYN-14, niveau W) et ses témoins
-(scripts/ci/tests-worker.sh), qui doivent tous avoir fait échouer leur test.
+Profil worker (tâches 19 et 22) : les suites Vitest du Worker « syn14 » (SYN-14, niveau W), « syn06 »
+(SYN-06, niveau C) et « syn13 » (SYN-13, niveau W), et leurs témoins (scripts/ci/tests-worker.sh), qui
+doivent tous avoir fait échouer leur test.
 """
 
 import glob
@@ -90,6 +91,11 @@ PROFILS = {
             "syn14-sans-controle": "témoin de syn14 (refus sans jeton)",
             "syn14-schema-ignore": "témoin de syn14 (schéma Bearer)",
             "syn14-jeton-en-clair": "témoin de syn14 (empreinte SHA-256)",
+            "syn06": "SYN-06, convergence (niveau C)",
+            "syn13": "SYN-13",
+            "syn06-fiche-entiere": "témoin de syn06 (fiche remplacée en entier)",
+            "syn06-lww-par-fiche": "témoin de syn06 (LWW par fiche)",
+            "syn13-sans-filtre": "témoin de syn13 (filtre par carnet)",
         },
     },
 }
