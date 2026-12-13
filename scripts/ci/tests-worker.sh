@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Tests W du Worker (tâche 19, docs/suivi.md ; SYN-14, docs/criteres.md:188), lancés par le job « Worker » de
-# .github/workflows/ci-linux.yml : `npm ci` sur le lockfile versionné, puis les témoins, puis les vrais tests.
+# Tests C et W du Worker (tâches 19 et 22, docs/suivi.md ; SYN-06, SYN-13, SYN-14, docs/criteres.md), lancés
+# par le job « Worker » de .github/workflows/ci-linux.yml : `npm ci` sur le lockfile versionné, puis les témoins, puis les vrais tests.
 #
 # Témoins, sur le modèle de scripts/ci/temoins-android.sh : chacun pose un défaut dans le code du Worker, relance
-# Vitest et exige qu'au moins un cas de la suite « syn14 » échoue avec le motif attendu. Un échec de lancement
+# Vitest et exige qu'au moins un cas de la suite visée échoue avec le motif attendu. Un échec de lancement
 # (aucun cas en échec dans le rapport) ne compte pas. Le fichier est rétabli ensuite, même en cas d'erreur.
 # Ils remplacent l'essai d'échec local : sur le poste de développement, Smart App Control empêche workerd de
 # démarrer (docs/suivi.md, tâche 19).
@@ -45,7 +45,9 @@ open(chemin, "w", encoding="utf-8").write(texte)
 PY
 }
 
-# Compte les cas en échec de la suite dont le message contient le motif.
+# Compte les cas en échec de la suite dont le message contient le motif. Seul l'attribut `message` est lu : le
+# texte de l'élément porte aussi l'extrait de code autour de l'erreur, qui peut contenir le motif sans que
+# l'assertion visée ait échoué.
 echecs() {
     python3 - "$1" "$2" "$3" <<'PY'
 import os, sys, xml.etree.ElementTree as ET
@@ -57,7 +59,7 @@ if os.path.exists(chemin):
             continue
         for cas in suite.iter("testcase"):
             for e in list(cas.findall("failure")) + list(cas.findall("error")):
-                if motif in (e.get("message", "") + (e.text or "")):
+                if motif in e.get("message", ""):
                     n += 1
 print(n)
 PY
@@ -129,6 +131,32 @@ temoin "syn14-jeton-en-clair" \
     "to be 200" \
     ".bind(await empreinte(jeton))" \
     ".bind(jeton)"
+
+# SYN-06 : le serveur remplace la fiche entière (LWW par fiche) au lieu du seul champ modifié ; l'autre
+# modification est perdue.
+temoin "syn06-fiche-entiere" \
+    "worker/src/synchro.ts" \
+    "syn06" \
+    "SYN-06 : fiche" \
+    ".bind(m.fiche, m.carnet, m.entite)," \
+    ".bind(m.fiche, m.carnet, m.entite), db.prepare(\"DELETE FROM champs WHERE fiche = ?\").bind(m.fiche),"
+
+# SYN-06 : LWW par fiche, l'HLC d'un champ est comparée à la plus grande de la fiche ; la modification de A,
+# plus ancienne, arrivée après celle de B sur un autre champ, est perdue.
+temoin "syn06-lww-par-fiche" \
+    "worker/src/synchro.ts" \
+    "syn06" \
+    "SYN-06 : fiche" \
+    "WHERE excluded.hlc > champs.hlc" \
+    "WHERE excluded.hlc > (SELECT MAX(hlc) FROM champs AS autre WHERE autre.fiche = excluded.fiche)"
+
+# SYN-13 : le pull ne filtre plus par carnet ; l'appareil de K1 reçoit les changements de K2.
+temoin "syn13-sans-filtre" \
+    "worker/src/synchro.ts" \
+    "syn13" \
+    "SYN-13 : changements du carnet" \
+    "AND f.carnet IN (SELECT carnet FROM membres WHERE utilisateur = ?)" \
+    "AND (f.carnet IN (SELECT carnet FROM membres WHERE utilisateur = ?) OR 1)"
 
 {
     echo '<?xml version="1.0" encoding="UTF-8"?>'

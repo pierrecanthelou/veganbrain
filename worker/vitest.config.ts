@@ -1,4 +1,4 @@
-// Tests W du Worker (docs/criteres.md, niveau W) : Vitest dans workerd par @cloudflare/vitest-plugin 1.10.4,
+// Tests C et W du Worker (docs/criteres.md, niveaux C et W) : Vitest dans workerd par @cloudflare/vitest-plugin 1.10.4,
 // D1 simulé en local par Miniflare. Migrations lues par readD1Migrations et appliquées par le fichier de
 // préparation, comme la fixture d1 de cloudflare/workers-sdk (fixtures/vitest-plugin-examples/d1) et
 // https://developers.cloudflare.com/workers/testing/vitest-integration/configuration/ (2026-11-30).
@@ -18,7 +18,8 @@ export default defineConfig(async () => {
     ],
     test: {
       setupFiles: ["./test/appliquer-migrations.ts"],
-      // Suite nommée « syn14 » (nom du fichier sans « .test.ts »), exigée par scripts/ci/resume-tests.py.
+      // Suites nommées d'après leur fichier sans « .test.ts » (« syn06 », « syn13 », « syn14 »), exigées par
+      // scripts/ci/resume-tests.py.
       reporters: [
         "default",
         ["junit", { suiteNameTemplate: ({ basename }: { basename: string }) => basename.replace(/\.test\.ts$/, "") }],

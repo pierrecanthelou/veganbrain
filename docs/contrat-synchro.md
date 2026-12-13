@@ -1,0 +1,68 @@
+# Contrat de synchro
+
+Premier état, écrit à la tâche 22 (docs/suivi.md) pour deux tests seulement : SYN-06 (niveau C, deux clients simulés et le serveur) et SYN-13 (niveau W). Le modèle est celui de docs/cadrage.md:188-245. Le reste du contrat vient avec les tranches de phase 3 : idempotence par identifiant de mutation (SYN-03), heure du serveur dans chaque réponse (SYN-05), pierres tombales et cascade (SYN-08 à SYN-10), liens (LIE-07), recettes, photos (SYN-12, SYN-16), validation des champs (SYN-17), création des carnets et des membres.
+
+Code : `worker/src/synchro.ts`, schéma `worker/migrations/0002_synchro.sql`. Tests : `worker/test/syn06.test.ts`, `worker/test/syn13.test.ts`, avec le client simulé `worker/test/client-simule.ts`.
+
+## Commun
+
+- Toute requête porte `Authorization: Bearer <jeton d'appareil>` ; sinon 401 sans corps (SYN-14). L'utilisateur est celui de l'appareil.
+- Un carnet a des membres (des utilisateurs). Une fiche appartient à un seul carnet, fixé à sa création, et n'en change jamais.
+- Une fiche est rangée champ par champ : chaque champ garde sa valeur (JSON) et l'HLC de la modification qui l'a posée. C'est ce qui garde deux modifications de champs différents (SYN-06).
+- Identifiants : carnet et mutation de 1 à 64 caractères `A-Z a-z 0-9 _ -` ; fiche en UUID minuscule (SYN-01).
+- HLC : chaîne `<instant en ms sur 15 chiffres>-<compteur sur 5 chiffres>-<identifiant d'appareil>`, par exemple `001797148800000-00001-appareil-a`. L'identifiant d'appareil fait de 1 à 64 caractères `A-Z a-z 0-9 _ -` et doit être celui de l'appareil authentifié : un appareil ne peut pas se faire passer pour un autre au départage. À largeur fixe, l'ordre des chaînes est celui de (instant, compteur, appareil) : la plus grande gagne, et l'identifiant d'appareil départage deux HLC égales par ailleurs (SYN-05, règle du 2026-12-05). Viennent avec leurs tranches : le calcul de l'HLC sur le téléphone (SYN-07) et une borne de l'instant par l'heure du serveur (SYN-05) ; d'ici là, une HLC posée très loin dans le futur fige son champ.
+
+## `POST /sync/push`
+
+Corps :
+
+```json
+{
+  "mutations": [
+    {
+      "id": "<identifiant de mutation>",
+      "carnet": "<carnet>",
+      "entite": "produit",
+      "fiche": "<UUID de la fiche>",
+      "hlc": "001797148800000-00001-appareil-a",
+      "champs": { "note": "bon" }
+    }
+  ]
+}
+```
+
+- Les mutations s'appliquent dans l'ordre du lot, en une seule transaction D1 (`batch()`, https://developers.cloudflare.com/d1/worker-api/d1-database/, modifiée le 2026-12-08 : « D1 runs the statements in order in one SQLite transaction and commits them together »).
+- Une fiche inconnue est créée dans le carnet de la mutation. Chaque champ n'est écrit que si l'HLC de la mutation dépasse celle de la valeur en place ; les autres champs de la fiche ne bougent pas.
+- Chaque champ du lot consomme une séquence serveur, croissante dans l'ordre du lot. Un champ non écrit (HLC perdante) garde la sienne inutilisée : les séquences ont des trous, et un client ne doit rien en déduire.
+- Réponse 200 : `{ "acceptees": ["<identifiant de mutation>", …] }`. Le client retire ces lignes de son outbox. Une mutation acceptée peut n'avoir rien écrit : champ dont l'HLC perd le départage, ou fiche créée entre-temps dans un autre carnet par une requête concurrente (garde `WHERE EXISTS` de l'écriture).
+
+Refus, rien n'est écrit :
+
+| Code | Cas | Corps |
+|---|---|---|
+| 400 | Corps qui n'est pas du JSON, ou sans tableau `mutations` | vide |
+| 403 | Une mutation vise un carnet dont l'utilisateur n'est pas membre, ou une fiche d'un autre carnet (SYN-15) | `{ "refusee": "<identifiant de mutation>" }` |
+| 413 | Lot de plus de 100 mutations (contrôlé avant la forme des mutations) ou de plus de 500 champs | vide |
+| 422 | Mutation qui n'a pas la forme ci-dessus (identifiants, fiche hors UUID, entité autre que `produit`, HLC mal formée ou d'un autre appareil, `champs` vide, nom de champ hors `[a-z][a-z_]*` ou de plus de 40 caractères) | `{ "refusee": "<identifiant de mutation ou null>" }` |
+
+Choix annoncés : les bornes du lot, 100 mutations et 500 champs, soit au plus 601 instructions dans le batch d'écriture. C'est un garde-fou contre un envoi aberrant : un `batch()` ne compte que pour une requête dans la limite de 1 000 par invocation (docs/cadrage.md:94). Le code 413 pour un lot trop grand. Les tests de SYN-15 et la validation des valeurs (SYN-17 : noms de champs connus, types, plafond de 10 000 caractères, notes) viennent avec leurs tranches.
+
+## `GET /sync/pull?since=<curseur>&limit=<n>`
+
+- `since` : dernier curseur reçu, 0 au premier pull (défaut 0). `limit` : taille de page, 100 par défaut et au plus ; une valeur plus grande, quel que soit son nombre de chiffres, est ramenée à 100 (choix annoncés, SYN-04).
+- Renvoie, par séquence croissante, l'état actuel des champs dont la séquence dépasse `since`, dans les seuls carnets dont l'utilisateur de l'appareil est membre (SYN-13).
+- Réponse 200 :
+
+```json
+{
+  "changements": [
+    { "seq": 42, "carnet": "<carnet>", "entite": "produit", "fiche": "<UUID>", "champ": "note", "valeur": "bon", "hlc": "001797148800000-00001-appareil-a" }
+  ],
+  "curseur": 42,
+  "reste": false
+}
+```
+
+- `curseur` est la séquence du dernier changement de la page (ou `since` si la page est vide) ; `reste` dit s'il faut relancer.
+- Un champ modifié de nouveau reçoit une nouvelle séquence : il revient dans un pull suivant, avec sa nouvelle valeur. Le client applique chaque changement par champ, en gardant la valeur d'HLC la plus grande.
+- 400 si `since` ou `limit` n'est pas un entier positif, ou si `limit` vaut 0.

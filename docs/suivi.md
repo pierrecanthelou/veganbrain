@@ -7,6 +7,7 @@ Dernière mise à jour : 2026-12-13
 - Tâche 19 close sur le job Linux (voir Fait).
 - Tâche 20 close : tes onze réponses du 2026-12-05 reportées (voir Fait).
 - Tâche 21 close : tes trois réponses du 2026-12-08 reportées (voir Fait).
+- Tâche 22, branche `tache-22-premier-test` : contrat de `/sync/push` et `/sync/pull` écrit pour SYN-06 et SYN-13 (docs/contrat-synchro.md), tests `worker/test/syn06.test.ts` (C) et `worker/test/syn13.test.ts` (W), témoins `syn06-fiche-entiere`, `syn06-lww-par-fiche` et `syn13-sans-filtre` (scripts/ci/tests-worker.sh). Attend le job « Worker » de la CI Linux : suites `syn06` et `syn13` au vert, trois témoins mordus, « Suites exigées absentes : aucune ». En local, seul un banc hors dépôt a tourné (code du Worker sur le SQLite de Node 24, workerd étant bloqué ici) : les quatre cas de SYN-06, SYN-13 et les trois défauts des témoins y donnent le résultat attendu.
 
 ## À faire
 
