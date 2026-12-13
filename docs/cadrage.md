@@ -289,8 +289,8 @@ OFF demande de mentionner la licence et d'attribuer la paternité à Open Food F
 
 Un produit inconnu de nous ne peut pas être prérempli sans réseau. Le formulaire « Produit scanné » s'ouvre vide ; s'il est ajouté au carnet (sans nom permis), le produit garde :
 - le code-barres ;
-- la photo ;
-- un rappel (§5).
+- la photo, si elle a été prise ;
+- un rappel, seulement si un délai a été choisi : le bloc n'en présélectionne aucun (§5 ; RAP-02 dans docs/criteres.md).
 
 Le préremplissage se fait au retour du réseau, par une file locale abandonnée au bout de 7 jours. Fermé sans rien taper ni enregistrer, le formulaire ne garde rien (décision du 2026-12-13 ; SCN-09 et SCN-14 dans docs/criteres.md).
 
@@ -465,7 +465,7 @@ Sources :
 
 | Situation | Comportement proposé |
 |---|---|
-| Pas de réseau en magasin | Produit scanné ajouté au carnet en « À noter » avec son code-barres et un rappel, prérempli au retour du réseau (écart 2, docs/suivi.md) ; rien n'est gardé si le formulaire est fermé sans rien taper (décision du 2026-12-13, SCN-09) |
+| Pas de réseau en magasin | Produit scanné ajouté au carnet en « À noter » avec son code-barres, prérempli au retour du réseau (écart 2, docs/suivi.md) ; rappel seulement si un délai a été choisi (RAP-02) ; rien n'est gardé si le formulaire est fermé sans rien taper (décision du 2026-12-13, SCN-09) |
 | Scan sans résultat OFF | Écran Erreur, sans la phrase sur la connexion ; « Saisir le produit à la main » garde le code-barres (écart 2, docs/suivi.md) |
 | OFF indisponible ou limite atteinte (15 req/min) | Traité comme « pas de réseau » pour ce produit ; nouvel essai plus tard. Les sous-agents ont reçu plusieurs réponses « Page temporarily unavailable » d'OFF le 2026-11-22. |
 | Caméra refusée | Écran d'explication et lien vers les réglages ; saisie manuelle du code-barres |
