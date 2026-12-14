@@ -274,7 +274,7 @@ Client HTTP : Ktor 3.6.1 (moteurs Darwin et OkHttp, https://ktor.io/docs/client-
 
 Limite du chiffre : OFF ne dit pas combien de produits vegan sont réellement vendus en France. Je ne peux donc pas donner un taux de couverture des produits que vous achetez.
 
-**Proposition** : mesurer en V1 le taux « scan trouvé / scan inconnu », journalisé localement, et décider sur cette mesure.
+**Proposition** : mesurer en V1 le taux « scan trouvé / scan inconnu », journalisé localement, et décider sur cette mesure. Format tranché le 2026-12-14 (OFF-04 dans docs/criteres.md) : trois compteurs par mois et par téléphone (trouvés, inconnus, sans réponse), sans code-barres ni heure, envoyés avec la synchro.
 
 ### Conditions d'usage
 
@@ -469,7 +469,7 @@ Sources :
 | Scan sans résultat OFF | Écran Erreur, sans la phrase sur la connexion ; « Saisir le produit à la main » garde le code-barres (écart 2, docs/suivi.md) |
 | OFF indisponible ou limite atteinte (15 req/min) | Traité comme « pas de réseau » pour ce produit ; nouvel essai plus tard. Les sous-agents ont reçu plusieurs réponses « Page temporarily unavailable » d'OFF le 2026-11-22. |
 | Caméra refusée | Écran d'explication et lien vers les réglages ; saisie manuelle du code-barres |
-| Échec de synchro ou d'envoi de photo | Données gardées en file locale, nouvel essai automatique ; indicateur discret « non synchronisé ». Seules les erreurs passagères sont rejouées ; 401 et 403 arrêtent la synchro, 422 met de côté la mutation que la réponse désigne (décision du 2026-12-05, ERR-03 et SYN-17 dans docs/criteres.md) ; 400, réservé à une requête illisible en entier et qui ne désigne jamais de mutation, arrête aussi la synchro, qui repart avec une nouvelle version de l'app (décision du 2026-12-08, ERR-03) |
+| Échec de synchro ou d'envoi de photo | Données gardées en file locale, nouvel essai automatique ; indicateur discret « Non synchronisé ». Seules les erreurs passagères sont rejouées ; 401 et 403 arrêtent la synchro, 422 met de côté la mutation que la réponse désigne (décision du 2026-12-05, ERR-03 et SYN-17 dans docs/criteres.md) ; 400, réservé à une requête illisible en entier et qui ne désigne jamais de mutation, arrête aussi la synchro, qui repart avec une nouvelle version de l'app (décision du 2026-12-08, ERR-03) ; textes des messages : ERR-03 (2026-12-14) |
 | Erreur serveur (Worker ou D1) | Traitée comme un échec de synchro ; nouvel essai avec délai croissant : 30 s, doublé, plafonné à 15 min, remis à zéro au premier succès (décision du 2026-12-05, ERR-04). Plus de blocage quotidien de D1 : le compte est en Workers Paid. L'erreur `1103` du plafond de dépense (§2) reçoit le même traitement. |
 
 ## Incertitudes restantes

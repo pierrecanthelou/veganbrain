@@ -1,6 +1,6 @@
 # Contrat de synchro
 
-Premier état, écrit à la tâche 22 (docs/suivi.md) pour deux tests seulement : SYN-06 (niveau C, deux clients simulés et le serveur) et SYN-13 (niveau W). Le modèle est celui de docs/cadrage.md:188-245. Le reste du contrat vient avec les tranches de phase 3 : idempotence par identifiant de mutation (SYN-03), heure du serveur dans chaque réponse (SYN-05), pierres tombales et cascade (SYN-08 à SYN-10), liens (LIE-07), recettes, photos (SYN-12, SYN-16), validation des champs (SYN-17), création des carnets et des membres.
+Premier état, écrit à la tâche 22 (docs/suivi.md) pour deux tests seulement : SYN-06 (niveau C, deux clients simulés et le serveur) et SYN-13 (niveau W). Le modèle est celui de docs/cadrage.md:188-245. Le reste du contrat vient avec les tranches de phase 3 : idempotence par identifiant de mutation (SYN-03), heure du serveur dans chaque réponse (SYN-05), pierres tombales et cascade (SYN-08 à SYN-10), liens (LIE-07), recettes, photos (SYN-12, SYN-16), validation des champs (SYN-17), compteurs d'OFF-04 (une ligne par appareil et par mois, que seul cet appareil écrit ; le serveur garde la plus grande valeur reçue de chaque compteur), création des carnets et des membres.
 
 Code : `worker/src/synchro.ts`, schéma `worker/migrations/0002_synchro.sql`. Tests : `worker/test/syn06.test.ts`, `worker/test/syn13.test.ts`, avec le client simulé `worker/test/client-simule.ts`.
 
