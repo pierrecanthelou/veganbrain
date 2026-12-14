@@ -18,7 +18,7 @@ export default defineConfig(async () => {
     ],
     test: {
       setupFiles: ["./test/appliquer-migrations.ts"],
-      // Suites nommées d'après leur fichier sans « .test.ts » (« syn06 », « syn13 », « syn14 »), exigées par
+      // Suites nommées d'après leur fichier sans « .test.ts » (« syn06 », « syn13 », « syn14 », « push-refus »), exigées par
       // scripts/ci/resume-tests.py.
       reporters: [
         "default",

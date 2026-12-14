@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests C et W du Worker (tâches 19 et 22, docs/suivi.md ; SYN-06, SYN-13, SYN-14, docs/criteres.md), lancés
+# Tests C et W du Worker (tâches 19, 22 et 26, docs/suivi.md ; SYN-06, SYN-13, SYN-14, refus du push), lancés
 # par le job « Worker » de .github/workflows/ci-linux.yml : `npm ci` sur le lockfile versionné, puis les témoins, puis les vrais tests.
 #
 # Témoins, sur le modèle de scripts/ci/temoins-android.sh : chacun pose un défaut dans le code du Worker, relance
@@ -157,6 +157,15 @@ temoin "syn13-sans-filtre" \
     "SYN-13 : changements du carnet" \
     "AND f.carnet IN (SELECT carnet FROM membres WHERE utilisateur = ?)" \
     "AND (f.carnet IN (SELECT carnet FROM membres WHERE utilisateur = ?) OR 1)"
+
+# Refus du push : un élément du lot sans identifiant texte repart en 422 `refusee: null` au lieu d'un 400 ;
+# le client ne saurait pas quelle mutation mettre de côté (revue Codex T1-R1 du 2026-12-14).
+temoin "push-refus-sans-id-en-422" \
+    "worker/src/synchro.ts" \
+    "push-refus" \
+    "to be 400" \
+    "if (refusee === null) return new Response(null, { status: 400 });" \
+    ""
 
 {
     echo '<?xml version="1.0" encoding="UTF-8"?>'
