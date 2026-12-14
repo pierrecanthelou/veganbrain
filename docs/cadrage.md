@@ -37,7 +37,7 @@ Aucun obstacle sérieux aux deux décisions prises (Kotlin Multiplatform, Cloudf
 | Saisie de texte iOS en CMP | La saisie native (UITextInput) est opt-in et expérimentale. Son passage par défaut figure à la feuille de route, sans engagement de date. | https://kotlinlang.org/docs/multiplatform/whats-new-compose-111.html, https://kotlinlang.org/docs/roadmap.html |
 | Accessibilité CMP iOS | VoiceOver fonctionne sur les widgets Material. « ColorScheme … currently lacks out-of-the-box support for high-contrast colours. » | https://kotlinlang.org/docs/multiplatform/compose-ios-accessibility.html |
 | Caméra en CMP | Aucune bibliothèque officielle. JetBrains documente une vue caméra iOS via `UIKitView` + `AVCaptureSession`. | https://kotlinlang.org/docs/multiplatform/compose-uikit-integration.html |
-| Scan Android | ML Kit Barcode (EAN-8/EAN-13). Modèle embarqué +2,4 Mo, modèle non embarqué +200 Ko téléchargé par Play Services. CameraX `camera-mlkit-vision` 1.7.0 stable. | https://developers.google.com/ml-kit/vision/barcode-scanning/android, https://developer.android.com/jetpack/androidx/releases/camera |
+| Scan Android | ML Kit Barcode (EAN-8/EAN-13). Modèle embarqué +2,4 Mo, modèle non embarqué +200 Ko téléchargé par Play Services. CameraX `camera-mlkit-vision` 1.7.0 stable. Retenu : modèle embarqué, formats limités à EAN-13 et EAN-8, saisie du code-barres en secours (décision du 2026-12-13, réponses du 2026-11-29 ; SCN-02 dans docs/criteres.md). | https://developers.google.com/ml-kit/vision/barcode-scanning/android, https://developer.android.com/jetpack/androidx/releases/camera |
 | Scan iOS | `DataScannerViewController` (VisionKit, iOS 16+, puce A12 ou plus récente, vérifier `isSupported`). Repli possible sur `AVCaptureMetadataOutput` avec `.ean13`/`.ean8`. | https://developer.apple.com/documentation/visionkit/datascannerviewcontroller |
 | Tablette Android | `NavigableListDetailPaneScaffold` : « In large windows, the list and detail panes appear side by side ». | https://developer.android.com/develop/ui/compose/layouts/adaptive/list-detail |
 | Tablette iOS | `NavigationSplitView` (iOS 16+) se replie en pile sur iPhone. | https://developer.apple.com/documentation/swiftui/navigationsplitview |
@@ -287,12 +287,12 @@ OFF demande de mentionner la licence et d'attribuer la paternité à Open Food F
 
 ### Hors réseau en magasin
 
-Un produit inconnu de nous ne peut pas être prérempli sans réseau. Le scan enregistre alors :
+Un produit inconnu de nous ne peut pas être prérempli sans réseau. Le formulaire « Produit scanné » s'ouvre vide ; s'il est ajouté au carnet (sans nom permis), le produit garde :
 - le code-barres ;
-- la photo ;
-- un rappel (§5).
+- la photo, si elle a été prise ;
+- un rappel, seulement si un délai a été choisi : le bloc n'en présélectionne aucun (§5 ; RAP-02 dans docs/criteres.md).
 
-Le préremplissage se fait au retour du réseau.
+Le préremplissage se fait au retour du réseau, par une file locale abandonnée au bout de 7 jours. Fermé sans rien taper ni enregistrer, le formulaire ne garde rien (décision du 2026-12-13 ; SCN-09 et SCN-14 dans docs/criteres.md).
 
 ### Autres bases
 
@@ -465,7 +465,7 @@ Sources :
 
 | Situation | Comportement proposé |
 |---|---|
-| Pas de réseau en magasin | Scan gardé en « À noter » avec son code-barres et un rappel, prérempli au retour du réseau (écart 2, docs/suivi.md) |
+| Pas de réseau en magasin | Produit scanné ajouté au carnet en « À noter » avec son code-barres, prérempli au retour du réseau (écart 2, docs/suivi.md) ; rappel seulement si un délai a été choisi (RAP-02) ; rien n'est gardé si le formulaire est fermé sans rien taper (décision du 2026-12-13, SCN-09) |
 | Scan sans résultat OFF | Écran Erreur, sans la phrase sur la connexion ; « Saisir le produit à la main » garde le code-barres (écart 2, docs/suivi.md) |
 | OFF indisponible ou limite atteinte (15 req/min) | Traité comme « pas de réseau » pour ce produit ; nouvel essai plus tard. Les sous-agents ont reçu plusieurs réponses « Page temporarily unavailable » d'OFF le 2026-11-22. |
 | Caméra refusée | Écran d'explication et lien vers les réglages ; saisie manuelle du code-barres |

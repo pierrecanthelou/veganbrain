@@ -9,7 +9,8 @@ package app.veganbrain.domaine
  * faut ajouter à la somme pour atteindre le multiple de dix égal ou supérieur.
  *
  * Seuls comptent les chiffres ASCII de 0 à 9 : `Char.isDigit()` accepte aussi d'autres écritures.
- * Les messages, le préfixe 2 et les codes faits de zéros (point 10 du §14) attendent la tâche 24.
+ * Trois refus distincts tranchés à la tâche 24 (SCN-16) : longueur, clé, code fait de zéros. Le refus des zéros et
+ * les messages s'écrivent avec la tranche du scan, test d'abord. Le sens du préfixe 2 reste non vérifié.
  */
 object CodeBarres {
     private val longueurs = setOf(8, 13)
