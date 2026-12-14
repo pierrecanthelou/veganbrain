@@ -23,7 +23,7 @@ le flux Maestro « onglets » sur simulateur (scripts/ci/maestro-ios.sh, tâche 
 et leurs témoins (scripts/ci/temoins-ios.sh), qui doivent tous avoir fait échouer leur test.
 
 Profil worker (tâches 19 et 22) : les suites Vitest du Worker « syn14 » (SYN-14, niveau W), « syn06 »
-(SYN-06, niveau C) et « syn13 » (SYN-13, niveau W), et leurs témoins (scripts/ci/tests-worker.sh), qui
+(SYN-06, niveau C), « syn13 » (SYN-13, niveau W) et « push-refus » (refus 400 et 422 du push, tâche 26), et leurs témoins (scripts/ci/tests-worker.sh), qui
 doivent tous avoir fait échouer leur test.
 """
 
@@ -96,6 +96,8 @@ PROFILS = {
             "syn06-fiche-entiere": "témoin de syn06 (fiche remplacée en entier)",
             "syn06-lww-par-fiche": "témoin de syn06 (LWW par fiche)",
             "syn13-sans-filtre": "témoin de syn13 (filtre par carnet)",
+            "push-refus": "refus du push, tout 422 désigne sa mutation",
+            "push-refus-sans-id-en-422": "témoin de push-refus (élément sans id en 422)",
         },
     },
 }

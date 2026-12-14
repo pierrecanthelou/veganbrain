@@ -98,7 +98,13 @@ export async function pousser(requete: Request, db: D1Database, appareil: Appare
   const mutations: Mutation[] = [];
   for (const brute of corps.mutations) {
     const mutation = lireMutation(brute, appareil.appareil);
-    if (mutation === null) return Response.json({ refusee: identifiantDe(brute) }, { status: 422 });
+    if (mutation === null) {
+      // Tout 422 désigne sa mutation, que le client met de côté (ERR-03, SYN-17). Sans identifiant texte,
+      // rien à désigner : la requête est illisible (400).
+      const refusee = identifiantDe(brute);
+      if (refusee === null) return new Response(null, { status: 400 });
+      return Response.json({ refusee }, { status: 422 });
+    }
     mutations.push(mutation);
   }
   const nombreDeChamps = mutations.reduce((n, m) => n + Object.keys(m.champs).length, 0);

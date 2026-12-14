@@ -1,8 +1,8 @@
 # Contrat de synchro
 
-Premier état, écrit à la tâche 22 (docs/suivi.md) pour deux tests seulement : SYN-06 (niveau C, deux clients simulés et le serveur) et SYN-13 (niveau W). Le modèle est celui de docs/cadrage.md:188-245. Le reste du contrat vient avec les tranches de phase 3 : idempotence par identifiant de mutation (SYN-03), heure du serveur dans chaque réponse (SYN-05), pierres tombales et cascade (SYN-08 à SYN-10), liens (LIE-07), recettes, photos (SYN-12, SYN-16), validation des champs (SYN-17), création des carnets et des membres.
+Premier état, écrit à la tâche 22 (docs/suivi.md) pour deux tests seulement : SYN-06 (niveau C, deux clients simulés et le serveur) et SYN-13 (niveau W). Le modèle est celui de docs/cadrage.md:188-245. Le reste du contrat vient avec les tranches de phase 3 : idempotence par identifiant de mutation (SYN-03), heure du serveur dans chaque réponse (SYN-05), pierres tombales et cascade (SYN-08 à SYN-10), liens (LIE-07), recettes, photos (SYN-12, SYN-16), validation des champs (SYN-17), compteurs d'OFF-04 (une ligne par appareil et par mois, que seul cet appareil écrit ; le serveur garde la plus grande valeur reçue de chaque compteur), création des carnets et des membres.
 
-Code : `worker/src/synchro.ts`, schéma `worker/migrations/0002_synchro.sql`. Tests : `worker/test/syn06.test.ts`, `worker/test/syn13.test.ts`, avec le client simulé `worker/test/client-simule.ts`.
+Code : `worker/src/synchro.ts`, schéma `worker/migrations/0002_synchro.sql`. Tests : `worker/test/syn06.test.ts`, `worker/test/syn13.test.ts`, `worker/test/push-refus.test.ts` (refus 400 et 422 du push), avec le client simulé `worker/test/client-simule.ts`.
 
 ## Commun
 
@@ -40,12 +40,12 @@ Refus, rien n'est écrit :
 
 | Code | Cas | Corps |
 |---|---|---|
-| 400 | Corps qui n'est pas du JSON, ou sans tableau `mutations` | vide |
+| 400 | Corps qui n'est pas du JSON, sans tableau `mutations`, ou dont un élément du lot n'a pas d'`id` texte (pas un objet, `id` absent ou d'un autre type) : aucune mutation à désigner | vide |
 | 403 | Une mutation vise un carnet dont l'utilisateur n'est pas membre, ou une fiche d'un autre carnet (SYN-15) | `{ "refusee": "<identifiant de mutation>" }` |
 | 413 | Lot de plus de 100 mutations (contrôlé avant la forme des mutations) ou de plus de 500 champs | vide |
-| 422 | Mutation qui n'a pas la forme ci-dessus (identifiants, fiche hors UUID, entité autre que `produit`, HLC mal formée ou d'un autre appareil, `champs` vide, nom de champ hors `[a-z][a-z_]*` ou de plus de 40 caractères) | `{ "refusee": "<identifiant de mutation ou null>" }` |
+| 422 | Mutation qui n'a pas la forme ci-dessus (identifiants, fiche hors UUID, entité autre que `produit`, HLC mal formée ou d'un autre appareil, `champs` vide, nom de champ hors `[a-z][a-z_]*` ou de plus de 40 caractères) | `{ "refusee": "<identifiant de mutation>" }`, l'`id` reçu tel quel, même mal formé : tout 422 désigne une mutation (ERR-03, SYN-17) |
 
-Choix annoncés : les bornes du lot, 100 mutations et 500 champs, soit au plus 601 instructions dans le batch d'écriture. C'est un garde-fou contre un envoi aberrant : un `batch()` ne compte que pour une requête dans la limite de 1 000 par invocation (docs/cadrage.md:94). Le code 413 pour un lot trop grand. Les tests de SYN-15 et la validation des valeurs (SYN-17 : noms de champs connus, types, plafond de 10 000 caractères, notes) viennent avec leurs tranches.
+Choix annoncés : les bornes du lot, 100 mutations et 500 champs, soit au plus 601 instructions dans le batch d'écriture. C'est un garde-fou contre un envoi aberrant : un `batch()` ne compte que pour une requête dans la limite de 1 000 par invocation (docs/cadrage.md:94). Le code 413 pour un lot trop grand. Le 400 pour un élément sans `id` texte (revue Codex du 2026-12-14), et le premier élément invalide du lot décide du code. Les tests de SYN-15 et la validation des valeurs (SYN-17 : noms de champs connus, types, plafond de 10 000 caractères, notes) viennent avec leurs tranches.
 
 ## `GET /sync/pull?since=<curseur>&limit=<n>`
 
