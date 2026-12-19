@@ -23,7 +23,7 @@ Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-
 - Secrets : sur ta demande du 2026-11-26 (« un script, pas une ia »), un script d'installation, lancé par toi, demande chaque secret et le range à sa place : fichier local ignoré par Git, secrets Wrangler du Worker (docs/cadrage.md:155), secrets GitHub (docs/cadrage.md:157). Aucune IA ne voit ni ne manipule un secret. Le script est créé à la tâche 8 avec le premier secret ; chaque tâche qui introduit un secret l'y ajoute, et son « Fini quand » comprend ce passage du script.
 - Ci-dessous, « point N du §14 » renvoie à docs/criteres.md section 14, « point N d'À trancher » à la section À trancher de ce fichier.
 
-27. **Ordre des tranches de phase 3**, proposé puis validé par toi (ton brief : « Propose l'ordre »). Pas d'identifiant propre : la tâche ordonne toutes les lignes.
+27. **Ordre des tranches de phase 3**, à proposer, puis à valider par toi (ton brief : « Propose l'ordre »). Pas d'identifiant propre : la tâche ordonne toutes les lignes.
     - Elle place aussi ce que la phase 2 laisse aux tranches : la tâche 7 et le nom de l'app du User-Agent (OFF-02, tranché le 2026-12-19 : « VeganBrain ») ; le faux serveur OFF (docs/criteres.md:34) et la correspondance d'OFF-03 ; le stockage du jeton dans Keychain et Keystore (docs/cadrage.md:129) ; l'envoi des photos, en-tête de longueur et coût CPU (docs/cadrage.md:118) ; la distribution (comptes, signature, TestFlight, test interne), placée dès la première tranche (réponse du 2026-12-19).
     - Fini quand tu as validé l'ordre.
 
