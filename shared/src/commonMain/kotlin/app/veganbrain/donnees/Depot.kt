@@ -1,0 +1,250 @@
+package app.veganbrain.donnees
+
+import app.cash.sqldelight.coroutines.asFlow
+import app.cash.sqldelight.coroutines.mapToList
+import app.cash.sqldelight.db.SqlDriver
+import app.veganbrain.domaine.Entite
+import app.veganbrain.domaine.Listes
+import app.veganbrain.domaine.Note
+import app.veganbrain.domaine.Produit
+import app.veganbrain.domaine.Recette
+import app.veganbrain.domaine.Source
+import app.veganbrain.domaine.TypeSource
+import app.veganbrain.donnees.sql.BaseCarnet
+import app.veganbrain.donnees.sql.Outbox
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlin.coroutines.CoroutineContext
+import kotlin.time.Clock
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
+
+/** Ce qui arrête la synchro jusqu'à une action extérieure (ERR-03). */
+internal enum class Arret { NonAutorise, ErreurApp }
+
+/** `refusees` : nom des fiches dont une modification a été refusée par le serveur (ERR-03). */
+internal data class EtatSynchro(val enAttente: Boolean, val arret: Arret?, val refusees: List<String>)
+
+/** Une ligne de la file d'envoi. */
+internal data class LigneEnvoi(val id: String, val entite: String, val fiche: String, val hlc: String, val champs: JsonObject)
+
+/**
+ * Le carnet sur le téléphone. Toute écriture locale pose la modification et sa ligne d'outbox dans la même
+ * transaction (SYN-02) ; la fusion est celle du Worker (docs/contrat-synchro.md, docs/cas-fusion.json).
+ */
+internal class Depot(
+    pilote: SqlDriver,
+    private val contexte: CoroutineContext,
+    private val maintenant: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+) {
+    private val base = BaseCarnet(pilote)
+    private val requetes = base.carnetQueries
+
+    val produits: Flow<List<Produit>> = fiches(Entite.Produit) { id, creation, champs ->
+        Produit(
+            id = id,
+            creation = creation,
+            nom = champs.texte("nom"),
+            marque = champs.texte("marque"),
+            categorie = champs.texte("categorie"),
+            note = champs.note(),
+            avis = champs.texte("avis"),
+        )
+    }
+
+    val recettes: Flow<List<Recette>> = fiches(Entite.Recette) { id, creation, champs ->
+        Recette(
+            id = id,
+            creation = creation,
+            nom = champs.texte("nom"),
+            source = lireSource(champs["source"]),
+            note = champs.note(),
+            ajustements = champs.texte("ajustements"),
+        )
+    }
+
+    val etatSynchro: Flow<EtatSynchro> = combine(
+        requetes.nombreAEnvoyer().asFlow().mapToList(contexte),
+        requetes.reglage(ARRET).asFlow().mapToList(contexte),
+        requetes.refusees().asFlow().mapToList(contexte),
+    ) { nombre, arret, refusees ->
+        EtatSynchro(
+            enAttente = nombre.single() > 0,
+            arret = arret.singleOrNull()?.let(::lireArret),
+            refusees = refusees.map { nomDe(it.fiche, it.entite, it.champs) }.distinct(),
+        )
+    }
+
+    /** Crée une fiche et renvoie son identifiant, tiré ici (SYN-01). */
+    @OptIn(ExperimentalUuidApi::class)
+    suspend fun creer(entite: Entite, champs: Map<String, JsonElement>): String = withContext(contexte) {
+        val id = Uuid.random().toString()
+        base.transaction { ecrire(entite.code, id, champs + (CREATION to JsonPrimitive(true))) }
+        id
+    }
+
+    /** Écrit les seuls champs donnés (FPR-08). Sans effet sur une fiche supprimée entre-temps (SYN-08). */
+    suspend fun modifier(id: String, champs: Map<String, JsonElement>): Unit = withContext(contexte) {
+        base.transaction { if (champs.isNotEmpty() && estPresente(id)) ecrire(entiteDe(id), id, champs) }
+    }
+
+    /** Pose la pierre tombale (SUP-05) : les autres champs de la fiche sont effacés. */
+    suspend fun supprimer(id: String): Unit = withContext(contexte) {
+        base.transaction { if (estPresente(id)) ecrire(entiteDe(id), id, mapOf(SUPPRIMEE to JsonPrimitive(true))) }
+    }
+
+    suspend fun champs(id: String): Map<String, JsonElement> = withContext(contexte) {
+        requetes.champsDeLaFiche(id).executeAsList().associate { it.champ to Json.parseToJsonElement(it.valeur) }
+    }
+
+    // --- Côté synchro ---
+
+    suspend fun lot(): List<LigneEnvoi> = withContext(contexte) {
+        requetes.aEnvoyer(LOT).executeAsList().map(::ligne)
+    }
+
+    suspend fun curseur(): Long = withContext(contexte) { lire(CURSEUR)?.toLong() ?: 0 }
+
+    suspend fun accuser(ids: List<String>, heure: Long): Unit = withContext(contexte) {
+        base.transaction {
+            ids.forEach { requetes.retirerDeLaFile(it) }
+            noterHeure(heure)
+        }
+    }
+
+    suspend fun mettreDeCote(id: String): Unit = withContext(contexte) { requetes.mettreDeCote(id) }
+
+    /** Applique une page du pull et avance le curseur, ensemble. */
+    suspend fun recevoir(changements: List<Changement>, curseur: Long, heure: Long): Unit = withContext(contexte) {
+        base.transaction {
+            changements.forEach { c ->
+                poser(c.entite, c.fiche, c.champ, c.valeur, c.hlc)
+                if (c.hlc > (lire(HLC) ?: "") && Hlc.lire(c.hlc) != null) requetes.regler(HLC, c.hlc)
+            }
+            requetes.regler(CURSEUR, curseur.toString())
+            noterHeure(heure)
+        }
+    }
+
+    suspend fun arreter(arret: Arret, version: String): Unit = withContext(contexte) {
+        requetes.regler(ARRET, "${arret.name}:$version")
+    }
+
+    /** L'arrêt en cours pour cette version de l'app : une erreur de l'app ne vaut que pour la sienne (ERR-03). */
+    suspend fun arretPour(version: String): Arret? = withContext(contexte) {
+        val ligne = lire(ARRET) ?: return@withContext null
+        lireArret(ligne)?.takeIf { it == Arret.NonAutorise || ligne.substringAfter(':') == version }
+    }
+
+    suspend fun reprendre(): Unit = withContext(contexte) { requetes.oublier(ARRET) }
+
+    // --- Dans une transaction ---
+
+    private fun ecrire(entite: String, id: String, champs: Map<String, JsonElement>) {
+        val horloge = maintenant() + (lire(ECART)?.toLong() ?: 0)
+        val hlc = Hlc.suivante(lire(HLC)?.let(Hlc::lire), horloge, appareil()).toString()
+        champs.forEach { (champ, valeur) -> poser(entite, id, champ, valeur, hlc) }
+        requetes.regler(HLC, hlc)
+        requetes.ajouterALaFile(nouvelIdentifiant(), entite, id, hlc, JsonObject(champs).toString())
+    }
+
+    /**
+     * Fusion par champ : l'HLC la plus grande gagne (SYN-05, SYN-06). Une pierre tombale efface la fiche et
+     * rien n'y revient (SYN-08). La date de création se pose une fois (LIS-06).
+     */
+    private fun poser(entite: String, id: String, champ: String, valeur: JsonElement, hlc: String) {
+        if (requetes.champEnPlace(id, SUPPRIMEE).executeAsOneOrNull() != null) return
+        val enPlace = requetes.champEnPlace(id, champ).executeAsOneOrNull()
+        if (enPlace != null && (champ == CREATION || hlc <= enPlace)) return
+        if (champ == SUPPRIMEE) requetes.effacerChamps(id)
+        requetes.creerFiche(id, entite)
+        requetes.ecrireChamp(id, champ, valeur.toString(), hlc)
+    }
+
+    private fun estPresente(id: String): Boolean =
+        requetes.entiteDeLaFiche(id).executeAsOneOrNull() != null &&
+            requetes.champEnPlace(id, SUPPRIMEE).executeAsOneOrNull() == null
+
+    private fun entiteDe(id: String): String = requetes.entiteDeLaFiche(id).executeAsOne()
+
+    // L'écart est mesuré à la réception de la réponse : il garde la durée du trajet retour, négligée.
+    private fun noterHeure(heure: Long) {
+        requetes.regler(ECART, (heure - maintenant()).toString())
+    }
+
+    private fun appareil(): String = lire(APPAREIL) ?: nouvelIdentifiant().also { requetes.regler(APPAREIL, it) }
+
+    @OptIn(ExperimentalUuidApi::class)
+    private fun nouvelIdentifiant(): String = Uuid.random().toString()
+
+    private fun lire(cle: String): String? = requetes.reglage(cle).executeAsOneOrNull()
+
+    // --- Lecture ---
+
+    private fun <T> fiches(entite: Entite, lire: (String, String, Map<String, JsonElement>) -> T): Flow<List<T>> =
+        requetes.champsDesFiches(entite.code).asFlow().mapToList(contexte).map { lignes ->
+            lignes.groupBy { it.fiche }.map { (id, champs) ->
+                lire(
+                    id,
+                    champs.first { it.champ == CREATION }.hlc,
+                    champs.associate { it.champ to Json.parseToJsonElement(it.valeur) },
+                )
+            }
+        }
+
+    private fun ligne(l: Outbox) = LigneEnvoi(l.id, l.entite, l.fiche, l.hlc, Json.parseToJsonElement(l.champs).jsonObject)
+
+    private fun nomDe(fiche: String, entite: String, champs: String): String {
+        val enPlace = requetes.champsDeLaFiche(fiche).executeAsList().firstOrNull { it.champ == "nom" }?.valeur
+        val nom = enPlace?.let { mapOf("nom" to Json.parseToJsonElement(it)) } ?: Json.parseToJsonElement(champs).jsonObject
+        return nom.texte("nom").ifBlank { if (entite == Entite.Recette.code) "Recette sans nom" else Listes.A_COMPLETER }
+    }
+
+    private fun lireArret(ligne: String): Arret? = Arret.entries.find { it.name == ligne.substringBefore(':') }
+
+    private companion object {
+        const val CREATION = "creation"
+        const val SUPPRIMEE = "supprimee"
+
+        // Clés de la table `reglage`.
+        const val HLC = "hlc"
+        const val ECART = "ecart"
+        const val APPAREIL = "appareil"
+        const val CURSEUR = "curseur"
+        const val ARRET = "arret"
+
+        // Borne du serveur : 100 mutations et 500 champs (docs/contrat-synchro.md). Une mutation de l'app
+        // porte au plus 5 champs dans cette tranche : 100 mutations restent sous les 500 champs.
+        const val LOT = 100L
+    }
+}
+
+private fun Map<String, JsonElement>.texte(champ: String): String = (this[champ] as? JsonPrimitive)?.contentOrNull ?: ""
+
+private fun Map<String, JsonElement>.note(): Note? = texte("note").let { code -> Note.entries.find { it.code == code } }
+
+internal fun Source.enJson(): JsonObject = JsonObject(
+    buildMap {
+        put("type", JsonPrimitive(type.code))
+        val champs = when (type) {
+            TypeSource.Insta -> listOf("lien" to lien)
+            TypeSource.Livre -> listOf("livre" to livre, "page" to page)
+            TypeSource.Adaptee -> listOf("origine" to origine)
+        }
+        champs.forEach { (nom, texte) -> if (texte.isNotEmpty()) put(nom, JsonPrimitive(texte)) }
+    },
+)
+
+private fun lireSource(valeur: JsonElement?): Source? {
+    val bloc = valeur as? JsonObject ?: return null
+    val type = TypeSource.entries.find { it.code == bloc.texte("type") } ?: return null
+    return Source(type, bloc.texte("lien"), bloc.texte("livre"), bloc.texte("page"), bloc.texte("origine"))
+}

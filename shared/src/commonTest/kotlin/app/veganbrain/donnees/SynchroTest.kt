@@ -1,0 +1,201 @@
+package app.veganbrain.donnees
+
+import app.veganbrain.domaine.Entite
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
+import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.HttpResponseData
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+/** Client de la synchro contre un faux serveur : SYN-04, SYN-11 (ordre) et ERR-03, part de la tranche 1. */
+class SynchroTest {
+    private class Requete(val chemin: String, val requete: String, val jeton: String?, val corps: String)
+
+    private val pilote = piloteDeTest()
+    private val recues = mutableListOf<Requete>()
+    private var acces: Acces? = Acces("https://api.veganbrain.invalid", "jeton-de-test", "carnet-1")
+
+    private fun ids(corps: String) =
+        Json.parseToJsonElement(corps).jsonObject.getValue("mutations").jsonArray
+            .map { it.jsonObject.getValue("id").jsonPrimitive.content }
+
+    private fun MockRequestHandleScope.accuser(corps: String) =
+        respond("""{"acceptees":[${ids(corps).joinToString { "\"$it\"" }}],"heure":0}""")
+
+    private fun MockRequestHandleScope.pageVide() = respond("""{"changements":[],"curseur":0,"reste":false,"heure":0}""")
+
+    private fun TestScope.monter(
+        version: String = "1",
+        repondre: suspend MockRequestHandleScope.(chemin: String, corps: String, data: HttpRequestData) -> HttpResponseData,
+    ): Pair<Depot, Synchro> {
+        val depot = Depot(pilote, StandardTestDispatcher(testScheduler))
+        val moteur = MockEngine { requete ->
+            val corps = requete.body.toByteArray().decodeToString()
+            recues += Requete(requete.url.encodedPath, requete.url.encodedQuery, requete.headers["Authorization"], corps)
+            repondre(requete.url.encodedPath, corps, requete)
+        }
+        return depot to Synchro(moteur, depot, version) { acces }
+    }
+
+    private suspend fun Depot.ajouter(nom: String) = creer(Entite.Produit, mapOf("nom" to JsonPrimitive(nom)))
+
+    @Test
+    fun envoiePuisRecoitEtVideLaFile() = runTest {
+        val (depot, synchro) = monter { chemin, corps, _ -> if (chemin == "/sync/push") accuser(corps) else pageVide() }
+        depot.ajouter("Tofu fumé")
+        assertEquals(Issue.Reussie, synchro.synchroniser())
+        assertEquals(listOf("/sync/push", "/sync/pull"), recues.map { it.chemin }, "SYN-11 : push puis pull")
+        assertEquals("Bearer jeton-de-test", recues.first().jeton)
+        val mutation = Json.parseToJsonElement(recues.first().corps).jsonObject.getValue("mutations").jsonArray.single().jsonObject
+        assertEquals(setOf("id", "carnet", "entite", "fiche", "hlc", "champs"), mutation.keys)
+        assertEquals("carnet-1", mutation.getValue("carnet").jsonPrimitive.content)
+        assertEquals(false, depot.etatSynchro.first().enAttente)
+    }
+
+    @Test
+    fun sansAccesRienNePart() = runTest {
+        acces = null
+        val (depot, synchro) = monter { _, _, _ -> error("aucune requête attendue") }
+        depot.ajouter("Tofu fumé")
+        assertEquals(Issue.SansAcces, synchro.synchroniser())
+        assertTrue(depot.etatSynchro.first().enAttente)
+    }
+
+    /** SYN-04 : 250 changements, pages de 100, trois pulls, rien de manqué ni de reçu deux fois. */
+    @Test
+    fun premierPullParPages() = runTest {
+        val (depot, synchro) = monter { _, _, data ->
+            val depuis = data.url.parameters["since"]!!.toInt()
+            val page = ((depuis + 1)..minOf(depuis + 100, 250)).joinToString { seq ->
+                """{"seq":$seq,"carnet":"carnet-1","entite":"produit","fiche":"fiche-$seq","champ":"creation","valeur":true,"hlc":"${Hlc(seq.toLong(), 0, "b")}"}"""
+            }
+            val fin = minOf(depuis + 100, 250)
+            respond("""{"changements":[$page],"curseur":$fin,"reste":${fin < 250},"heure":0}""")
+        }
+        assertEquals(Issue.Reussie, synchro.synchroniser())
+        assertEquals(listOf("since=0&limit=100", "since=100&limit=100", "since=200&limit=100"), recues.map { it.requete })
+        assertEquals(250, depot.produits.first().size)
+        assertEquals(250, depot.curseur())
+    }
+
+    @Test
+    fun unLotDePlusDeCentPartEnPlusieursFois() = runTest {
+        val (depot, synchro) = monter { chemin, corps, _ -> if (chemin == "/sync/push") accuser(corps) else pageVide() }
+        repeat(130) { depot.ajouter("Produit $it") }
+        assertEquals(Issue.Reussie, synchro.synchroniser())
+        assertEquals(listOf(100, 30), recues.filter { it.chemin == "/sync/push" }.map { ids(it.corps).size })
+    }
+
+    /** ERR-03 : échec passager, la file reste ; au succès suivant elle se vide. */
+    @Test
+    fun lesErreursPassageresGardentLaFile() = runTest {
+        val pannes = listOf<MockRequestHandleScope.() -> HttpResponseData>(
+            { throw IOException("pas de réseau") },
+            { respond("", HttpStatusCode.InternalServerError) },
+            { respond("", HttpStatusCode.TooManyRequests) },
+            { respond("error code: 1103", HttpStatusCode.Forbidden) },
+            { respond("<html>portail captif</html>") },
+            { respond("", HttpStatusCode.Found) },
+        )
+        var panne: (MockRequestHandleScope.() -> HttpResponseData)? = null
+        val (depot, synchro) = monter { chemin, corps, _ ->
+            panne?.invoke(this) ?: if (chemin == "/sync/push") accuser(corps) else pageVide()
+        }
+        depot.ajouter("Tofu fumé")
+        pannes.forEachIndexed { i, p ->
+            panne = p
+            assertEquals(Issue.Passagere, synchro.synchroniser(), "panne $i")
+            assertTrue(depot.etatSynchro.first().enAttente, "panne $i")
+        }
+        panne = null
+        assertEquals(Issue.Reussie, synchro.synchroniser())
+        assertEquals(false, depot.etatSynchro.first().enAttente)
+    }
+
+    @Test
+    fun jetonRevoqueArreteLaSynchro() = runTest {
+        listOf(HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden).forEach { code ->
+            recues.clear()
+            val (depot, synchro) = monter { _, _, _ -> respond("", code) }
+            depot.reprendre()
+            depot.ajouter("Tofu fumé")
+            assertEquals(Issue.Arretee, synchro.synchroniser())
+            assertEquals(Issue.Arretee, synchro.synchroniser())
+            assertEquals(1, recues.size, "ERR-03 : plus aucun envoi après $code")
+            assertTrue(depot.lot().isNotEmpty(), "ERR-03 : file intacte")
+            assertEquals(Arret.NonAutorise, depot.etatSynchro.first().arret)
+        }
+    }
+
+    /** ERR-03 : la mutation refusée est mise de côté, les autres partent. */
+    @Test
+    fun uneMutationRefuseeEstMiseDeCote() = runTest {
+        var refusee: String? = null
+        val (depot, synchro) = monter { chemin, corps, _ ->
+            when {
+                chemin == "/sync/pull" -> pageVide()
+                refusee == null -> {
+                    refusee = ids(corps)[1]
+                    respond("""{"refusee":"$refusee"}""", HttpStatusCode.UnprocessableEntity)
+                }
+                else -> accuser(corps)
+            }
+        }
+        listOf("Un", "Deux", "Trois").forEach { depot.ajouter(it) }
+        assertEquals(Issue.Reussie, synchro.synchroniser())
+        val envois = recues.filter { it.chemin == "/sync/push" }.map { ids(it.corps) }
+        assertEquals(listOf(3, 2), envois.map { it.size })
+        assertTrue(refusee !in envois.last())
+        val etat = depot.etatSynchro.first()
+        assertEquals(listOf("Deux"), etat.refusees)
+        assertEquals(false, etat.enAttente)
+        assertEquals(3, depot.produits.first().size)
+    }
+
+    /** ERR-03 : un 400 arrête la synchro jusqu'à une nouvelle version de l'app. */
+    @Test
+    fun uneErreurDeLAppAttendLaVersionSuivante() = runTest {
+        val (depot, synchro) = monter { _, _, _ -> respond("", HttpStatusCode.BadRequest) }
+        repeat(3) { depot.ajouter("Produit $it") }
+        assertEquals(Issue.Arretee, synchro.synchroniser())
+        assertEquals(Arret.ErreurApp, depot.etatSynchro.first().arret)
+        assertEquals(3, depot.lot().size)
+
+        val (_, memeVersion) = monter { _, _, _ -> error("aucune requête attendue") }
+        assertEquals(Issue.Arretee, memeVersion.synchroniser())
+
+        val (_, nouvelle) = monter("2") { chemin, corps, _ -> if (chemin == "/sync/push") accuser(corps) else pageVide() }
+        assertEquals(Issue.Reussie, nouvelle.synchroniser())
+        assertEquals(3, ids(recues[recues.size - 2].corps).size)
+        assertEquals(null, depot.etatSynchro.first().arret)
+    }
+
+    /** Un serveur qui ne progresse pas ne fait pas tourner l'app en boucle. */
+    @Test
+    fun unServeurQuiNAvancePasEstUnEchec() = runTest {
+        val (depot, synchro) = monter { chemin, _, _ ->
+            if (chemin == "/sync/push") respond("""{"acceptees":[],"heure":0}""")
+            else respond("""{"changements":[],"curseur":0,"reste":true,"heure":0}""")
+        }
+        assertIs<Issue.Passagere>(synchro.synchroniser())
+        depot.ajouter("Tofu fumé")
+        assertIs<Issue.Passagere>(synchro.synchroniser())
+        assertEquals(2, recues.size)
+    }
+}

@@ -6,6 +6,17 @@ plugins {
     // SKIE 0.10.16 (gradle/libs.versions.toml) : Flow, enums et classes scellées lisibles en Swift.
     // Appliqué ici seulement, le module qui produit le framework iOS (https://skie.touchlab.co/Installation).
     alias(libs.plugins.skie)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.sqldelight)
+}
+
+// Base du téléphone (tâche 28, docs/cadrage.md:186) : schéma et requêtes SQL dans src/commonMain/sqldelight/.
+sqldelight {
+    databases {
+        create("BaseCarnet") {
+            packageName.set("app.veganbrain.donnees.sql")
+        }
+    }
 }
 
 // SKIE collecte et envoie par défaut des statistiques de build, Git compris. Tout est coupé, collecte
@@ -85,6 +96,22 @@ val genererJetonsSwift = tasks.register("genererJetonsSwift") {
     }
 }
 
+// Cas de fusion communs au Worker et au téléphone (docs/cas-fusion.json, niveau C de docs/criteres.md), mis en
+// constante pour commonTest : lire un fichier du dépôt n'a pas d'équivalent commun sur simulateur iOS.
+val genererCasFusion = tasks.register("genererCasFusion") {
+    val entree = rootProject.layout.projectDirectory.file("docs/cas-fusion.json")
+    val sortie = layout.buildDirectory.dir("generated/veganbrain/casFusion/kotlin")
+    inputs.file(entree)
+    outputs.dir(sortie)
+    doLast {
+        val json = entree.asFile.readText()
+        require("\"\"\"" !in json && '$' !in json) { "cas-fusion.json : guillemets triples et « $ » interdits." }
+        val fichier = sortie.get().file("app/veganbrain/donnees/CasFusion.kt").asFile
+        fichier.parentFile.mkdirs()
+        fichier.writeText("package app.veganbrain.donnees\n\ninternal const val CAS_FUSION: String = \"\"\"$json\"\"\"\n")
+    }
+}
+
 kotlin {
     jvmToolchain(17)
 
@@ -113,12 +140,30 @@ kotlin {
             kotlin.srcDir(genererJetons)
             dependencies {
                 implementation(libs.kotlinx.coroutines.core)
+                implementation(libs.kotlinx.serialization.json)
+                implementation(libs.ktor.client.core)
+                implementation(libs.sqldelight.coroutines)
             }
         }
-        commonTest.dependencies {
-            implementation(kotlin("test"))
-            implementation(libs.kotlinx.coroutines.test)
-            implementation(libs.turbine)
+        androidMain.dependencies {
+            implementation(libs.sqldelight.android.driver)
+            implementation(libs.ktor.client.okhttp)
+        }
+        iosMain.dependencies {
+            implementation(libs.sqldelight.native.driver)
+            implementation(libs.ktor.client.darwin)
+        }
+        commonTest {
+            kotlin.srcDir(genererCasFusion)
+            dependencies {
+                implementation(kotlin("test"))
+                implementation(libs.kotlinx.coroutines.test)
+                implementation(libs.turbine)
+                implementation(libs.ktor.client.mock)
+            }
+        }
+        jvmTest.dependencies {
+            implementation(libs.sqldelight.sqlite.driver)
         }
     }
 }
