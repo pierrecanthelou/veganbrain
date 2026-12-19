@@ -18,11 +18,10 @@ Dernière mise à jour : 2026-12-19
    - Pas encore branché : la synchro. Elle est écrite et testée, mais l'app n'a ni jeton ni serveur : tout ce qui est saisi reste sur le téléphone, marqué « Non synchronisé ».
    - Lot 2, après tes réponses : jeton d'appareil et son rangement, création du carnet, mise en ligne, déclencheurs de SYN-11, TestFlight et test interne.
    - À régler avec le lot 2 : la sauvegarde automatique d'Android prend par défaut les bases de l'app (https://developer.android.com/identity/data/autobackup, lue le 2026-12-19). Restaurée sur un autre téléphone, `carnet.db` y apporterait le même identifiant d'appareil, que SYN-05 suppose unique : l'exclure, ou retirer l'identifiant à la restauration. Même question pour la sauvegarde d'iOS.
-   - Réglé après la revue Codex du 2026-12-19 : le serveur refuse (422) de créer une fiche par une mutation sans `creation` (SYN-17), et le téléphone met de côté la suite d'une fiche dont la création a été refusée (ERR-03). Le job « Worker » compte un témoin de plus, `syn17-fiche-sans-creation` : 12 au total.
+   - Réglé après la revue Codex du 2026-12-19 : le serveur refuse (422) de créer une fiche par une mutation sans `creation` (SYN-17), et le téléphone met de côté la suite d'une fiche dont la création a été refusée (ERR-03). Le serveur refuse aussi (422) une mutation dont l'entité n'est pas celle de la fiche (SYN-17). L'écho du pull se reconnaît à son HLC, et non par l'identifiant de mutation, que le pull ne porte pas : texte de SYN-11 corrigé, test `lEchoDeSesPropresMutationsNeChangeRien`. Le job « Worker » compte deux témoins de plus, `syn17-fiche-sans-creation` et `syn17-autre-entite` : 13 au total.
    - Relevé à la relecture du 2026-12-19, à régler avant de brancher la synchro :
       - le téléphone tire lui-même son identifiant d'appareil et s'en sert dès la première fiche : l'enrôlement doit l'enregistrer tel quel, sinon le serveur refuse tout ce qui est en file (422) ;
-      - un téléphone dont l'horloge avançait et qui a écrit avant sa première synchro garde cette avance, car l'HLC ne recule jamais (SYN-07) : l'exemple de SYN-05 n'est alors pas tenu. Borner l'avance sur le serveur, ou le dire dans SYN-05 ;
-      - SYN-11 dit que l'écho se reconnaît par l'identifiant de mutation ; le pull ne le renvoie pas, et le téléphone l'ignore par son HLC, déjà en place. Le texte du critère est à corriger.
+      - un téléphone dont l'horloge avançait et qui a écrit avant sa première synchro garde cette avance, car l'HLC ne recule jamais (SYN-07) : l'exemple de SYN-05 n'est alors pas tenu. Borner l'avance sur le serveur, ou le dire dans SYN-05.
 
 ## À faire
 

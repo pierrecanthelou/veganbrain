@@ -70,16 +70,22 @@ async function carnetsDe(db: D1Database, utilisateur: string): Promise<Set<strin
   return new Set(results.map((ligne) => ligne.carnet));
 }
 
-// Une fiche ne change jamais de carnet. Une instruction par fiche distincte : au plus MAX_MUTATIONS.
-async function carnetsDesFiches(db: D1Database, fiches: string[]): Promise<Map<string, string>> {
+interface Fiche {
+  id: string;
+  carnet: string;
+  entite: string;
+}
+
+// Une fiche ne change jamais de carnet ni d'entité. Une instruction par fiche distincte : au plus MAX_MUTATIONS.
+async function lireFiches(db: D1Database, ids: string[]): Promise<Map<string, Fiche>> {
   const lignes = await db.batch(
-    fiches.map((fiche) => db.prepare("SELECT id, carnet FROM fiches WHERE id = ?").bind(fiche)),
+    ids.map((id) => db.prepare("SELECT id, carnet, entite FROM fiches WHERE id = ?").bind(id)),
   );
-  const carnets = new Map<string, string>();
-  for (const { results } of lignes as D1Result<{ id: string; carnet: string }>[]) {
-    for (const ligne of results) carnets.set(ligne.id, ligne.carnet);
+  const fiches = new Map<string, Fiche>();
+  for (const { results } of lignes as D1Result<Fiche>[]) {
+    for (const ligne of results) fiches.set(ligne.id, ligne);
   }
-  return carnets;
+  return fiches;
 }
 
 export async function pousser(requete: Request, db: D1Database, appareil: Appareil): Promise<Response> {
@@ -111,17 +117,20 @@ export async function pousser(requete: Request, db: D1Database, appareil: Appare
 
   // Un lot qui vise un carnet dont l'utilisateur n'est pas membre est refusé en entier, rien n'est écrit
   // (SYN-15). De même si une fiche inconnue arrive sans sa `creation` : sans date d'ajout (LIS-06), aucun
-  // téléphone ne l'afficherait (SYN-17).
+  // téléphone ne l'afficherait (SYN-17). De même si l'entité n'est pas celle de la fiche : les champs admis en
+  // dépendent, et ceux d'une recette resteraient invisibles sur un produit (SYN-17).
   const siens = await carnetsDe(db, appareil.utilisateur);
-  const existantes = await carnetsDesFiches(db, [...new Set(mutations.map((m) => m.fiche))]);
+  const existantes = await lireFiches(db, [...new Set(mutations.map((m) => m.fiche))]);
   for (const m of mutations) {
-    // Une fiche créée par ce lot prend le carnet de sa première mutation.
+    // Une fiche créée par ce lot prend le carnet et l'entité de sa première mutation.
     const connue = existantes.has(m.fiche);
-    if (!connue) existantes.set(m.fiche, m.carnet);
-    if (!siens.has(m.carnet) || existantes.get(m.fiche) !== m.carnet) {
+    const fiche = existantes.get(m.fiche) ?? { id: m.fiche, carnet: m.carnet, entite: m.entite };
+    existantes.set(m.fiche, fiche);
+    if (!siens.has(m.carnet) || fiche.carnet !== m.carnet) {
       return Response.json({ refusee: m.id }, { status: 403 });
     }
     if (!connue && m.champs.creation !== true) return Response.json({ refusee: m.id }, { status: 422 });
+    if (fiche.entite !== m.entite) return Response.json({ refusee: m.id }, { status: 422 });
   }
 
   // Séquences : le compteur avance d'un coup du nombre de champs du lot ; le i-ème champ reçoit
@@ -138,28 +147,28 @@ export async function pousser(requete: Request, db: D1Database, appareil: Appare
     for (const [champ, valeur] of Object.entries(m.champs)) {
       rang += 1;
       // La suppression gagne (SYN-08) : elle efface les champs de la fiche, et le NOT EXISTS ci-dessous
-      // n'en laisse revenir aucun. Même garde de carnet que l'écriture.
+      // n'en laisse revenir aucun. Même garde de carnet et d'entité que l'écriture.
       if (champ === "supprimee") {
         instructions.push(
           db.prepare(
             `DELETE FROM champs WHERE fiche = ?1 AND champ <> 'supprimee'
-             AND EXISTS (SELECT 1 FROM fiches WHERE id = ?1 AND carnet = ?2)`,
-          ).bind(m.fiche, m.carnet),
+             AND EXISTS (SELECT 1 FROM fiches WHERE id = ?1 AND carnet = ?2 AND entite = ?3)`,
+          ).bind(m.fiche, m.carnet, m.entite),
         );
       }
       // LWW par champ : seul ce champ est touché, les autres champs de la fiche restent (SYN-06). Le WHERE
-      // EXISTS garde la fiche dans son carnet même si une autre requête l'a créée entre-temps ailleurs. La
-      // date de création et la pierre tombale se posent une fois et ne changent plus (LIS-06, SYN-08).
+      // EXISTS garde la fiche dans son carnet et son entité même si une autre requête l'a créée entre-temps
+      // ailleurs. La date de création et la pierre tombale se posent une fois et ne changent plus (LIS-06, SYN-08).
       instructions.push(
         db.prepare(
           `INSERT INTO champs (fiche, champ, valeur, hlc, seq)
            SELECT ?1, ?2, ?3, ?4, (SELECT valeur FROM compteur WHERE id = 1) - ?5
-           WHERE EXISTS (SELECT 1 FROM fiches WHERE id = ?6 AND carnet = ?7)
+           WHERE EXISTS (SELECT 1 FROM fiches WHERE id = ?6 AND carnet = ?7 AND entite = ?8)
              AND NOT EXISTS (SELECT 1 FROM champs WHERE fiche = ?6 AND champ = 'supprimee')
            ON CONFLICT (fiche, champ) DO UPDATE
              SET valeur = excluded.valeur, hlc = excluded.hlc, seq = excluded.seq
              WHERE excluded.hlc > champs.hlc AND champs.champ <> 'creation'`,
-        ).bind(m.fiche, champ, JSON.stringify(valeur), m.hlc, nombreDeChamps - rang, m.fiche, m.carnet),
+        ).bind(m.fiche, champ, JSON.stringify(valeur), m.hlc, nombreDeChamps - rang, m.fiche, m.carnet, m.entite),
       );
     }
   }

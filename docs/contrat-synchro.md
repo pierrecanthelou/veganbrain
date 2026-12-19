@@ -7,7 +7,7 @@ Code : `worker/src/synchro.ts`, `worker/src/validation.ts`, schéma `worker/migr
 ## Commun
 
 - Toute requête porte `Authorization: Bearer <jeton d'appareil>` ; sinon 401 sans corps (SYN-14). L'utilisateur est celui de l'appareil.
-- Un carnet a des membres (des utilisateurs). Une fiche appartient à un seul carnet, fixé à sa création, et n'en change jamais.
+- Un carnet a des membres (des utilisateurs). Une fiche appartient à un seul carnet et garde une seule entité, fixés à sa création : ni l'un ni l'autre ne change.
 - Une fiche est rangée champ par champ : chaque champ garde sa valeur (JSON) et l'HLC de la modification qui l'a posée. C'est ce qui garde deux modifications de champs différents (SYN-06).
 - Identifiants : carnet et mutation de 1 à 64 caractères `A-Z a-z 0-9 _ -` ; fiche en UUID minuscule (SYN-01).
 - Deux champs sont posés une seule fois et ne valent que `true` ; ce qui compte est leur HLC. `creation` accompagne la première mutation d'une fiche : son HLC est la date d'ajout, qui ordonne les listes (LIS-06). `supprimee` est la pierre tombale (le `deleted_at` de SUP-05) : son HLC est la date de suppression.
@@ -49,7 +49,7 @@ Corps :
 - Une fiche inconnue est créée dans le carnet de la mutation, qui doit porter `creation` ; sinon 422, car sans date d'ajout aucun téléphone ne l'afficherait (revue Codex du 2026-12-19). Chaque champ n'est écrit que si l'HLC de la mutation dépasse celle de la valeur en place ; les autres champs de la fiche ne bougent pas.
 - Chaque champ du lot consomme une séquence serveur, croissante dans l'ordre du lot. Un champ non écrit (HLC perdante) garde la sienne inutilisée : les séquences ont des trous, et un client ne doit rien en déduire.
 - Renvoyer un lot déjà appliqué est sans effet : une HLC égale ne dépasse pas celle en place. Le serveur accuse de nouveau toutes ses mutations (SYN-03).
-- Réponse 200 : `{ "acceptees": ["<identifiant de mutation>", …], "heure": 1797148800000 }`. `heure` est celle du serveur, en millisecondes : le téléphone en déduit l'écart de son horloge (SYN-05). Le client retire ces lignes de son outbox. Une mutation acceptée peut n'avoir rien écrit : champ dont l'HLC perd le départage, fiche supprimée, ou fiche créée entre-temps dans un autre carnet par une requête concurrente (garde `WHERE EXISTS` de l'écriture).
+- Réponse 200 : `{ "acceptees": ["<identifiant de mutation>", …], "heure": 1797148800000 }`. `heure` est celle du serveur, en millisecondes : le téléphone en déduit l'écart de son horloge (SYN-05). Le client retire ces lignes de son outbox. Une mutation acceptée peut n'avoir rien écrit : champ dont l'HLC perd le départage, fiche supprimée, ou fiche créée entre-temps dans un autre carnet ou sous une autre entité par une requête concurrente (garde `WHERE EXISTS` de l'écriture).
 
 Refus, rien n'est écrit :
 
@@ -58,7 +58,7 @@ Refus, rien n'est écrit :
 | 400 | Corps qui n'est pas du JSON, sans tableau `mutations`, ou dont un élément du lot n'a pas d'`id` texte (pas un objet, `id` absent ou d'un autre type) : aucune mutation à désigner | vide |
 | 403 | Une mutation vise un carnet dont l'utilisateur n'est pas membre, ou une fiche d'un autre carnet (SYN-15) | `{ "refusee": "<identifiant de mutation>" }` |
 | 413 | Lot de plus de 100 mutations (contrôlé avant la forme des mutations) ou de plus de 500 champs | vide |
-| 422 | Mutation qui n'a pas la forme ci-dessus (identifiants, fiche hors UUID, entité inconnue, HLC mal formée ou d'un autre appareil, `champs` vide) ou dont un champ ou une valeur n'est pas dans la table ci-dessus (SYN-17), ou qui vise une fiche inconnue sans porter `creation`, suppression comprise | `{ "refusee": "<identifiant de mutation>" }`, l'`id` reçu tel quel, même mal formé : tout 422 désigne une mutation (ERR-03, SYN-17) |
+| 422 | Mutation qui n'a pas la forme ci-dessus (identifiants, fiche hors UUID, entité inconnue, HLC mal formée ou d'un autre appareil, `champs` vide) ou dont un champ ou une valeur n'est pas dans la table ci-dessus (SYN-17), ou qui vise une fiche inconnue sans porter `creation`, suppression comprise, ou dont l'`entite` n'est pas celle de la fiche, suppression comprise (revue Codex du 2026-12-19) ; le carnet est contrôlé avant (403) | `{ "refusee": "<identifiant de mutation>" }`, l'`id` reçu tel quel, même mal formé : tout 422 désigne une mutation (ERR-03, SYN-17) |
 
 Choix annoncés : les bornes du lot, 100 mutations et 500 champs, soit au plus 601 instructions dans le batch d'écriture, plus une par suppression (701 au plus). C'est un garde-fou contre un envoi aberrant : un `batch()` ne compte que pour une requête dans la limite de 1 000 par invocation (docs/cadrage.md:94). Le code 413 pour un lot trop grand. Le 400 pour un élément sans `id` texte (revue Codex du 2026-12-14), et le premier élément invalide du lot décide du code.
 
@@ -81,4 +81,5 @@ Choix annoncés : les bornes du lot, 100 mutations et 500 champs, soit au plus 6
 
 - `curseur` est la séquence du dernier changement de la page (ou `since` si la page est vide) ; `reste` dit s'il faut relancer.
 - Un champ modifié de nouveau reçoit une nouvelle séquence : il revient dans un pull suivant, avec sa nouvelle valeur. Le client applique chaque changement par champ, en gardant la valeur d'HLC la plus grande.
+- Le pull renvoie aussi l'écho des mutations de l'appareil qui demande. Un changement ne porte pas d'identifiant de mutation : le client reconnaît l'écho à son HLC, égale à celle du champ en place, ou plus petite si le champ a changé depuis, et il n'écrit rien (SYN-11).
 - 400 si `since` ou `limit` n'est pas un entier positif, ou si `limit` vaut 0.

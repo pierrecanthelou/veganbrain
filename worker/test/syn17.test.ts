@@ -116,3 +116,46 @@ describe("SYN-17 : première mutation d'une fiche", () => {
     expect(await etatDuServeur(carnet)).toEqual({ [creation.fiche]: { creation: true, note: "super", avis: "Bon." } });
   });
 });
+
+// Revue Codex T2-R1 du 2026-12-19 : les champs admis dépendent de l'entité annoncée par la mutation. Une
+// entité qui n'est pas celle de la fiche laisserait écrire la source d'une recette sur un produit.
+describe("SYN-17 : entité d'une fiche", () => {
+  async function ficheCreee(entite: string) {
+    const utilisateur = suffixe("utilisateur");
+    const carnet = await creerCarnet("carnet", [utilisateur]);
+    const { jeton, appareil } = await enroler("appareil", utilisateur);
+    const creation = mutation(carnet, appareil, { entite });
+    const suite = (autres: Parameters<typeof mutation>[2]) =>
+      mutation(carnet, appareil, { fiche: creation.fiche, hlc: `001797148800000-00002-${appareil}`, ...autres });
+    return { carnet, jeton, creation, suite };
+  }
+
+  it.each<[string, string, string, Record<string, unknown>]>([
+    ["source d'une recette sur un produit", "produit", "recette", { source: { type: "livre", page: "84" } }],
+    ["marque d'un produit sur une recette", "recette", "produit", { marque: "Coco & Compagnie" }],
+    ["champ commun aux deux entités", "produit", "recette", { note: "super" }],
+    ["suppression", "produit", "recette", { supprimee: true }],
+  ])("%s : 422 qui la nomme, la fiche ne change pas", async (_cas, entite, autre, champs) => {
+    const { carnet, jeton, creation, suite } = await ficheCreee(entite);
+    expect((await envoyer(jeton, [creation])).status).toBe(200);
+    const avant = suite({ entite, champs: { nom: "Nuggets de blé" } });
+    const visee = suite({ entite: autre, champs });
+
+    const reponse = await envoyer(jeton, [avant, visee]);
+
+    expect(reponse.status, "SYN-17 : statut d'une autre entité").toBe(422);
+    expect(await reponse.json()).toEqual({ refusee: visee.id });
+    expect(await etatDuServeur(carnet), "SYN-17 : rien d'écrit").toEqual({ [creation.fiche]: creation.champs });
+  });
+
+  it("fiche créée plus haut dans le même lot : 422, rien n'est écrit", async () => {
+    const { carnet, jeton, creation, suite } = await ficheCreee("produit");
+    const visee = suite({ entite: "recette", champs: { ajustements: "Moins de sel." } });
+
+    const reponse = await envoyer(jeton, [creation, visee]);
+
+    expect(reponse.status, "SYN-17 : statut d'une autre entité").toBe(422);
+    expect(await reponse.json()).toEqual({ refusee: visee.id });
+    expect(await etatDuServeur(carnet), "SYN-17 : rien d'écrit").toEqual({});
+  });
+});

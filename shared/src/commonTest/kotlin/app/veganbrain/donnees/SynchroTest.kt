@@ -23,7 +23,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-/** Client de la synchro contre un faux serveur : SYN-04, SYN-11 (ordre) et ERR-03, part de la tranche 1. */
+/** Client de la synchro contre un faux serveur : SYN-04, SYN-11 (ordre, écho) et ERR-03, part de la tranche 1. */
 class SynchroTest {
     private class Requete(val chemin: String, val requete: String, val jeton: String?, val corps: String)
 
@@ -66,6 +66,41 @@ class SynchroTest {
         assertEquals(setOf("id", "carnet", "entite", "fiche", "hlc", "champs"), mutation.keys)
         assertEquals("carnet-1", mutation.getValue("carnet").jsonPrimitive.content)
         assertEquals(false, depot.etatSynchro.first().enAttente)
+    }
+
+    /**
+     * SYN-11 : le pull renvoie l'écho de ce que ce téléphone vient d'envoyer, sans identifiant de mutation. L'écho
+     * porte l'HLC déjà en place, ou une plus ancienne si le champ a changé depuis : il ne change rien.
+     */
+    @Test
+    fun lEchoDeSesPropresMutationsNeChangeRien() = runTest {
+        lateinit var depot: Depot
+        lateinit var fiche: String
+        val echo = mutableListOf<String>()
+        val (d, synchro) = monter { chemin, corps, _ ->
+            if (chemin == "/sync/push") {
+                Json.parseToJsonElement(corps).jsonObject.getValue("mutations").jsonArray.map { it.jsonObject }.forEach { m ->
+                    m.getValue("champs").jsonObject.forEach { (champ, valeur) ->
+                        echo += """{"seq":${echo.size + 1},"carnet":"carnet-1","entite":"produit","fiche":${m["fiche"]},"champ":"$champ","valeur":$valeur,"hlc":${m["hlc"]}}"""
+                    }
+                }
+                accuser(corps)
+            } else {
+                // Le nom change pendant la synchro, après l'envoi : l'écho de l'ancien nom arrive ensuite.
+                depot.modifier(fiche, mapOf("nom" to JsonPrimitive("Tofu fumé doux")))
+                respond("""{"changements":[${echo.joinToString()}],"curseur":${echo.size},"reste":false,"heure":0}""")
+            }
+        }
+        depot = d
+        fiche = depot.creer(Entite.Produit, mapOf("nom" to JsonPrimitive("Tofu fumé"), "avis" to JsonPrimitive("Bon.")))
+        assertEquals(Issue.Reussie, synchro.synchroniser())
+        assertEquals(3, echo.size)
+        assertEquals(
+            mapOf("nom" to JsonPrimitive("Tofu fumé doux"), "avis" to JsonPrimitive("Bon."), "creation" to JsonPrimitive(true)),
+            depot.champs(fiche),
+            "SYN-11 : écho sans effet",
+        )
+        assertEquals(listOf(setOf("nom")), depot.lot().map { it.champs.keys }, "seule la modification faite depuis reste à envoyer")
     }
 
     @Test

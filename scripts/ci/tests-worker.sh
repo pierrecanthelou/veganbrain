@@ -133,13 +133,13 @@ temoin "syn14-jeton-en-clair" \
     ".bind(jeton)"
 
 # SYN-06 : le serveur remplace la fiche entière (LWW par fiche) au lieu du seul champ modifié ; l'autre
-# modification est perdue.
+# modification est perdue. L'espace devant `.bind` distingue la création de la fiche de l'effacement de ses champs.
 temoin "syn06-fiche-entiere" \
     "worker/src/synchro.ts" \
     "syn06" \
     "SYN-06 : fiche" \
-    ".bind(m.fiche, m.carnet, m.entite)," \
-    ".bind(m.fiche, m.carnet, m.entite), db.prepare(\"DELETE FROM champs WHERE fiche = ?\").bind(m.fiche),"
+    " .bind(m.fiche, m.carnet, m.entite)," \
+    " .bind(m.fiche, m.carnet, m.entite), db.prepare(\"DELETE FROM champs WHERE fiche = ?\").bind(m.fiche),"
 
 # SYN-06 : LWW par fiche, l'HLC d'un champ est comparée à la plus grande de la fiche ; la modification de A,
 # plus ancienne, arrivée après celle de B sur un autre champ, est perdue.
@@ -188,7 +188,7 @@ temoin "syn15-sans-controle" \
     "worker/src/synchro.ts" \
     "syn15" \
     "SYN-15 : statut" \
-    "if (!siens.has(m.carnet) || existantes.get(m.fiche) !== m.carnet) {" \
+    "if (!siens.has(m.carnet) || fiche.carnet !== m.carnet) {" \
     "if (siens.size < 0) {"
 
 # SYN-17 : les valeurs des champs ne sont plus validées.
@@ -205,6 +205,14 @@ temoin "syn17-fiche-sans-creation" \
     "syn17" \
     "SYN-17 : statut sans création" \
     "if (!connue && m.champs.creation !== true) return Response.json({ refusee: m.id }, { status: 422 });" \
+    ""
+
+# SYN-17 : l'entité de la mutation n'est plus comparée à celle de la fiche (revue Codex T2-R1 du 2026-12-19).
+temoin "syn17-autre-entite" \
+    "worker/src/synchro.ts" \
+    "syn17" \
+    "SYN-17 : statut d'une autre entité" \
+    "if (fiche.entite !== m.entite) return Response.json({ refusee: m.id }, { status: 422 });" \
     ""
 
 {
