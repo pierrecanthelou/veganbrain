@@ -24,10 +24,12 @@ struct EcranPrincipal: View {
     var body: some View {
         // Le thème suit le réglage du système (A11-08), avec les jetons de tokens.json.
         let palette = apparence == .dark ? Jetons.sombre : Jetons.clair
+        // Sous une feuille ouverte, la liste reste visible mais sort de l'arbre d'accessibilité.
+        let cachee = etat.feuille != nil
         ZStack {
             VStack(spacing: 0) {
-                EcranListe(etat: etat, entite: entiteCourante, palette: palette, envoyer: envoyer)
-                BarreOnglets(etat: etatOnglets, palette: palette) { onglet in
+                EcranListe(etat: etat, entite: entiteCourante, palette: palette, cachee: cachee, envoyer: envoyer)
+                BarreOnglets(etat: etatOnglets, palette: palette, cachee: cachee) { onglet in
                     onglets.envoyer(intention: OngletsIntentionChoisir(onglet: onglet))
                 } ajouter: {
                     envoyer(CarnetIntentionAjouter(entite: entiteCourante))
@@ -36,13 +38,11 @@ struct EcranPrincipal: View {
                 .padding(.vertical, Jetons.Espacements.space2)
             }
             .background(palette.fond.ignoresSafeArea())
-            // Sous une feuille ouverte, la liste reste visible mais sort de l'arbre d'accessibilité.
-            .accessibilityHidden(etat.feuille != nil)
+            .accessibilityHidden(cachee)
 
             if let feuille = etat.feuille {
                 FeuilleFiche(feuille: feuille, palette: palette, envoyer: envoyer)
                     .transition(.move(edge: .bottom))
-                    .accessibilityHidden(feuille.boite != nil)
                 if let boite = feuille.boite {
                     BoiteConfirmation(boite: boite, palette: palette, envoyer: envoyer)
                 }
@@ -79,6 +79,7 @@ struct EcranPrincipal: View {
 private struct BarreOnglets: View {
     let etat: OngletsEtat
     let palette: Palette
+    let cachee: Bool
     let choisir: (Onglet) -> Void
     let ajouter: () -> Void
 
@@ -100,8 +101,10 @@ private struct BarreOnglets: View {
                     .offset(x: surProduits ? 0 : cadre.size.width - largeur, y: 6)
             }
         }
-        .accessibilityElement(children: .contain)
+        // `.ignore` : accessibilityHidden, posé autour, n'atteint pas les enfants d'un conteneur `.contain`.
+        .accessibilityElement(children: cachee ? .ignore : .contain)
         .accessibilityAddTraits(.isTabBar)
+        .accessibilityHidden(cachee)
     }
 
     private var surProduits: Bool { etat.courant == .produits }

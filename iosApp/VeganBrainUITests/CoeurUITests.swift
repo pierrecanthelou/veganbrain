@@ -31,6 +31,7 @@ final class CoeurUITests: XCTestCase {
         app.launch()
         toucher(ligne)
         saisir("Marque", dans: "fiche.marque", app)
+        XCTAssertFalse(ligne.exists, "Sous la fiche, la liste ne doit plus être lue")
         toucher(app.buttons["fiche.fermer"])
         toucher(app.buttons["abandon.continuer"])
         XCTAssertEqual(champ("fiche.marque", app).value as? String, "Marque", "FPR-11 : « Continuer » ne perd rien")

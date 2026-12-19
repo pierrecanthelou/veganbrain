@@ -8,6 +8,7 @@ struct EcranListe: View {
     let etat: CarnetEtat
     let entite: Entite
     let palette: Palette
+    let cachee: Bool
     let envoyer: (CarnetIntention) -> Void
 
     var body: some View {
@@ -99,6 +100,7 @@ struct EcranListe: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel([ligne.nom, ligne.sousTitre, ligne.libelleNote].compactMap { $0 }.joined(separator: ", "))
         .accessibilityIdentifier(entite == .produit ? "produits.ligne" : "recettes.ligne")
+        .accessibilityHidden(cachee)
     }
 
     private func symbole(_ source: TypeSource?) -> String {

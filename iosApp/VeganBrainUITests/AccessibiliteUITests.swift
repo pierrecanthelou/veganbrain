@@ -49,11 +49,15 @@ final class AccessibiliteUITests: XCTestCase {
             ajouter.tap()
             let note = app.buttons["fiche.note-bon"]
             XCTAssertTrue(note.waitForExistence(timeout: 5), "La fiche de \(section) ne s'ouvre pas")
+            XCTAssertFalse(bouton.exists, "Sous la fiche, la barre d'onglets ne doit plus être lue")
+            let fermer = app.buttons["fiche.fermer"]
+            XCTAssertLessThan(fermer.frame.width, 60, "Le cadre de « Fermer » doit être celui de la croix")
             try auditer(app, ecran: "fiche de \(section)")
             note.tap()
-            app.buttons["fiche.fermer"].tap()
+            fermer.tap()
             let abandonner = app.buttons["abandon.abandonner"]
             XCTAssertTrue(abandonner.waitForExistence(timeout: 5), "La boîte d'abandon ne s'ouvre pas")
+            XCTAssertFalse(fermer.exists, "Sous la boîte, la fiche ne doit plus être lue")
             try auditer(app, ecran: "boîte d'abandon de \(section)")
             abandonner.tap()
         }

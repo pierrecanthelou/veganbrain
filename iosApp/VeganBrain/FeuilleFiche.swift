@@ -9,6 +9,9 @@ struct FeuilleFiche: View {
     let palette: Palette
     let envoyer: (CarnetIntention) -> Void
 
+    /// Sous une boîte ouverte, la fiche sort de l'arbre d'accessibilité.
+    private var cachee: Bool { feuille.boite != nil }
+
     var body: some View {
         VStack(spacing: 0) {
             barre
@@ -45,8 +48,11 @@ struct FeuilleFiche: View {
         }
         .padding(.top, 72)
         .background(palette.voileFiche.ignoresSafeArea())
-        .accessibilityElement(children: .contain)
+        // `.ignore` et non un simple accessibilityHidden posé autour : il n'atteint pas les enfants d'un
+        // conteneur `.contain` (arbre relevé par XCUITest, run 50527752146).
+        .accessibilityElement(children: cachee ? .ignore : .contain)
         .accessibilityAddTraits(.isModal)
+        .accessibilityHidden(cachee)
     }
 
     private var barre: some View {
@@ -85,7 +91,9 @@ struct FeuilleFiche: View {
                 .padding(.top, Jetons.Espacements.space2)
                 .accessibilityHidden(true)
         }
-        .contentShape(Rectangle())
+        // Toute la barre se glisse. La forme est posée sur un fond : sur la pile elle-même, elle étendait le
+        // cadre d'accessibilité de « Fermer » à toute la barre, et le toucher au centre tombait à côté.
+        .background { Color.clear.contentShape(Rectangle()) }
         // FPR-11 : glisser la feuille vers le bas suit la règle de « Fermer ».
         .gesture(DragGesture(minimumDistance: 20).onEnded { geste in
             if geste.translation.height > 80 { envoyer(CarnetIntentionFermer.shared) }
@@ -148,48 +156,69 @@ private struct Champ: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(palette.encre)
                 .accessibilityHidden(true) // porté par le champ
-            TextField(
-                libelle,
-                text: $texte,
-                prompt: Text(verbatim: aide).foregroundStyle(palette.encreDouce),
-                axis: long ? .vertical : .horizontal
-            )
-            .lineLimit(long ? 3...10 : 1...1)
+            ZStack(alignment: .topLeading) {
+                // Aide dessinée ici et non en `prompt`, qui ne passe pas à la ligne : coupée en grande
+                // taille de texte (A11-06).
+                if texte.isEmpty {
+                    marges(Text(verbatim: aide).fixedSize(horizontal: false, vertical: true))
+                        .foregroundStyle(palette.encreDouce)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true) // lue comme indication du champ
+                }
+                marges(
+                    TextField(libelle, text: $texte, prompt: Text(verbatim: ""), axis: long ? .vertical : .horizontal)
+                        .lineLimit(long ? 3...10 : 1...1)
+                        .focused($focus)
+                )
+                .foregroundStyle(palette.encre)
+                .contentShape(Rectangle())
+                .onTapGesture { focus = true } // les marges font partie du champ
+                .accessibilityLabel(libelle)
+                .accessibilityHint(aide == libelle ? "" : aide)
+                .accessibilityIdentifier(identifiant)
+            }
             .font(.subheadline)
-            .foregroundStyle(palette.encre)
-            .focused($focus)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .frame(minHeight: 48)
             .background(palette.surface, in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(palette.bordure, lineWidth: 1))
-            .contentShape(Rectangle())
-            .onTapGesture { focus = true } // les marges font partie du champ
             // Contour de focus de 2 px, détaché de 2 px (A11-04).
             .padding(4)
             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(focus ? palette.encreDouce : .clear, lineWidth: 2))
-            .accessibilityLabel(libelle)
-            .accessibilityIdentifier(identifiant)
         }
+    }
+
+    /// Mêmes marges pour le texte et pour l'aide, qui se superposent.
+    private func marges(_ contenu: some View) -> some View {
+        contenu
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 48, alignment: long ? .topLeading : .leading)
     }
 }
 
-/// Choix côte à côte, ou l'un sous l'autre aux tailles de texte d'accessibilité (A11-06).
+/// Côte à côte, ou l'un sous l'autre en grande taille de texte (A11-06).
+private struct CoteACoteOuEmpile<Contenu: View>: View {
+    @ViewBuilder let contenu: () -> Contenu
+    @Environment(\.dynamicTypeSize) private var taille
+
+    var body: some View {
+        let disposition = taille >= .xxxLarge
+            ? AnyLayout(VStackLayout(spacing: Jetons.Espacements.space2))
+            : AnyLayout(HStackLayout(spacing: Jetons.Espacements.space2))
+        disposition { contenu() }
+    }
+}
+
 private struct GroupeDeChoix<Contenu: View>: View {
     let titre: String
     let palette: Palette
     @ViewBuilder let contenu: () -> Contenu
-    @Environment(\.dynamicTypeSize) private var taille
 
     var body: some View {
         VStack(alignment: .leading, spacing: Jetons.Espacements.space2) {
             Text(verbatim: titre)
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(palette.encre)
-            let disposition = taille >= .xxxLarge
-                ? AnyLayout(VStackLayout(spacing: Jetons.Espacements.space2))
-                : AnyLayout(HStackLayout(spacing: Jetons.Espacements.space2))
-            disposition { contenu() }
+            CoteACoteOuEmpile { contenu() }
         }
     }
 }
@@ -242,8 +271,15 @@ private struct BoutonPlein: View {
                 .background(actif ? fond : palette.repos, in: RoundedRectangle(cornerRadius: 12))
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SansAttenuation())
         .disabled(!actif)
+    }
+}
+
+/// `.plain` pâlit un bouton désactivé : le texte grisé passait sous 4,5:1 (A11-01).
+private struct SansAttenuation: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.75 : 1)
     }
 }
 
@@ -288,7 +324,7 @@ struct BoiteConfirmation: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityFocused($surLeTitre)
             texte.font(.subheadline)
-            HStack(spacing: Jetons.Espacements.space2) {
+            CoteACoteOuEmpile {
                 BoutonPlein(libelle: boite.annuler, fond: palette.repos, texte: palette.encre, palette: palette) {
                     envoyer(CarnetIntentionFermerBoite.shared)
                 }
