@@ -105,6 +105,24 @@ temoin "a11y-bouton-sans-nom-ios" \
     "VeganBrainUITests.AccessibiliteUITests" \
     "AUDIT-PROBLEME"
 
+# FPR-11 : le contenu de la fiche ne répond plus au glissement vers le bas, seule la barre y répond.
+temoin "fpr11-glissement-contenu" \
+    "iosApp/VeganBrain/FeuilleFiche.swift" \
+    ".simultaneousGesture(glissement { tirage > 40 })" \
+    "" \
+    "VeganBrainUITests/CoeurUITests/testGlisserLaFicheVersLeBasVautFermer" \
+    "VeganBrainUITests.CoeurUITests" \
+    "FPR-11 : sans modification"
+
+# FPR-11 : le geste ferme la fiche même quand elle ne fait que défiler.
+temoin "fpr11-defilement" \
+    "iosApp/VeganBrain/FeuilleFiche.swift" \
+    "glissement { tirage > 40 }" \
+    "glissement()" \
+    "VeganBrainUITests/CoeurUITests/testRemonterDansUneFicheLongueNeLaFermePas" \
+    "VeganBrainUITests.CoeurUITests" \
+    "ne doit pas la fermer"
+
 {
     echo '<?xml version="1.0" encoding="UTF-8"?>'
     echo "<testsuite name=\"temoins\" tests=\"$total\" failures=\"$((total - mordus))\" errors=\"0\" skipped=\"0\">"

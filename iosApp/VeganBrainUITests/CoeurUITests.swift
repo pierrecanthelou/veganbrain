@@ -76,6 +76,52 @@ final class CoeurUITests: XCTestCase {
         XCTAssertTrue(ligne.waitForNonExistence(timeout: delai), "SUP-05 : la recette supprimée est encore dans la liste")
     }
 
+    /// FPR-11 : glisser la feuille vers le bas, depuis son contenu ou sa barre, vaut « Fermer ».
+    @MainActor
+    func testGlisserLaFicheVersLeBasVautFermer() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let note = app.buttons["fiche.note-bon"]
+
+        toucher(app.buttons["produits.ajouter"])
+        XCTAssertTrue(note.waitForExistence(timeout: delai), "La fiche « Nouveau produit » ne s'ouvre pas")
+        glisser(depuis: centre(note), de: 300)
+        XCTAssertTrue(note.waitForNonExistence(timeout: delai), "FPR-11 : sans modification, glisser le contenu ferme la fiche")
+
+        toucher(app.buttons["produits.ajouter"])
+        toucher(note)
+        glisser(depuis: centre(note), de: 300)
+        toucher(app.buttons["abandon.continuer"])
+        XCTAssertTrue(note.waitForExistence(timeout: delai), "FPR-11 : « Continuer » ramène à la fiche")
+        XCTAssertTrue(note.isSelected, "FPR-11 : « Continuer » ne perd rien")
+        // La barre, à gauche de la croix.
+        glisser(depuis: centre(app.buttons["fiche.fermer"]).withOffset(CGVector(dx: -120, dy: 0)), de: 300)
+        toucher(app.buttons["abandon.abandonner"])
+        XCTAssertTrue(note.waitForNonExistence(timeout: delai), "FPR-11 : « Abandonner » ferme la fiche")
+    }
+
+    /// Remonter dans une fiche plus longue que l'écran la fait défiler, sans la fermer. La plus grande
+    /// taille de texte la rend assez longue.
+    @MainActor
+    func testRemonterDansUneFicheLongueNeLaFermePas() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+
+        toucher(app.buttons["produits.ajouter"])
+        let nom = champ("fiche.nom", app)
+        XCTAssertTrue(nom.waitForExistence(timeout: delai), "La fiche « Nouveau produit » ne s'ouvre pas")
+        let depart = nom.frame.minY
+        app.swipeUp()
+        let defile = nom.frame.minY
+        XCTAssertLessThan(defile, depart - 200, "La fiche doit avoir défilé d'au moins 200 points")
+        glisser(depuis: centre(app), de: 150)
+        XCTAssertFalse(nom.waitForNonExistence(timeout: 2), "Remonter dans la fiche ne doit pas la fermer")
+        XCTAssertGreaterThan(nom.frame.minY, defile, "La fiche doit défiler sous le doigt")
+    }
+
     /// Sans espace ni mot : l'autocorrection du simulateur n'y touche pas.
     private func nomUnique() -> String { "E-\(UUID().uuidString.prefix(8))" }
 
@@ -83,6 +129,17 @@ final class CoeurUITests: XCTestCase {
     private func toucher(_ element: XCUIElement, ligne: UInt = #line) {
         XCTAssertTrue(element.waitForExistence(timeout: delai), "\(element) introuvable", line: ligne)
         element.tap()
+    }
+
+    @MainActor
+    private func centre(_ element: XCUIElement) -> XCUICoordinate {
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+    }
+
+    /// Vers le bas, de `hauteur` points.
+    @MainActor
+    private func glisser(depuis depart: XCUICoordinate, de hauteur: CGFloat) {
+        depart.press(forDuration: 0.05, thenDragTo: depart.withOffset(CGVector(dx: 0, dy: hauteur)))
     }
 
     /// Un champ de plusieurs lignes est un `textView` ou un `textField` selon la version d'iOS.

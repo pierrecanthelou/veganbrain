@@ -8,6 +8,8 @@ struct FeuilleFiche: View {
     let feuille: Feuille
     let palette: Palette
     let envoyer: (CarnetIntention) -> Void
+    /// De combien le contenu est tiré sous son début ; 0 tant qu'il défile normalement.
+    @State private var tirage: CGFloat = 0
 
     /// Sous une boîte ouverte, la fiche sort de l'arbre d'accessibilité.
     private var cachee: Bool { feuille.boite != nil }
@@ -29,7 +31,12 @@ struct FeuilleFiche: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, Jetons.Espacements.space4)
                 .padding(.vertical, Jetons.Espacements.space2)
+                .onGeometryChange(for: CGFloat.self) { max(0, $0.frame(in: .scrollView).minY) } action: { tirage = $0 }
             }
+            .scrollBounceBehavior(.always) // une fiche courte se tire aussi
+            // Le contenu défile sous le même geste : il ne ferme que tiré au-delà de son début, jamais en
+            // remontant dans la fiche ou dans un avis long.
+            .simultaneousGesture(glissement { tirage > 40 })
             BoutonPlein(
                 libelle: feuille.bouton,
                 fond: feuille.entite == .produit ? palette.potiron : palette.violette,
@@ -40,6 +47,8 @@ struct FeuilleFiche: View {
                 .accessibilityIdentifier("fiche.valider")
                 .padding(.horizontal, Jetons.Espacements.space4)
                 .padding(.vertical, Jetons.Espacements.space2)
+                // Prioritaire : un glissement commencé sur le bouton n'enregistre pas la fiche.
+                .highPriorityGesture(glissement())
         }
         .background {
             UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28)
@@ -94,10 +103,14 @@ struct FeuilleFiche: View {
         // Toute la barre se glisse. La forme est posée sur un fond : sur la pile elle-même, elle étendait le
         // cadre d'accessibilité de « Fermer » à toute la barre, et le toucher au centre tombait à côté.
         .background { Color.clear.contentShape(Rectangle()) }
-        // FPR-11 : glisser la feuille vers le bas suit la règle de « Fermer ».
-        .gesture(DragGesture(minimumDistance: 20).onEnded { geste in
-            if geste.translation.height > 80 { envoyer(CarnetIntentionFermer.shared) }
-        })
+        .gesture(glissement())
+    }
+
+    /// FPR-11 : glisser la feuille vers le bas, d'où que parte le doigt, suit la règle de « Fermer ».
+    private func glissement(si permis: @escaping () -> Bool = { true }) -> some Gesture {
+        DragGesture(minimumDistance: 20).onEnded { geste in
+            if geste.translation.height > 80, permis() { envoyer(CarnetIntentionFermer.shared) }
+        }
     }
 
     @ViewBuilder private var champsProduit: some View {

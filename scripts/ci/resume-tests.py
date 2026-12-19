@@ -96,6 +96,8 @@ PROFILS = {
             "lis08-navigation": "témoin d'OngletsUITests",
             "lis08-marque": "témoin d'OngletsUITests",
             "a11y-bouton-sans-nom-ios": "témoin d'AccessibiliteUITests",
+            "fpr11-glissement-contenu": "témoin de CoeurUITests (FPR-11, glisser le contenu)",
+            "fpr11-defilement": "témoin de CoeurUITests (FPR-11, défiler ne ferme pas)",
         },
     },
     "worker": {
