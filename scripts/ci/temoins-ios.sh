@@ -80,7 +80,7 @@ temoin "jetons-fond-clair" \
 # LIS-08, navigation : toucher un onglet n'envoie plus l'intention ; l'onglet ne devient pas courant.
 temoin "lis08-navigation" \
     "iosApp/VeganBrain/EcranPrincipal.swift" \
-    "presenter.envoyer(intention: OngletsIntentionChoisir(onglet: onglet))" \
+    "onglets.envoyer(intention: OngletsIntentionChoisir(onglet: onglet))" \
     "_ = onglet" \
     "VeganBrainUITests/OngletsUITests" \
     "VeganBrainUITests.OngletsUITests"
@@ -99,11 +99,29 @@ temoin "lis08-marque" \
 # pas celui d'une autre assertion. Si l'audit échoue déjà sur l'app intacte, tests.xml rend la CI rouge.
 temoin "a11y-bouton-sans-nom-ios" \
     "iosApp/VeganBrain/EcranPrincipal.swift" \
-    $'        palette.fond.ignoresSafeArea()\n    }' \
-    $'        palette.fond.ignoresSafeArea()\n            .overlay { Button {} label: { Circle().fill(palette.encre).frame(width: 48, height: 48) } }\n    }' \
+    $'            .background(palette.fond.ignoresSafeArea())' \
+    $'            .background(palette.fond.ignoresSafeArea())\n            .overlay { Button {} label: { Circle().fill(palette.encre).frame(width: 48, height: 48) } }' \
     "VeganBrainUITests/AccessibiliteUITests" \
     "VeganBrainUITests.AccessibiliteUITests" \
     "AUDIT-PROBLEME"
+
+# FPR-11 : le contenu de la fiche ne répond plus au glissement vers le bas, seule la barre y répond.
+temoin "fpr11-glissement-contenu" \
+    "iosApp/VeganBrain/FeuilleFiche.swift" \
+    ".simultaneousGesture(glissement { tirage > 40 })" \
+    "" \
+    "VeganBrainUITests/CoeurUITests/testGlisserLaFicheVersLeBasVautFermer" \
+    "VeganBrainUITests.CoeurUITests" \
+    "FPR-11 : sans modification"
+
+# FPR-11 : le geste ferme la fiche même quand elle ne fait que défiler.
+temoin "fpr11-defilement" \
+    "iosApp/VeganBrain/FeuilleFiche.swift" \
+    "glissement { tirage > 40 }" \
+    "glissement()" \
+    "VeganBrainUITests/CoeurUITests/testRemonterDansUneFicheLongueNeLaFermePas" \
+    "VeganBrainUITests.CoeurUITests" \
+    "ne doit pas la fermer"
 
 {
     echo '<?xml version="1.0" encoding="UTF-8"?>'

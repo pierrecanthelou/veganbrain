@@ -24,6 +24,8 @@ options:
 settingGroups:
   modulePartage:
     FRAMEWORK_SEARCH_PATHS: $(inherited) $(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
+    # SQLite du système, pour le pilote natif de SQLDelight : le framework statique ne le lie pas lui-même.
+    OTHER_LDFLAGS: $(inherited) -lsqlite3
 
 targets:
   VeganBrain:
@@ -99,7 +101,7 @@ targets:
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/VeganBrain.app/VeganBrain
         BUNDLE_LOADER: $(TEST_HOST)
 
-  # Test d'interface : LIS-08 sur la barre d'onglets.
+  # Tests d'interface : LIS-08 sur la barre d'onglets, parcours de la tranche 1, audit d'accessibilité.
   VeganBrainUITests:
     type: bundle.ui-testing
     platform: iOS

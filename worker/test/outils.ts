@@ -61,3 +61,35 @@ export async function etatDuServeur(carnet: string): Promise<Record<string, Reco
   }
   return etat;
 }
+
+export interface MutationTest {
+  id: string;
+  carnet: string;
+  entite: string;
+  fiche: string;
+  hlc: string;
+  champs: Record<string, unknown>;
+}
+
+// Mutation valide par défaut, la création d'une fiche, dont le test change ce qu'il éprouve.
+export function mutation(carnet: string, appareil: string, autres: Partial<MutationTest> = {}): MutationTest {
+  return {
+    id: suffixe("mutation"),
+    carnet,
+    entite: "produit",
+    fiche: crypto.randomUUID(),
+    hlc: `001797148800000-00001-${appareil}`,
+    champs: { note: "bon", creation: true },
+    ...autres,
+  };
+}
+
+export function envoyer(jeton: string, mutations: unknown[]): Promise<Response> {
+  return appelerLeWorker(
+    new Request(`${ADRESSE}/sync/push`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${jeton}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ mutations }),
+    }),
+  );
+}

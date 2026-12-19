@@ -54,7 +54,7 @@ La fiche recette liste les « Produits utilisés », la fiche produit liste « U
 
 ## Danger, suppression et erreur
 
-`danger` est réservé à la suppression. Trois règles :
+`danger` est réservé à ce qui fait perdre quelque chose : la suppression, et « Abandonner » dans la boîte « Abandonner les modifications ? » (`danger` plein, texte `surface`, à droite ; ta réponse du 2026-12-19). Trois règles pour la suppression :
 
 - Dans une liste, produits comme recettes, glisser une ligne vers la gauche révèle l'action « Supprimer » sur fond `danger`, texte `surface`.
 - Dans une fiche, « Supprimer » est en haut à gauche, en `danger`, sans fond.

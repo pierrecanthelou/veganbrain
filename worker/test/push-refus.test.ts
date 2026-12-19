@@ -19,7 +19,7 @@ function mutationValide(carnet: string, appareil: string): Record<string, unknow
     entite: "produit",
     fiche: crypto.randomUUID(),
     hlc: `001797148800000-00001-${appareil}`,
-    champs: { note: "bon" },
+    champs: { note: "bon", creation: true },
   };
 }
 
@@ -54,7 +54,7 @@ describe("refus du push : un 422 désigne toujours sa mutation", () => {
   });
 
   it.each<[string, (m: Record<string, unknown>) => Record<string, unknown>]>([
-    ["une entité inconnue", (m) => ({ ...m, entite: "recette" })],
+    ["une entité inconnue", (m) => ({ ...m, entite: "magasin" })],
     ["une fiche hors UUID", (m) => ({ ...m, fiche: "fiche-1" })],
     ["des champs vides", (m) => ({ ...m, champs: {} })],
     ["un id mal formé", (m) => ({ ...m, id: "mutation à refuser" })],
@@ -73,7 +73,7 @@ describe("refus du push : un 422 désigne toujours sa mutation", () => {
   // Le premier élément invalide du lot décide du code (docs/contrat-synchro.md, choix annoncés).
   it("élément sans id avant une mutation fautive : 400 ; dans l'autre ordre : 422 qui nomme la fautive", async () => {
     const { carnet, jeton, appareil } = await appareilEtCarnet();
-    const fautive = { ...mutationValide(carnet, appareil), entite: "recette" };
+    const fautive = { ...mutationValide(carnet, appareil), entite: "magasin" };
 
     const sansIdDabord = await pousser(jeton, [null, fautive]);
     expect(sansIdDabord.status, "élément sans id en premier : statut").toBe(400);

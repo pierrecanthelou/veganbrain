@@ -1,6 +1,7 @@
 package app.veganbrain.android
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
@@ -9,6 +10,13 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
@@ -29,7 +37,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Accessibilité automatisée (niveau A, docs/criteres.md:26), tâche 16, sur les deux onglets du squelette.
+ * Accessibilité automatisée (niveau A, docs/criteres.md:26), tâche 16, sur les deux onglets,
+ * les deux fiches et les boîtes de confirmation (tâche 28).
  *
  * - Contrôles de l'Accessibility Test Framework (ATF), par `enableAccessibilityChecks()` puis
  *   `tryPerformAccessibilityChecks()` : https://developer.android.com/develop/ui/compose/accessibility/testing
@@ -61,7 +70,7 @@ class AccessibiliteTest {
 
     @Test
     fun ongletsPassentLesControlesAtf() {
-        regle.setContent { AppVegan() }
+        regle.setContent { AppDeTest() }
         verifierLesDeuxOnglets()
     }
 
@@ -69,7 +78,7 @@ class AccessibiliteTest {
     fun ongletsPassentLesControlesAtfEnPolice200() {
         regle.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f)) {
-                AppVegan()
+                AppDeTest()
             }
         }
         verifierLesDeuxOnglets()
@@ -92,16 +101,96 @@ class AccessibiliteTest {
      */
     @Test
     fun ciblesTactilesDesOngletsFont48dpSansSeRecouvrir() {
-        regle.setContent { AppVegan() }
+        regle.setContent { AppDeTest() }
         verifierCiblesTactiles("Produits")
         regle.onNodeWithTag("onglets.recettes").performClick()
         verifierCiblesTactiles("Recettes")
     }
 
+    @Test
+    fun fichesEtBoitesPassentLesControlesAtf() {
+        regle.setContent { AppDeTest() }
+        regle.enableAccessibilityChecks()
+        parcourirFichesEtBoites { regle.onAllNodes(isRoot()).onLast().tryPerformAccessibilityChecks() }
+    }
+
+    @Test
+    fun fichesEtBoitesPassentLesControlesAtfEnPolice200() {
+        regle.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f)) {
+                AppDeTest()
+            }
+        }
+        regle.enableAccessibilityChecks()
+        parcourirFichesEtBoites { regle.onAllNodes(isRoot()).onLast().tryPerformAccessibilityChecks() }
+    }
+
+    /** A11-06 : libellés des choix, des champs, des titres et des boutons entiers à 200 %. */
+    @Test
+    fun libellesDesFichesEntiersEnPolice200() {
+        regle.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f)) {
+                AppDeTest()
+            }
+        }
+        regle.onNodeWithTag("recettes.ajouter", useUnmergedTree = true).assertDoesNotExist()
+        regle.onNodeWithTag("onglets.recettes").performClick()
+        regle.onNodeWithTag("recettes.ajouter").performClick()
+        listOf("Nouvelle recette", "Nom de la recette", "D'où vient-elle ?", "Insta", "Livre", "Adaptée", "Nos ajustements", "Notre note", "Pas bon", "Bon", "Super")
+            .forEach { libelle ->
+                regle.onAllNodesWithText(libelle, useUnmergedTree = true).onFirst().performScrollTo()
+                verifierLibelleEntier(libelle)
+            }
+        verifierLibelleEntier("Ajouter au carnet")
+    }
+
+    @Test
+    fun ciblesTactilesDesFichesFont48dpSansSeRecouvrir() {
+        regle.setContent { AppDeTest() }
+        parcourirFichesEtBoites { verifierCiblesTactiles(it) }
+    }
+
+    /** Ouvre les écrans de la tranche 1 l'un après l'autre et y lance `controler`. */
+    private fun parcourirFichesEtBoites(controler: (String) -> Unit) {
+        regle.onNodeWithTag("produits.ajouter").performClick()
+        controler("Nouveau produit")
+        regle.onNodeWithTag("fiche.nom").saisir("Tofu fumé")
+        regle.onNodeWithTag("fiche.note-bon").performScrollTo().performClick()
+        controler("Nouveau produit rempli")
+        regle.onNodeWithTag("fiche.fermer").performClick()
+        controler("Abandonner les modifications ?")
+        regle.onNodeWithTag("abandon.continuer").performClick()
+        regle.onNodeWithTag("fiche.valider").performClick()
+        attendreLignes(1)
+        controler("Nos produits")
+        regle.onNodeWithTag("produits.ligne").performClick()
+        controler("Fiche produit")
+        regle.onNodeWithTag("fiche.supprimer").performClick()
+        controler("Supprimer ce produit ?")
+        regle.onNodeWithTag("confirmation.supprimer").performScrollTo().performClick()
+        attendreLignes(0)
+        regle.onNodeWithTag("onglets.recettes").performClick()
+        regle.onNodeWithTag("recettes.ajouter").performClick()
+        regle.onNodeWithTag("fiche.source-livre").performScrollTo().performClick()
+        controler("Nouvelle recette")
+    }
+
+    /** L'écriture se fait hors du fil principal. En cas d'échec, le message montre ce qui est à l'écran. */
+    private fun attendreLignes(nombre: Int) = try {
+        regle.waitUntil(5_000) { regle.onAllNodesWithTag("produits.ligne").fetchSemanticsNodes().size == nombre }
+    } catch (e: ComposeTimeoutException) {
+        throw AssertionError("$nombre ligne(s) attendue(s) ; à l'écran :\n" + regle.onAllNodes(isRoot()).printToString(maxDepth = Int.MAX_VALUE), e)
+    }
+
     private fun verifierCiblesTactiles(onglet: String) {
         regle.waitForIdle()
         val minimum = with(regle.density) { 48.dp.toPx() }
-        val cibles = regle.onAllNodes(hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes()
+        // Une boîte ouverte a sa propre racine, au-dessus : elle seule se touche.
+        val racine = regle.onAllNodes(isRoot()).fetchSemanticsNodes().last().id
+        // Arbre fusionné : un élément cliquable y garde toujours son nœud, et la liste masquée sous une
+        // fiche (clearAndSetSemantics) n'y est pas, comme pour un lecteur d'écran.
+        val cibles = regle.onAllNodes(hasClickAction()).fetchSemanticsNodes()
+            .filter { noeud -> generateSequence(noeud) { it.parent }.last().id == racine }
         assertTrue("A11-03 : aucun élément touchable sur l'onglet $onglet", cibles.isNotEmpty())
         cibles.forEach { cible ->
             val zone = cible.touchBoundsInRoot
@@ -111,8 +200,13 @@ class AccessibiliteTest {
                 zone.width >= minimum - 1 && zone.height >= minimum - 1,
             )
         }
-        cibles.forEachIndexed { i, a ->
-            cibles.drop(i + 1).filterNot { b -> parente(a, b) || parente(b, a) }.forEach { b ->
+        // Un élément à moitié défilé garde une zone de 48 dp, comptée au-delà du bord qui le coupe : elle ne s'y
+        // touche pas. Seuls les éléments entiers se comparent.
+        val entieres = cibles.filter {
+            it.boundsInRoot.width >= it.size.width - 1 && it.boundsInRoot.height >= it.size.height - 1
+        }
+        entieres.forEachIndexed { i, a ->
+            entieres.drop(i + 1).filterNot { b -> parente(a, b) || parente(b, a) }.forEach { b ->
                 val commun = a.touchBoundsInRoot.intersect(b.touchBoundsInRoot)
                 assertFalse(
                     "A11-03 : les zones de toucher de ${nom(a)} et de ${nom(b)} se recouvrent sur " +
@@ -158,7 +252,8 @@ class AccessibiliteTest {
      * à 200 % (257 × 84 px pour « Produits » dans les deux cas).
      */
     private fun verifierLibelleEntier(libelle: String) {
-        val noeud = regle.onNodeWithText(libelle, useUnmergedTree = true).fetchSemanticsNode()
+        // Le premier : « Nom de la recette » est aussi le texte d'aide du champ, affiché après son libellé.
+        val noeud = regle.onAllNodesWithText(libelle, useUnmergedTree = true).onFirst().fetchSemanticsNode()
         val resultats = mutableListOf<TextLayoutResult>()
         val action = noeud.config[SemanticsActions.GetTextLayoutResult].action
         assertTrue("Mise en page de « $libelle » illisible", action?.invoke(resultats) == true)
@@ -166,8 +261,9 @@ class AccessibiliteTest {
         (0 until mise.lineCount).forEach { ligne ->
             assertFalse("« $libelle » finit par une ellipse à 200 % (ligne $ligne)", mise.isLineEllipsized(ligne))
             assertTrue(
-                "« $libelle » est coupé à droite à 200 % (ligne $ligne : ${mise.getLineRight(ligne)} px pour ${mise.size.width})",
-                mise.getLineRight(ligne) <= mise.size.width + 1,
+                "« $libelle » est coupé à droite à 200 % (ligne $ligne : ${mise.getLineRight(ligne) - mise.getLineLeft(ligne)} px pour ${mise.size.width})",
+                // Largeur, et non bord droit : un texte centré est placé dans la largeur du paragraphe.
+                mise.getLineRight(ligne) - mise.getLineLeft(ligne) <= mise.size.width + 1,
             )
         }
         assertFalse("« $libelle » est coupé en hauteur à 200 %", mise.didOverflowHeight)

@@ -1,0 +1,96 @@
+-- Base du téléphone : miroir de worker/migrations/0002_synchro.sql, plus la file d'envoi (outbox) et l'état
+-- de la synchro. Contrat : docs/contrat-synchro.md.
+
+CREATE TABLE fiche (
+  id TEXT NOT NULL PRIMARY KEY,
+  entite TEXT NOT NULL
+);
+
+-- Une ligne par champ : `valeur` en JSON, `hlc` de la modification qui l'a posée (SYN-06).
+CREATE TABLE champ (
+  fiche TEXT NOT NULL REFERENCES fiche (id),
+  champ TEXT NOT NULL,
+  valeur TEXT NOT NULL,
+  hlc TEXT NOT NULL,
+  PRIMARY KEY (fiche, champ)
+);
+
+-- Modifications à envoyer, dans l'ordre de `rang` (SYN-03). Une ligne refusée (422) est gardée mais plus
+-- envoyée (ERR-03) ; la suite d'une création refusée est marquée de même.
+CREATE TABLE outbox (
+  rang INTEGER PRIMARY KEY AUTOINCREMENT,
+  id TEXT NOT NULL UNIQUE,
+  entite TEXT NOT NULL,
+  fiche TEXT NOT NULL,
+  hlc TEXT NOT NULL,
+  champs TEXT NOT NULL,
+  refusee INTEGER NOT NULL DEFAULT 0
+);
+
+-- Identifiant de ce téléphone, dernière HLC, écart au serveur, curseur du pull, arrêt de la synchro.
+CREATE TABLE reglage (
+  cle TEXT NOT NULL PRIMARY KEY,
+  valeur TEXT NOT NULL
+);
+
+-- Une fiche supprimée n'a plus que le champ `supprimee` : elle n'a pas de date de création, et sort des listes.
+champsDesFiches:
+SELECT champ.fiche, champ.champ, champ.valeur, champ.hlc
+FROM champ JOIN fiche ON fiche.id = champ.fiche
+WHERE fiche.entite = ?
+  AND EXISTS (SELECT 1 FROM champ AS c WHERE c.fiche = fiche.id AND c.champ = 'creation')
+ORDER BY champ.fiche;
+
+champsDeLaFiche:
+SELECT champ, valeur, hlc FROM champ WHERE fiche = ? ORDER BY champ;
+
+entiteDeLaFiche:
+SELECT entite FROM fiche WHERE id = ?;
+
+champEnPlace:
+SELECT hlc FROM champ WHERE fiche = ? AND champ = ?;
+
+creerFiche:
+INSERT OR IGNORE INTO fiche (id, entite) VALUES (?, ?);
+
+ecrireChamp:
+INSERT OR REPLACE INTO champ (fiche, champ, valeur, hlc) VALUES (?, ?, ?, ?);
+
+effacerChamps:
+DELETE FROM champ WHERE fiche = ?;
+
+ajouterALaFile:
+INSERT INTO outbox (id, entite, fiche, hlc, champs) VALUES (?, ?, ?, ?, ?);
+
+aEnvoyer:
+SELECT * FROM outbox WHERE refusee = 0 ORDER BY rang LIMIT ?;
+
+nombreAEnvoyer:
+SELECT COUNT(*) FROM outbox WHERE refusee = 0;
+
+refusees:
+SELECT outbox.fiche, outbox.entite, outbox.champs FROM outbox WHERE refusee = 1 ORDER BY rang;
+
+refuseesDeLaFiche:
+SELECT champs FROM outbox WHERE refusee = 1 AND fiche = ?;
+
+ligneDeLaFile:
+SELECT * FROM outbox WHERE id = ?;
+
+mettreDeCote:
+UPDATE outbox SET refusee = 1 WHERE id = ?;
+
+mettreLaFicheDeCote:
+UPDATE outbox SET refusee = 1 WHERE fiche = ?;
+
+retirerDeLaFile:
+DELETE FROM outbox WHERE id = ?;
+
+reglage:
+SELECT valeur FROM reglage WHERE cle = ?;
+
+regler:
+INSERT OR REPLACE INTO reglage (cle, valeur) VALUES (?, ?);
+
+oublier:
+DELETE FROM reglage WHERE cle = ?;
