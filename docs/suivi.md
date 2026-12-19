@@ -1,6 +1,6 @@
 # Suivi du travail
 
-Dernière mise à jour : 2026-12-14
+Dernière mise à jour : 2026-12-19
 
 ## En cours
 
@@ -12,7 +12,7 @@ Dernière mise à jour : 2026-12-14
 - Tâche 24 close : tes neuf réponses du 2026-11-29 reportées (voir Fait).
 - Tâche 25 close : tes neuf réponses du 2026-12-14 reportées (voir Fait).
 - Tâche 26 close : tes huit réponses du 2026-12-14 reportées, le §14 n'a plus de point ouvert (voir Fait).
-- Prochaine : tâche 27, l'ordre des tranches de phase 3.
+- Tâche 27 en cours : distribution et nom du User-Agent tranchés le 2026-12-19 (voir Fait) ; l'ordre des tranches, refait après ta réponse, attend ta validation.
 
 ## À faire
 
@@ -24,7 +24,7 @@ Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-
 - Ci-dessous, « point N du §14 » renvoie à docs/criteres.md section 14, « point N d'À trancher » à la section À trancher de ce fichier.
 
 27. **Ordre des tranches de phase 3**, proposé puis validé par toi (ton brief : « Propose l'ordre »). Pas d'identifiant propre : la tâche ordonne toutes les lignes.
-    - Elle place aussi ce que la phase 2 laisse aux tranches : la tâche 7 et le nom de l'app du User-Agent (OFF-02, « à confirmer ») ; le faux serveur OFF (docs/criteres.md:34) et la correspondance d'OFF-03 ; le stockage du jeton dans Keychain et Keystore (docs/cadrage.md:129) ; l'envoi des photos, en-tête de longueur et coût CPU (docs/cadrage.md:118) ; la distribution (comptes, signature, TestFlight, test interne).
+    - Elle place aussi ce que la phase 2 laisse aux tranches : la tâche 7 et le nom de l'app du User-Agent (OFF-02, tranché le 2026-12-19 : « VeganBrain ») ; le faux serveur OFF (docs/criteres.md:34) et la correspondance d'OFF-03 ; le stockage du jeton dans Keychain et Keystore (docs/cadrage.md:129) ; l'envoi des photos, en-tête de longueur et coût CPU (docs/cadrage.md:118) ; la distribution (comptes, signature, TestFlight, test interne), placée dès la première tranche (réponse du 2026-12-19).
     - Fini quand tu as validé l'ordre.
 
 ## Fait
@@ -332,6 +332,11 @@ Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-
    - Aucun test écrit pour les textes : ces tests s'écrivent avant leur code, dans la tranche de phase 3 qui les livre (règle de la phase).
    - Revue Codex du 2026-12-14 (remarque T1-R1) : le 422 du push pouvait porter `refusee: null`, pour un élément du lot qui n'est pas un objet ou n'a pas d'`id` texte, alors qu'ERR-03 et SYN-17 disent que tout 422 désigne sa mutation. Le Worker répond maintenant 400 dans ce cas (worker/src/synchro.ts:101-107), que le client traite comme une requête illisible (ERR-03, ta réponse du 2026-12-08) ; l'`id` reçu, même mal formé, reste nommé en 422. Alignés : docs/contrat-synchro.md:43-48, SYN-17 (docs/criteres.md:191), ERR-03 (docs/criteres.md:166), point 11 du §14 (docs/criteres.md:274), docs/cadrage.md:472. Test W écrit avant le correctif : worker/test/push-refus.test.ts, 7 cas en échec avant (« expected 422 to be 400 »), les tests du Worker verts après, en local (48 avec un cas sur l'ordre du lot). Témoin « push-refus-sans-id-en-422 » ajouté à scripts/ci/tests-worker.sh, rejoué à la main : 7 cas en échec sur le défaut ; la suite et son témoin sont exigés par scripts/ci/resume-tests.py. Relu par un sous-agent sans ma conclusion : deux formulations « 400 réservé à la requête illisible » reprises (docs/criteres.md:191 et :274), cas sur l'ordre du lot et suites exigées ajoutés. Non repris : les 400 du corps non JSON et du lot absent restent sans test (antérieur, SYN-17 vient avec sa tranche), et « Seul le 422 désigne une mutation » de SYN-17 alors que le 403 nomme aussi la mutation (antérieur).
    - Revue Codex du 2026-12-14 (remarque T2-R1) : SYN-17 disait « Seul le 422 désigne une mutation », alors que le 403 du push porte aussi `{ "refusee": "<identifiant de mutation>" }` (docs/contrat-synchro.md:44, worker/src/synchro.ts:122). SYN-17 (docs/criteres.md:191) dit maintenant que le 422 désigne toujours une mutation, que le 403 de SYN-15 la nomme aussi sans que le client la mette de côté (il arrête la synchro, ERR-03), et que le 400 n'en désigne aucune. La note de source d'ERR-03 (docs/criteres.md:166), qui reprenait la même formule, est alignée. Texte seul, aucun code touché.
+- 2026-12-19 : tâche 27, deux de tes trois réponses du 2026-12-19 reportées ; l'ordre reste à valider, la tâche reste dans « À faire ».
+   - Distribution : preuve : ta réponse « Dès la première tranche ». TestFlight et le test interne Google Play se mettent en place avec la première tranche. Elle demande les deux comptes développeur (docs/cadrage.md:454), la signature des deux apps et l'identifiant définitif (`app.veganbrain`, provisoire dans androidApp/build.gradle.kts:16). Reste à trancher avec elle : l'envoi signé vers TestFlight, qui demande des secrets en CI.
+   - Renvois à une « tâche 28 » de distribution, qui n'a jamais existé dans « À faire », corrigés : docs/criteres.md:32 et :34, spikes/maestro/README.md (volet iOS, lignes E). L'entrée du 2026-12-06 plus haut garde le texte de ta demande.
+   - Nom de l'app dans le User-Agent d'Open Food Facts : preuve : ta réponse « VeganBrain (Recommandé) ». OFF-02 (docs/criteres.md:198) : « à confirmer » retiré. Le test U s'écrit avec la tranche du scan.
+   - Ordre des tranches : ta réponse libre écarte les trois ordres proposés le 2026-12-14. Elle demande une première tranche faite du cœur de l'app : ajouter, lister, modifier et supprimer des produits puis des recettes, avec le minimum d'infos et une description de recette qui peut citer un produit ; les suivantes augmentent les capacités « de bout en bout ». Nouvelle proposition posée en question le même jour.
 
 ## À trancher
 
