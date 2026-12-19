@@ -234,6 +234,7 @@ Sur Android, Maestro lit un `testTag` par le sélecteur `id:` quand la racine Co
 | `produits.ligne`, `recettes.ligne` | Lignes de liste ; l'élément visé se choisit ensuite par son texte | LIS-07, SUP-01 |
 | `liste.supprimer` | « Supprimer » révélé au glissement | SUP-01 |
 | `recettes.ajouter` | « + » de Recettes | LIS-10 |
+| `liste.non-synchronise` | Indicateur « Non synchronisé », sous le titre de la liste | ERR-03 |
 | `scan.fermer`, `scan.saisir-nom`, `scan.saisir-code` | Fermer, « Saisir le nom à la main », « Saisir le code-barres » | SCN-11, SCN-13, SCN-16 |
 | `saisie-code.champ`, `saisie-code.valider`, `saisie-code.message` | Saisie manuelle du code-barres et son message d'erreur | SCN-16 |
 | `scan-connu.autre`, `scan-connu.voir-fiche`, `scan-connu.fermer` | Boutons et « Fermer » de « Déjà dans le carnet » | SCN-05 |
@@ -241,6 +242,7 @@ Sur Android, Maestro lit un `testTag` par le sélecteur `id:` quand la racine Co
 | `fiche.encart-off`, `fiche.lien-odbl` | Encart et lien OFF du produit prérempli | SCN-07, FPR-13 |
 | `fiche.encart-hors-reseau` | Encart du produit scanné hors réseau | SCN-09 |
 | `fiche.nom`, `fiche.avis` | Champs nom et avis | FPR-06, FPR-11, RCT-02 |
+| `fiche.marque`, `fiche.ajustements` | Champs « Marque » et « Nos ajustements » | FPR-03, FPR-11, RCT-05 |
 | `fiche.photo`, `fiche.photo-changer`, `fiche.photo-prendre`, `fiche.photo-choisir`, `fiche.mention-photo` | Photo, ses boutons, mention « Photo Open Food Facts, CC BY-SA » | FPR-09, FPR-10 |
 | `fiche.rappel-prevu`, `fiche.rappel-message`, `fiche.rappel-reglages` | Ligne « Rappel prévu », message « notifications refusées » et son lien | RAP-10, RAP-12 |
 | `fiche.lien-ligne` | Ligne d'un lien ; l'élément visé se choisit par son texte | LIE-01, LIE-05, LIE-07 |
