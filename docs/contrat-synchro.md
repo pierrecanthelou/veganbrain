@@ -16,7 +16,7 @@ Code : `worker/src/synchro.ts`, `worker/src/validation.ts`, schéma `worker/migr
 
 ## `POST /sync/push`
 
-Corps :
+Corps. L'exemple crée une fiche ; une modification ne porte que les champs modifiés, sans `creation`, par exemple `{ "note": "super" }` :
 
 ```json
 {
@@ -27,7 +27,7 @@ Corps :
       "entite": "produit",
       "fiche": "<UUID de la fiche>",
       "hlc": "001797148800000-00001-appareil-a",
-      "champs": { "note": "bon" }
+      "champs": { "nom": "Steak végétal au poivre", "note": "bon", "creation": true }
     }
   ]
 }
