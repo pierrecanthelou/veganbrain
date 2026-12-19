@@ -295,8 +295,8 @@ struct BoiteConfirmation: View {
                 .accessibilityIdentifier(suppression ? "confirmation.annuler" : "abandon.continuer")
                 BoutonPlein(
                     libelle: boite.confirmer,
-                    fond: suppression ? palette.danger : palette.menthe,
-                    texte: suppression ? palette.surface : palette.encreSurCouleur,
+                    fond: palette.danger, // les deux font perdre quelque chose (README, Danger)
+                    texte: palette.surface,
                     palette: palette
                 ) { envoyer(CarnetIntentionConfirmer.shared) }
                     .accessibilityIdentifier(suppression ? "confirmation.supprimer" : "abandon.abandonner")

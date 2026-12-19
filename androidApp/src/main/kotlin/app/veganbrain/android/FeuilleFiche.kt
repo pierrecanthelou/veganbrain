@@ -363,8 +363,8 @@ private fun BoiteConfirmation(boite: Boite, envoyer: (CarnetIntention) -> Unit) 
                 ) { envoyer(CarnetIntention.FermerBoite) }
                 Bouton(
                     boite.confirmer,
-                    fond = (if (suppression) palette.danger else palette.menthe).compose,
-                    texte = if (suppression) palette.surface else palette.encreSurCouleur,
+                    fond = palette.danger.compose, // les deux font perdre quelque chose (README, Danger)
+                    texte = palette.surface,
                     modifier = poids.testTag(if (suppression) "confirmation.supprimer" else "abandon.abandonner"),
                 ) { envoyer(CarnetIntention.Confirmer) }
             }
