@@ -3,4 +3,21 @@
     <string name="app_name">VeganBrain</string>
     <string name="onglet_produits">Produits</string>
     <string name="onglet_recettes">Recettes</string>
+    <string name="titre_produits">Nos produits</string>
+    <string name="titre_recettes">Nos recettes</string>
+    <string name="ajouter_produit">Ajouter un produit</string>
+    <string name="ajouter_recette">Ajouter une recette</string>
+    <string name="non_synchronise">Non synchronisé</string>
+    <string name="supprimer">Supprimer</string>
+    <string name="fermer">Fermer</string>
+    <string name="nom_produit">Nom du produit</string>
+    <string name="aide_nom_produit">Ce qui est écrit sur l\'emballage</string>
+    <string name="marque">Marque</string>
+    <string name="notre_note">Notre note</string>
+    <string name="avis">Notre avis</string>
+    <string name="aide_avis">Goût, texture, à racheter ou non…</string>
+    <string name="nom_recette">Nom de la recette</string>
+    <string name="source">D\'où vient-elle ?</string>
+    <string name="ajustements">Nos ajustements</string>
+    <string name="aide_ajustements">Ce qu\'on a remplacé ou changé</string>
 </resources>

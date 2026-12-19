@@ -19,7 +19,7 @@ import org.junit.runner.RunWith
  * Le réglage passe par DeviceConfigurationOverride.DarkMode, qui fournit une Configuration en mode nuit
  * à LocalConfiguration, que lit isSystemInDarkTheme() : le même canal que le réglage du système.
  * Valeurs attendues recopiées de docs/design/tokens.json:19-20 (et non lues dans Jetons, pour ne pas
- * comparer le thème à lui-même). Le pixel lu est au centre de l'écran, dans la zone de contenu vide ;
+ * comparer le thème à lui-même). Le pixel lu est au centre de l'écran, sous le texte du carnet vide ;
  * il changera quand le dégradé fond-haut → fond-bas remplacera ce repli (README, Couleurs).
  */
 @RunWith(AndroidJUnit4::class)
@@ -37,7 +37,7 @@ class ThemeSystemeTest {
     private fun verifierFond(sombre: Boolean, attendu: Int) {
         regle.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.DarkMode(sombre)) {
-                AppVegan()
+                AppDeTest()
             }
         }
         val image = regle.onRoot().captureToImage().asAndroidBitmap()

@@ -38,6 +38,7 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
+    implementation(libs.kotlinx.coroutines.core)
 
     // Tests d'écran natif (niveau N, docs/criteres.md:27), sur émulateur : A11-08.
     androidTestImplementation(platform(libs.compose.bom))

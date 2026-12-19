@@ -105,8 +105,8 @@ temoin "a11y-bouton-sans-nom" \
     "androidApp/src/main/kotlin/app/veganbrain/android/MainActivity.kt" \
     "AccessibiliteTest" \
     "SpeakableTextPresentCheck" \
-    "Box(Modifier.fillMaxSize().padding(marges))" \
-    "Box(Modifier.fillMaxSize().padding(marges)) { Box(Modifier.size(48.dp).clickable {}) }" \
+    "EcranListe(etat, etatOnglets.courant) { carnet.envoyer(it) }" \
+    "Box(Modifier.size(48.dp).clickable {})" \
     "import androidx.compose.foundation.layout.Box" \
     "import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
@@ -116,27 +116,21 @@ import androidx.compose.ui.unit.dp"
 # A11-06 : le libellé des onglets est rétréci à 60 dp ; à 200 %, « Produits » passe sur deux lignes, et
 # verifierLibelleEntier doit le voir (le cas à 100 % reste vert).
 temoin "a11y-libelle-coupe" \
-    "androidApp/src/main/kotlin/app/veganbrain/android/MainActivity.kt" \
+    "androidApp/src/main/kotlin/app/veganbrain/android/BarreOnglets.kt" \
     "AccessibiliteTest" \
     "un mot est coup" \
-    "label = { Text(libelle) }," \
-    "label = { Text(libelle, modifier = Modifier.width(60.dp)) }," \
-    "import androidx.compose.foundation.layout.Box" \
-    "import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.width
-import androidx.compose.ui.unit.dp"
+    "Text(libelle(onglet), style" \
+    "Text(libelle(onglet), Modifier.width(60.dp), style"
 
 # A11-03 : deux cibles voisines de 24 dp, nommées pour que le nom accessible ne soit pas en cause. Compose
 # agrandit chacune jusqu'à 48 dp, mais leurs zones de toucher se recouvrent. Deux témoins sur ce défaut :
 # le contrôle propre à la taille (ciblesTactilesDesOngletsFont48dpSansSeRecouvrir, motif sans accent comme
 # le précédent) et le TouchTargetSizeCheck des contrôles ATF, qui le signale aussi (essai du 2026-12-06).
-cibles_avant="Box(Modifier.fillMaxSize().padding(marges))"
-cibles_apres="Box(Modifier.fillMaxSize().padding(marges)) {
-            Row(Modifier.padding(24.dp)) {
+cibles_avant="EcranListe(etat, etatOnglets.courant) { carnet.envoyer(it) }"
+cibles_apres="Row(Modifier.padding(24.dp)) {
                 Box(Modifier.size(24.dp).clickable {}.semantics { contentDescription = \"Cible A\" })
                 Box(Modifier.size(24.dp).clickable {}.semantics { contentDescription = \"Cible B\" })
-            }
-        }"
+            }"
 cibles_imports="import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
