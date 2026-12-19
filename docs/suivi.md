@@ -12,20 +12,48 @@ Dernière mise à jour : 2026-12-19
 - Tâche 24 close : tes neuf réponses du 2026-11-29 reportées (voir Fait).
 - Tâche 25 close : tes neuf réponses du 2026-12-14 reportées (voir Fait).
 - Tâche 26 close : tes huit réponses du 2026-12-14 reportées, le §14 n'a plus de point ouvert (voir Fait).
-- Tâche 27 en cours : distribution et nom du User-Agent tranchés le 2026-12-19 (voir Fait) ; l'ordre des tranches, refait après ta réponse, attend ta validation.
+- Tâche 27 close : ordre des six tranches de la phase 3 fixé par toi le 2026-12-19 (voir Fait).
+- Tâche 28 à commencer : une question attend ta réponse, la façon dont la tranche 1 parle au serveur.
 
 ## À faire
 
-Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-22), découpée le 2026-11-26 et commencée par le squelette (tâche 8, close le 2026-11-27). Closes : tâches 8 à 26 (voir Fait).
-- Périmètre : chaque niveau de test (U, C, W, E, N, A, mutation) tourne sur un squelette, prouvé par quelques vrais critères au vert ; les choix d'outils, les spikes et les points de docs/criteres.md §14 sont tranchés. Exception : aucun critère E n'est faisable sur des onglets vides ; le niveau E n'est donc prouvé que par un flux technique en CI.
-- Les tests de chaque autre critère, dont les flux E2E des quatre parcours critiques (docs/cadrage.md:396 : scan, création, suppression avec confirmation, hors-ligne), s'écrivent avant leur code, dans la tranche de phase 3 qui les livre. Le contrat de synchro n'est écrit que pour ce dont les premiers tests C et W ont besoin.
+Phase 3, l'app tranche par tranche, dans l'ordre que tu as fixé le 2026-12-19 : le cœur, en magasin, photos, retrouver et relier, rappels, partager. Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-22) : toutes ses tâches, 8 à 27, sont closes (voir Fait).
+- Une tranche n'est finie que lorsque ses lignes de docs/criteres.md passent (docs/criteres.md:5). Une ligne à cheval sur plusieurs tranches est comptée dans la dernière ; les tranches d'avant en livrent et en testent leur part. Une ligne qu'on ne peut pas vérifier en entier sans l'autre téléphone ou l'autre personne finit donc à la tranche 6. L'ordre et les noms des tranches sont les tiens ; leur contenu reprend ma question du 2026-12-19, et la répartition des lignes est un choix annoncé.
+- Ne sont dans aucune tranche, parce que leur test passe déjà : LIS-08 (tâche 8 ; son contrôle d'accessibilité suit les A11), SYN-14 (tâche 19) et SYN-13 (tâche 22). SYN-06, CHR-04 et SCN-16 ont une partie de leurs tests. Les lignes A11-01 à A11-12 se vérifient dans chaque tranche, sur les écrans qu'elle livre.
+- Les tests de chaque critère, dont les flux E2E des quatre parcours critiques (docs/cadrage.md:396 : scan, création, suppression avec confirmation, hors-ligne), s'écrivent avant leur code, dans la tranche qui les livre. Le contrat de synchro (docs/contrat-synchro.md) se complète de même.
+- Chaque tranche est livrée sur les deux plateformes, par TestFlight et le test interne Google Play.
 - Sans Mac, tout ce qui touche iOS se construit et se teste sur les runners macOS de GitHub Actions. Chaque push passe par ton feu vert : le travail iOS est regroupé en aussi peu de pushes que possible.
-- Secrets : sur ta demande du 2026-11-26 (« un script, pas une ia »), un script d'installation, lancé par toi, demande chaque secret et le range à sa place : fichier local ignoré par Git, secrets Wrangler du Worker (docs/cadrage.md:155), secrets GitHub (docs/cadrage.md:157). Aucune IA ne voit ni ne manipule un secret. Le script est créé à la tâche 8 avec le premier secret ; chaque tâche qui introduit un secret l'y ajoute, et son « Fini quand » comprend ce passage du script.
-- Ci-dessous, « point N du §14 » renvoie à docs/criteres.md section 14, « point N d'À trancher » à la section À trancher de ce fichier.
+- Secrets : sur ta demande du 2026-11-26 (« un script, pas une ia »), un script d'installation, lancé par toi, demande chaque secret et le range à sa place : fichier local ignoré par Git, secrets Wrangler du Worker (docs/cadrage.md:155), secrets GitHub (docs/cadrage.md:157). Aucune IA ne voit ni ne manipule un secret. Chaque tâche qui introduit un secret l'ajoute au script, et son « Fini quand » comprend ce passage du script.
+- Ci-dessous, « point N d'À trancher » renvoie à la section À trancher de ce fichier.
 
-27. **Ordre des tranches de phase 3**, à proposer, puis à valider par toi (ton brief : « Propose l'ordre »). Pas d'identifiant propre : la tâche ordonne toutes les lignes.
-    - Elle place aussi ce que la phase 2 laisse aux tranches : la tâche 7 et le nom de l'app du User-Agent (OFF-02, tranché le 2026-12-19 : « VeganBrain ») ; le faux serveur OFF (docs/criteres.md:34) et la correspondance d'OFF-03 ; le stockage du jeton dans Keychain et Keystore (docs/cadrage.md:129) ; l'envoi des photos, en-tête de longueur et coût CPU (docs/cadrage.md:118) ; la distribution (comptes, signature, TestFlight, test interne), placée dès la première tranche (réponse du 2026-12-19).
-    - Fini quand tu as validé l'ordre.
+28. **Tranche 1, le cœur** : ajouter, lister, modifier et supprimer des produits et des recettes, enregistrés sur le serveur (ta réponse du 2026-12-19 : « Par REST j'entends vers le serveur »).
+    - Produit : nom, marque, note, avis. Recette : nom, source (Insta, Livre ou Adaptée, sans ses champs de détail), note, et « Nos ajustements », qui sert de description et peut citer un produit en toutes lettres (ta réponse du 2026-12-19). Obligatoires dès ici : le nom d'un produit ; le nom, la source et la note d'une recette ; sans eux, le bouton est grisé (FPR-06, RCT-02). Suppression depuis la fiche, avec sa boîte de confirmation ; boîte « Abandonner les modifications ? ».
+    - Serveur : mise en ligne du Worker et de sa base D1 (worker/wrangler.jsonc), création du carnet et de ses membres (sans elle, le serveur refuse tout envoi : docs/contrat-synchro.md:3 et :44), recettes et suppressions, qu'il ne connaît pas encore, jeton d'appareil rangé dans Keychain et Keystore (docs/cadrage.md:129, stockage à sourcer).
+    - Distribution : comptes développeur (docs/cadrage.md:454), signature, TestFlight, test interne Google Play ; mutation lancée avant chaque version (docs/cadrage.md:411).
+    - Lignes : LIS-02, LIS-03, LIS-07, LIS-10, FPR-02, FPR-03, RCT-07. Selon ta réponse à la question ci-dessous, ici ou à la tranche 2 : SYN-02, SYN-04, SYN-11, SYN-15, ERR-04.
+    - Provisoire, jusqu'à la tranche nommée : le « + » des produits ouvre « Nouveau produit » et non le scan, et « Fermer » y ramène à la liste (LIS-09, FPR-12 ; tranche 2) ; la liste vide ne parle pas de code-barres (LIS-11 ; tranche 2) ; la boîte de suppression ne parle ni de photo ni de liens (SUP-03 ; tranches 3 et 4).
+    - À trancher au début : base sur le téléphone et routes de synchro, ou routes REST en ligne (question posée le 2026-12-19), et avec elle ce que l'app montre sans réseau ou sur un refus du serveur (ERR-03 est comptée à la tranche 4, mais sa part hors photos et liens est due dès que la synchro tourne) ; façon dont le téléphone reçoit son jeton, qu'aucune ligne de docs/criteres.md ne décrit ; envoi signé vers TestFlight, qui demande des secrets en CI ; identifiants définitifs des deux apps (androidApp/build.gradle.kts:17, iosApp/project.yml:57) ; contour `bordure` (point 13 d'À trancher), puisque les premiers champs apparaissent ici.
+    - Fini quand ses lignes passent et que tu as ajouté, modifié et supprimé un produit et une recette sur iPhone par TestFlight et sur Android par le test interne, avec les données retrouvées sur le serveur.
+29. **Tranche 2, en magasin** : scan ou saisie du code-barres, « Déjà dans le carnet », fiche préremplie par Open Food Facts, catégorie et lieu d'achat. Sans réseau, la fiche se complète au retour du réseau.
+    - Vient de la phase 2 : adresse de contact (tâche 7) et nom « VeganBrain » du User-Agent (OFF-02), faux serveur Open Food Facts et scanner simulé du build de test (docs/criteres.md:32 et :34), correspondance des champs d'OFF-03, focus du lien ODbL (point 17 d'À trancher).
+    - Lignes : LIS-01, LIS-04, LIS-09, SCN-01 à SCN-03, SCN-05 à SCN-08, SCN-10 à SCN-13, SCN-15, SCN-16, FPR-04, FPR-11, FPR-13, SUP-06, ERR-01, ERR-02, OFF-01 à OFF-03. S'y ajoutent SYN-02, SYN-04, SYN-11, SYN-15 et ERR-04 si ta réponse à la question de la tâche 28 les place ici.
+    - Provisoire : le formulaire n'a ni photo (tranche 3) ni bloc de rappel (tranche 5).
+    - Fini quand ses lignes passent et qu'un vrai produit scanné entre dans le carnet, sur iPhone et sur Android (SCN-02, test manuel).
+30. **Tranche 3, photos** : photos prises ou choisies par vous, ou venues d'Open Food Facts, réduites par l'app puis envoyées dans R2.
+    - Vient de la phase 2 : en-tête de longueur de l'envoi et coût CPU (docs/cadrage.md:118) ; prise de photo simulée du build de test (docs/criteres.md:34). R2 demande une souscription, à activer par toi (docs/cadrage.md:95).
+    - À trancher au début : la vignette des listes montre-t-elle la photo ? LIS-01 ne le dit pas ; si oui, la ligne finit ici et non à la tranche 2.
+    - Lignes : FPR-10, SYN-12, SYN-16, OFF-05.
+    - Fini quand ses lignes passent et qu'une photo prise hors réseau avec ton téléphone arrive dans R2 au retour du réseau.
+31. **Tranche 4, retrouver et relier** : recherche, filtres par note, détails de la source d'une recette, liens entre recettes et produits, glissement pour supprimer.
+    - Lignes : CHR-01 à CHR-08, LIS-05, LIS-11, FPR-01, FPR-05, FPR-06, RCT-01, RCT-02, RCT-04, RCT-06, LIE-01 à LIE-06, SUP-01, SUP-02, SUP-04, SUP-05, SYN-03, SYN-10, SYN-17, ERR-03.
+    - Fini quand ses lignes passent.
+32. **Tranche 5, rappels** : « Me rappeler de le noter », par notification locale.
+    - Lignes : RAP-01 à RAP-05, RAP-09 à RAP-12, SCN-09, FPR-12.
+    - Fini quand ses lignes passent et que les contrôles manuels de RAP-03 et RAP-09 sont faits sur tes téléphones.
+33. **Tranche 6, partager** : le même carnet pour deux personnes.
+    - Contenu à confirmer au début de la tranche. Ta réponse du 2026-12-19 : « Je pense qu'en 6 ce sera plutôt création de compte et que les données soient associées à un compte, mais on a le temps de voir. » Rien n'est tranché : le jeton par appareil tient jusque-là, et docs/cadrage.md:133-138 prévoit déjà de passer à une connexion Apple ou Google dans certains cas. À sourcer si ce sont des comptes : les points du Parking qui les concernent (suppression du compte dans l'app, règles de connexion des stores).
+    - Lignes, telles qu'écrites pour deux téléphones sur un carnet, à revoir si le contenu change : LIS-06, SCN-04, SCN-14, FPR-07 à FPR-09, RCT-03, RCT-05, RAP-06 à RAP-08, RAP-13, LIE-07, SUP-03, SYN-01, SYN-05 à SYN-09, OFF-04.
+    - Fini quand tu as confirmé son contenu et que ses lignes, revues si besoin, passent.
 
 ## Fait
 
@@ -337,6 +365,14 @@ Phase 2, « socle qualité, avant les fonctionnalités » (ton brief du 2026-11-
    - Renvois à une « tâche 28 » de distribution, qui n'a jamais existé dans « À faire », corrigés : docs/criteres.md:32 et :34, spikes/maestro/README.md (volet iOS, lignes E). L'entrée du 2026-12-06 plus haut garde le texte de ta demande.
    - Nom de l'app dans le User-Agent d'Open Food Facts : preuve : ta réponse « VeganBrain (Recommandé) ». OFF-02 (docs/criteres.md:198) : « à confirmer » retiré. Le test U s'écrit avec la tranche du scan.
    - Ordre des tranches : ta réponse libre écarte les trois ordres proposés le 2026-12-14. Elle demande une première tranche faite du cœur de l'app : ajouter, lister, modifier et supprimer des produits puis des recettes, avec le minimum d'infos et une description de recette qui peut citer un produit ; les suivantes augmentent les capacités « de bout en bout ». Nouvelle proposition posée en question le même jour.
+- 2026-12-19 : **tâche 27 close** : ordre des tranches de la phase 3, fixé par toi. Toutes les tâches de la phase 2 sont closes.
+   - Ordre : preuve : ta réponse « L'ordre que je propose plus cohérent à mes yeux : 1. Le coeur, 2. En magasin, 3. Photos, 4. Retrouver et relier, 5. Rappels, 6. Partager. Avec cette évolution les fonctions les plus évolutives et qui pourraient disparaitre sont à la fin. » Il remplace celui que je proposais (partage en 3, photos en 6). Une tâche par tranche, 28 à 33.
+   - Serveur dès la tranche 1 : preuve : même réponse, « Par REST j'entends vers le serveur. » J'avais proposé une tranche 1 sans serveur : la mise en ligne du Worker et le jeton d'appareil y entrent donc. Reste ouvert : par les routes de synchro, dont le serveur n'a qu'un premier état, ou par des routes REST, question posée le même jour (tâche 28).
+   - Comptes : même réponse, « on a le temps de voir ». Rien n'est changé dans docs/cadrage.md ; le contenu de la tranche 6 se confirme à son début (tâche 33).
+   - Description d'une recette : preuve : ta réponse « « Nos ajustements » sert de description (Recommandé) ». Aucun champ ni critère ajouté ; RCT-05 (docs/criteres.md:133) ne change pas.
+   - Répartition des lignes : refaite pour ton ordre, chaque ligne de docs/criteres.md placée une seule fois (contrôle par script), sauf A11-01 à A11-12, communes à toutes les tranches, et LIS-08, SYN-13 et SYN-14, déjà testées. Choix annoncé, à contester si besoin. Relue par un sous-agent sans ma conclusion : création du carnet, champs obligatoires, erreurs de synchro et lignes conditionnelles de la tranche 2 ajoutés ; RAP-13 passée de la tranche 5 à la 6.
+   - Ce que la phase 2 laissait aux tranches est placé : jeton dans Keychain et Keystore et distribution en 28 ; adresse de contact, nom du User-Agent, faux serveur Open Food Facts et OFF-03 en 29 ; envoi des photos en 30.
+   - Renvois à la tâche 27 pour la mise en ligne et la distribution, dans worker/wrangler.jsonc et .github/workflows/mutation.yml (commentaires) : ils visent maintenant la tâche 28.
 
 ## À trancher
 
