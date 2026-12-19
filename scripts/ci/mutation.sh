@@ -7,6 +7,9 @@
 #    (« Mutation score of N is below threshold of 70 ») : sinon le seuil ne protège rien.
 # 2. Le vrai passage, avec tous les tests. Son rapport reste dans shared/build/reports/pitest/.
 #
+# Un téléchargement refusé (Maven Central répond parfois 429 aux runners partagés : run 50259779670) est
+# retenté, deux fois au plus. Un score sous le seuil ou un test en échec ne l'est jamais.
+#
 # Journaux dans build/mutation/ ; score écrit dans le résumé du job quand GITHUB_STEP_SUMMARY existe.
 
 set -uo pipefail
@@ -15,9 +18,30 @@ sortie="build/mutation"
 mkdir -p "$sortie"
 echec=0
 
+# pitest <journal> [options Gradle…] : code de sortie de Gradle dans `code`. --refresh-dependencies : sans
+# elle, Gradle peut garder en cache l'absence d'un module.
+pitest() {
+    local journal="$1" essai
+    shift
+    for essai in 1 2 3; do
+        if [ "$essai" -eq 1 ]; then
+            ./gradlew :shared:pitest "$@" 2>&1 | tee "$journal"
+        else
+            ./gradlew :shared:pitest --refresh-dependencies "$@" 2>&1 | tee "$journal"
+        fi
+        code="${PIPESTATUS[0]}"
+        if [ "$code" -eq 0 ] || [ "$essai" -eq 3 ] ||
+            ! grep -qE "was not found in any of the following sources|Could not (resolve|GET|HEAD) " "$journal"; then
+            return
+        fi
+        echo "::warning::Dépendances non téléchargées (essai $essai sur 3), nouvel essai dans $((essai * ATTENTE)) s"
+        sleep "$((essai * ATTENTE))"
+    done
+}
+ATTENTE="${ATTENTE:-60}"
+
 echo "::group::Témoin du seuil"
-./gradlew :shared:pitest "-PtestsMutation=app.veganbrain.design.*" 2>&1 | tee "$sortie/temoin.log"
-code="${PIPESTATUS[0]}"
+pitest "$sortie/temoin.log" "-PtestsMutation=app.veganbrain.design.*"
 echo "::endgroup::"
 if [ "$code" -ne 0 ] && grep -qE "Mutation score of [0-9]+ is below threshold of 70" "$sortie/temoin.log"; then
     temoin="mordu (code $code, score sous le seuil)"
@@ -27,8 +51,7 @@ else
     echec=1
 fi
 
-./gradlew :shared:pitest 2>&1 | tee "$sortie/pitest.log"
-code="${PIPESTATUS[0]}"
+pitest "$sortie/pitest.log"
 score="$(grep -aE '^>> Generated [0-9]+ mutations Killed' "$sortie/pitest.log" | tail -1)"
 if [ "$code" -ne 0 ]; then
     echo "::error::Mutation du domaine : échec (code $code). ${score:-score absent}"
