@@ -342,12 +342,12 @@ Non essayé, comme sous Android : la prise d'une photo et la lecture d'un code-b
 
 ### Lignes E : ce qui est tranché
 
-Ta décision du 2026-12-06 pour la caméra : **scanner simulé**, puis **vérification manuelle par TestFlight** une fois la tâche 28 (distribution) faite. Les autres lignes suivent les résultats ci-dessus. Le détail est dans `docs/criteres.md:32` et `docs/criteres.md:34`.
+Ta décision du 2026-12-06 pour la caméra : **scanner simulé**, puis **vérification manuelle par TestFlight** une fois la distribution en place (dès la première tranche de la phase 3, réponse du 2026-12-19). Les autres lignes suivent les résultats ci-dessus. Le détail est dans `docs/criteres.md:32` et `docs/criteres.md:34`.
 
 | Lignes | Niveau E sur les deux plateformes | Reste manuel |
 |---|---|---|
-| Scan (SCN-02 et les parcours qui partent d'un code lu) | Le build de test remplace la caméra par un scanner simulé, qui livre un code fixé par le flux au même point d'entrée qu'une lecture réelle. « Saisir le code-barres » reste le chemin propre de SCN-16 | SCN-02 : lecture d'un vrai code par la caméra, sur ton iPhone par TestFlight, une fois la tâche 28 faite |
-| Photo prise (FPR-09) | Même principe : la prise de photo est simulée dans le build de test | Prise d'une vraie photo, par TestFlight, une fois la tâche 28 faite |
+| Scan (SCN-02 et les parcours qui partent d'un code lu) | Le build de test remplace la caméra par un scanner simulé, qui livre un code fixé par le flux au même point d'entrée qu'une lecture réelle. « Saisir le code-barres » reste le chemin propre de SCN-16 | SCN-02 : lecture d'un vrai code par la caméra, sur ton iPhone par TestFlight, une fois la distribution en place |
+| Photo prise (FPR-09) | Même principe : la prise de photo est simulée dans le build de test | Prise d'une vraie photo, par TestFlight, une fois la distribution en place |
 | RAP-04, RAP-12, SCN-12 | Maestro, chaque autorisation nommée dans `launchApp` ; `unset` pour voir la boîte, `deny` pour partir d'un refus. Ne jamais compter sur le défaut, qui n'a pas le même effet sur les deux plateformes | — |
 | RAP-07 | Maestro : volet ouvert par glissement sous Android, bannière touchée sous iOS | — |
 | CHR-01, SCN-04, SCN-09, FPR-08 (hors réseau) | Inchangé : `setAirplaneMode` sous Android, coupure du build de test sous iOS | — |
