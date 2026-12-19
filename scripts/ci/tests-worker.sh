@@ -199,6 +199,14 @@ temoin "syn17-sans-validation" \
     "if (!estObjet(champs) || !champsValides(entite, champs)) return null;" \
     "if (!estObjet(champs) || Object.keys(champs).length === 0) return null;"
 
+# SYN-17 : une fiche se crée sans sa `creation` ; aucun téléphone ne l'afficherait (revue Codex T1-R1 du 2026-12-19).
+temoin "syn17-fiche-sans-creation" \
+    "worker/src/synchro.ts" \
+    "syn17" \
+    "SYN-17 : statut sans création" \
+    "if (!connue && m.champs.creation !== true) return Response.json({ refusee: m.id }, { status: 422 });" \
+    ""
+
 {
     echo '<?xml version="1.0" encoding="UTF-8"?>'
     echo "<testsuite name=\"temoins\" tests=\"$total\" failures=\"$((total - mordus))\" errors=\"0\" skipped=\"0\">"

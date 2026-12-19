@@ -16,7 +16,7 @@ CREATE TABLE champ (
 );
 
 -- Modifications à envoyer, dans l'ordre de `rang` (SYN-03). Une ligne refusée (422) est gardée mais plus
--- envoyée (ERR-03).
+-- envoyée (ERR-03) ; la suite d'une création refusée est marquée de même.
 CREATE TABLE outbox (
   rang INTEGER PRIMARY KEY AUTOINCREMENT,
   id TEXT NOT NULL UNIQUE,
@@ -71,8 +71,17 @@ SELECT COUNT(*) FROM outbox WHERE refusee = 0;
 refusees:
 SELECT outbox.fiche, outbox.entite, outbox.champs FROM outbox WHERE refusee = 1 ORDER BY rang;
 
+refuseesDeLaFiche:
+SELECT champs FROM outbox WHERE refusee = 1 AND fiche = ?;
+
+ligneDeLaFile:
+SELECT * FROM outbox WHERE id = ?;
+
 mettreDeCote:
 UPDATE outbox SET refusee = 1 WHERE id = ?;
+
+mettreLaFicheDeCote:
+UPDATE outbox SET refusee = 1 WHERE fiche = ?;
 
 retirerDeLaFile:
 DELETE FROM outbox WHERE id = ?;

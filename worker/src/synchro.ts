@@ -110,15 +110,18 @@ export async function pousser(requete: Request, db: D1Database, appareil: Appare
   if (mutations.length === 0) return Response.json({ acceptees: [], heure: Date.now() });
 
   // Un lot qui vise un carnet dont l'utilisateur n'est pas membre est refusé en entier, rien n'est écrit
-  // (SYN-15).
+  // (SYN-15). De même si une fiche inconnue arrive sans sa `creation` : sans date d'ajout (LIS-06), aucun
+  // téléphone ne l'afficherait (SYN-17).
   const siens = await carnetsDe(db, appareil.utilisateur);
   const existantes = await carnetsDesFiches(db, [...new Set(mutations.map((m) => m.fiche))]);
   for (const m of mutations) {
     // Une fiche créée par ce lot prend le carnet de sa première mutation.
-    if (!existantes.has(m.fiche)) existantes.set(m.fiche, m.carnet);
+    const connue = existantes.has(m.fiche);
+    if (!connue) existantes.set(m.fiche, m.carnet);
     if (!siens.has(m.carnet) || existantes.get(m.fiche) !== m.carnet) {
       return Response.json({ refusee: m.id }, { status: 403 });
     }
+    if (!connue && m.champs.creation !== true) return Response.json({ refusee: m.id }, { status: 422 });
   }
 
   // Séquences : le compteur avance d'un coup du nombre de champs du lot ; le i-ème champ reçoit

@@ -168,6 +168,67 @@ class SynchroTest {
         assertEquals(3, depot.produits.first().size)
     }
 
+    /**
+     * ERR-03 : création refusée, la suite de la fiche n'est pas envoyée, qu'elle soit déjà en file ou écrite
+     * après ; les autres fiches partent (revue Codex T1-R1 du 2026-12-19).
+     */
+    @Test
+    fun laSuiteDUneCreationRefuseeNePartPas() = runTest {
+        var refusee: String? = null
+        val (depot, synchro) = monter { chemin, corps, _ ->
+            when {
+                chemin == "/sync/pull" -> pageVide()
+                refusee == null -> {
+                    refusee = ids(corps).first()
+                    respond("""{"refusee":"$refusee"}""", HttpStatusCode.UnprocessableEntity)
+                }
+                else -> accuser(corps)
+            }
+        }
+        val un = depot.ajouter("Un")
+        depot.modifier(un, mapOf("note" to JsonPrimitive("bon")))
+        depot.ajouter("Deux")
+        val deux = depot.lot().last().id
+        assertEquals(Issue.Reussie, synchro.synchroniser())
+        assertEquals(listOf(deux), ids(recues.last { it.chemin == "/sync/push" }.corps), "ERR-03 : suite déjà en file")
+
+        recues.clear()
+        depot.modifier(un, mapOf("note" to JsonPrimitive("super")))
+        assertEquals(listOf("Un"), depot.etatSynchro.first().refusees)
+        depot.supprimer(un)
+        assertEquals(Issue.Reussie, synchro.synchroniser())
+        assertEquals(listOf("/sync/pull"), recues.map { it.chemin }, "ERR-03 : suite écrite après le refus")
+        val etat = depot.etatSynchro.first()
+        assertEquals(false, etat.enAttente)
+        assertEquals(listOf("Un"), etat.refusees, "une seule fois, sous son nom, même supprimée")
+    }
+
+    /** ERR-03 : une modification refusée, elle, ne retient pas les suivantes de la même fiche. */
+    @Test
+    fun laSuiteDUneModificationRefuseePart() = runTest {
+        var refusee: String? = null
+        val (depot, synchro) = monter { chemin, corps, _ ->
+            when {
+                chemin == "/sync/pull" -> pageVide()
+                refusee == null -> {
+                    refusee = ids(corps)[1]
+                    respond("""{"refusee":"$refusee"}""", HttpStatusCode.UnprocessableEntity)
+                }
+                else -> accuser(corps)
+            }
+        }
+        val un = depot.ajouter("Un")
+        depot.modifier(un, mapOf("avis" to JsonPrimitive("Trop salé.")))
+        depot.modifier(un, mapOf("note" to JsonPrimitive("bon")))
+        val attendues = depot.lot().map { it.id }
+        assertEquals(Issue.Reussie, synchro.synchroniser())
+        assertEquals(
+            listOf(attendues.first(), attendues.last()),
+            ids(recues.last { it.chemin == "/sync/push" }.corps),
+        )
+        assertEquals(listOf("Un"), depot.etatSynchro.first().refusees)
+    }
+
     /** ERR-03 : un 400 arrête la synchro jusqu'à une nouvelle version de l'app. */
     @Test
     fun uneErreurDeLAppAttendLaVersionSuivante() = runTest {

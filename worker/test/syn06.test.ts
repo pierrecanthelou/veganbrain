@@ -24,7 +24,7 @@ async function deuxClientsEtUneFiche() {
   clientA.modifier(
     carnet,
     fiche,
-    { nom: "Steak végétal au poivre", marque: "Les Prés Verts", note: "super", lieu_achat: "Supermarché" },
+    { nom: "Steak végétal au poivre", marque: "Les Prés Verts", note: "super", lieu_achat: "Supermarché", creation: true },
     MATIN,
   );
   await clientA.synchroniser();
@@ -37,6 +37,7 @@ const ATTENDU = {
   marque: "Les Prés Verts",
   note: "bon",
   lieu_achat: "Marché du samedi",
+  creation: true,
 };
 
 async function attendreConvergence(carnet: string, fiche: string, clientA: ClientSimule, clientB: ClientSimule) {

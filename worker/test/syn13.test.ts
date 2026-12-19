@@ -21,8 +21,8 @@ async function deuxCarnets() {
   // Une fiche dans chaque carnet, écrite par un appareil du carnet.
   const ficheK1 = crypto.randomUUID();
   const ficheK2 = crypto.randomUUID();
-  client1.modifier(k1, ficheK1, { nom: "Steak végétal au poivre", note: "super" }, MATIN);
-  client2.modifier(k2, ficheK2, { nom: "Râpé végétal façon emmental", note: "bon" }, MATIN);
+  client1.modifier(k1, ficheK1, { nom: "Steak végétal au poivre", note: "super", creation: true }, MATIN);
+  client2.modifier(k2, ficheK2, { nom: "Râpé végétal façon emmental", note: "bon", creation: true }, MATIN);
   await client1.pousser();
   await client2.pousser();
   // Sans ces deux fiches sur le serveur, l'absence de fuite ne prouverait rien.
@@ -42,7 +42,7 @@ describe("SYN-13 : un appareil ne reçoit que les données de ses carnets", () =
     expect(
       recus.filter((c) => c.fiche === ficheK1).map((c) => c.champ).sort(),
       "SYN-13 : changements de K1 reçus par l'appareil de K1",
-    ).toEqual(["nom", "note"]);
+    ).toEqual(["creation", "nom", "note"]);
     expect(recus.every((c) => c.carnet === k1), "SYN-13 : carnet des changements reçus").toBe(true);
   });
 
@@ -53,7 +53,7 @@ describe("SYN-13 : un appareil ne reçoit que les données de ses carnets", () =
 
     const fuite = recus.filter((c) => c.carnet === k2 || c.fiche === ficheK2);
     expect(fuite, "SYN-13 : changements du carnet K2 reçus par l'appareil de K1").toEqual([]);
-    expect(recus.length, "SYN-13 : changements de K1 reçus par l'appareil de K1").toBe(2);
+    expect(recus.length, "SYN-13 : changements de K1 reçus par l'appareil de K1").toBe(3);
   });
 
   it("l'appareil de K2 ne reçoit rien de K1", async () => {
@@ -63,7 +63,7 @@ describe("SYN-13 : un appareil ne reçoit que les données de ses carnets", () =
 
     const fuite = recus.filter((c) => c.carnet === k1 || c.fiche === ficheK1);
     expect(fuite, "SYN-13 : changements du carnet K1 reçus par l'appareil de K2").toEqual([]);
-    expect(recus.filter((c) => c.fiche === ficheK2).length, "SYN-13 : changements de K2 reçus par l'appareil de K2").toBe(2);
+    expect(recus.filter((c) => c.fiche === ficheK2).length, "SYN-13 : changements de K2 reçus par l'appareil de K2").toBe(3);
   });
 
   it("un membre des deux carnets reçoit les deux", async () => {

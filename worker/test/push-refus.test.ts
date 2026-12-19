@@ -19,7 +19,7 @@ function mutationValide(carnet: string, appareil: string): Record<string, unknow
     entite: "produit",
     fiche: crypto.randomUUID(),
     hlc: `001797148800000-00001-${appareil}`,
-    champs: { note: "bon" },
+    champs: { note: "bon", creation: true },
   };
 }
 

@@ -71,7 +71,7 @@ export interface MutationTest {
   champs: Record<string, unknown>;
 }
 
-// Mutation valide par défaut, dont le test change ce qu'il éprouve.
+// Mutation valide par défaut, la création d'une fiche, dont le test change ce qu'il éprouve.
 export function mutation(carnet: string, appareil: string, autres: Partial<MutationTest> = {}): MutationTest {
   return {
     id: suffixe("mutation"),
@@ -79,7 +79,7 @@ export function mutation(carnet: string, appareil: string, autres: Partial<Mutat
     entite: "produit",
     fiche: crypto.randomUUID(),
     hlc: `001797148800000-00001-${appareil}`,
-    champs: { note: "bon" },
+    champs: { note: "bon", creation: true },
     ...autres,
   };
 }

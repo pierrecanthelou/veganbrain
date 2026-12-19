@@ -125,6 +125,7 @@ PROFILS = {
             "syn15-sans-controle": "témoin de syn15 (carnet non contrôlé)",
             "syn17": "SYN-17",
             "syn17-sans-validation": "témoin de syn17 (valeurs non validées)",
+            "syn17-fiche-sans-creation": "témoin de syn17 (fiche créée sans sa création)",
         },
     },
 }

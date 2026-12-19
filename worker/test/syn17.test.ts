@@ -9,8 +9,10 @@ async function essayer(entite: string, champs: Record<string, unknown>) {
   const utilisateur = suffixe("utilisateur");
   const carnet = await creerCarnet("carnet", [utilisateur]);
   const { jeton, appareil } = await enroler("appareil", utilisateur);
-  const visee = mutation(carnet, appareil, { entite, champs });
-  const reponse = await envoyer(jeton, [mutation(carnet, appareil), visee]);
+  // La fiche est créée juste avant, dans le même lot : seule la valeur éprouvée peut faire refuser la mutation.
+  const creation = mutation(carnet, appareil, { entite, champs: { creation: true } });
+  const visee = mutation(carnet, appareil, { entite, fiche: creation.fiche, hlc: `001797148800000-00002-${appareil}`, champs });
+  const reponse = await envoyer(jeton, [creation, visee]);
   return { reponse, visee, etat: await etatDuServeur(carnet) };
 }
 
@@ -73,6 +75,44 @@ describe("SYN-17 : valeurs acceptées", () => {
   ])("%s", async (_cas, entite, champs) => {
     const { reponse, visee, etat } = await essayer(entite, champs);
     expect(reponse.status, "SYN-17 : statut").toBe(200);
-    expect(etat[visee.fiche], "SYN-17 : écrit tel quel").toEqual(champs);
+    expect(etat[visee.fiche], "SYN-17 : écrit tel quel").toEqual({ creation: true, ...champs });
+  });
+});
+
+// Revue Codex T1-R1 du 2026-12-19 : sans `creation`, la fiche n'a pas de date d'ajout (LIS-06) et le téléphone
+// ne l'affiche pas. Le serveur refuse donc de créer une fiche par une mutation qui ne la porte pas.
+describe("SYN-17 : première mutation d'une fiche", () => {
+  async function appareilEtCarnet() {
+    const utilisateur = suffixe("utilisateur");
+    const carnet = await creerCarnet("carnet", [utilisateur]);
+    return { carnet, ...(await enroler("appareil", utilisateur)) };
+  }
+
+  it.each<[string, Record<string, unknown>]>([
+    ["modification", { note: "bon" }],
+    ["suppression", { supprimee: true }],
+  ])("%s d'une fiche inconnue : 422 qui la nomme, rien n'est écrit", async (_cas, champs) => {
+    const { carnet, jeton, appareil } = await appareilEtCarnet();
+    const orpheline = mutation(carnet, appareil, { champs });
+
+    const reponse = await envoyer(jeton, [mutation(carnet, appareil), orpheline]);
+
+    expect(reponse.status, "SYN-17 : statut sans création").toBe(422);
+    expect(await reponse.json()).toEqual({ refusee: orpheline.id });
+    expect(await etatDuServeur(carnet), "SYN-17 : rien d'écrit").toEqual({});
+  });
+
+  it("modification placée avant la création dans le lot : 422 ; après elle, ou dans un lot suivant : 200", async () => {
+    const { carnet, jeton, appareil } = await appareilEtCarnet();
+    const creation = mutation(carnet, appareil);
+    const suite = mutation(carnet, appareil, { fiche: creation.fiche, hlc: `001797148800000-00002-${appareil}`, champs: { note: "super" } });
+
+    const alEnvers = await envoyer(jeton, [suite, creation]);
+    expect(alEnvers.status, "SYN-17 : statut sans création").toBe(422);
+    expect(await alEnvers.json()).toEqual({ refusee: suite.id });
+
+    expect((await envoyer(jeton, [creation, suite])).status).toBe(200);
+    expect((await envoyer(jeton, [{ ...suite, id: suffixe("mutation"), hlc: `001797148800000-00003-${appareil}`, champs: { avis: "Bon." } }])).status).toBe(200);
+    expect(await etatDuServeur(carnet)).toEqual({ [creation.fiche]: { creation: true, note: "super", avis: "Bon." } });
   });
 });

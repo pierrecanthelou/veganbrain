@@ -5,48 +5,48 @@
       "nom": "SYN-06 : champs différents, les deux gardés",
       "entite": "produit",
       "ecritures": [
-        { "instant": 1000, "compteur": 0, "appareil": "a", "champs": { "nom": "Steak végétal au poivre", "note": "super", "lieu_achat": "" } },
+        { "instant": 1000, "compteur": 0, "appareil": "a", "champs": { "nom": "Steak végétal au poivre", "note": "super", "lieu_achat": "", "creation": true } },
         { "instant": 3000, "compteur": 0, "appareil": "b", "champs": { "lieu_achat": "Marché du samedi" } },
         { "instant": 2000, "compteur": 0, "appareil": "a", "champs": { "note": "bon" } }
       ],
-      "attendu": { "nom": "Steak végétal au poivre", "note": "bon", "lieu_achat": "Marché du samedi" }
+      "attendu": { "nom": "Steak végétal au poivre", "note": "bon", "lieu_achat": "Marché du samedi", "creation": true }
     },
     {
       "nom": "SYN-05 : même champ, la plus récente gagne même arrivée en premier",
       "entite": "produit",
       "ecritures": [
-        { "instant": 1000, "compteur": 0, "appareil": "a", "champs": { "avis": "" } },
+        { "instant": 1000, "compteur": 0, "appareil": "a", "champs": { "avis": "", "creation": true } },
         { "instant": 3000, "compteur": 0, "appareil": "b", "champs": { "avis": "Celui de B" } },
         { "instant": 2000, "compteur": 0, "appareil": "a", "champs": { "avis": "Celui de A" } }
       ],
-      "attendu": { "avis": "Celui de B" }
+      "attendu": { "avis": "Celui de B", "creation": true }
     },
     {
       "nom": "SYN-05 : même instant, le compteur départage",
       "entite": "produit",
       "ecritures": [
-        { "instant": 1000, "compteur": 2, "appareil": "a", "champs": { "avis": "Compteur 2" } },
+        { "instant": 1000, "compteur": 2, "appareil": "a", "champs": { "avis": "Compteur 2", "creation": true } },
         { "instant": 1000, "compteur": 1, "appareil": "b", "champs": { "avis": "Compteur 1" } }
       ],
-      "attendu": { "avis": "Compteur 2" }
+      "attendu": { "avis": "Compteur 2", "creation": true }
     },
     {
       "nom": "SYN-05 : HLC égales, l'appareil le plus grand gagne, arrivé en premier",
       "entite": "produit",
       "ecritures": [
-        { "instant": 1000, "compteur": 1, "appareil": "b", "champs": { "avis": "Celui de B" } },
+        { "instant": 1000, "compteur": 1, "appareil": "b", "champs": { "avis": "Celui de B", "creation": true } },
         { "instant": 1000, "compteur": 1, "appareil": "a", "champs": { "avis": "Celui de A" } }
       ],
-      "attendu": { "avis": "Celui de B" }
+      "attendu": { "avis": "Celui de B", "creation": true }
     },
     {
       "nom": "SYN-05 : HLC égales, l'appareil le plus grand gagne, arrivé en dernier",
       "entite": "produit",
       "ecritures": [
-        { "instant": 1000, "compteur": 1, "appareil": "a", "champs": { "avis": "Celui de A" } },
+        { "instant": 1000, "compteur": 1, "appareil": "a", "champs": { "avis": "Celui de A", "creation": true } },
         { "instant": 1000, "compteur": 1, "appareil": "b", "champs": { "avis": "Celui de B" } }
       ],
-      "attendu": { "avis": "Celui de B" }
+      "attendu": { "avis": "Celui de B", "creation": true }
     },
     {
       "nom": "SYN-08 : modification plus récente après une suppression, la fiche reste supprimée",
@@ -72,11 +72,11 @@
       "nom": "RCT-03 : le bloc source se remplace en entier",
       "entite": "recette",
       "ecritures": [
-        { "instant": 1000, "compteur": 0, "appareil": "a", "champs": { "note": "bon", "source": { "type": "insta", "lien": "https://www.instagram.com/p/abc" } } },
+        { "instant": 1000, "compteur": 0, "appareil": "a", "champs": { "note": "bon", "source": { "type": "insta", "lien": "https://www.instagram.com/p/abc" }, "creation": true } },
         { "instant": 2000, "compteur": 0, "appareil": "a", "champs": { "source": { "type": "livre", "page": "84" } } },
         { "instant": 3000, "compteur": 0, "appareil": "b", "champs": { "source": { "type": "insta", "lien": "https://www.instagram.com/p/def" } } }
       ],
-      "attendu": { "note": "bon", "source": { "type": "insta", "lien": "https://www.instagram.com/p/def" } }
+      "attendu": { "note": "bon", "source": { "type": "insta", "lien": "https://www.instagram.com/p/def" }, "creation": true }
     }
   ]
 }

@@ -46,7 +46,7 @@ Corps :
 | les deux | `supprimee` | `true`, seul champ de sa mutation |
 
 - Les mutations s'appliquent dans l'ordre du lot, en une seule transaction D1 (`batch()`, https://developers.cloudflare.com/d1/worker-api/d1-database/, modifiée le 2026-12-08 : « D1 runs the statements in order in one SQLite transaction and commits them together »).
-- Une fiche inconnue est créée dans le carnet de la mutation. Chaque champ n'est écrit que si l'HLC de la mutation dépasse celle de la valeur en place ; les autres champs de la fiche ne bougent pas.
+- Une fiche inconnue est créée dans le carnet de la mutation, qui doit porter `creation` ; sinon 422, car sans date d'ajout aucun téléphone ne l'afficherait (revue Codex du 2026-12-19). Chaque champ n'est écrit que si l'HLC de la mutation dépasse celle de la valeur en place ; les autres champs de la fiche ne bougent pas.
 - Chaque champ du lot consomme une séquence serveur, croissante dans l'ordre du lot. Un champ non écrit (HLC perdante) garde la sienne inutilisée : les séquences ont des trous, et un client ne doit rien en déduire.
 - Renvoyer un lot déjà appliqué est sans effet : une HLC égale ne dépasse pas celle en place. Le serveur accuse de nouveau toutes ses mutations (SYN-03).
 - Réponse 200 : `{ "acceptees": ["<identifiant de mutation>", …], "heure": 1797148800000 }`. `heure` est celle du serveur, en millisecondes : le téléphone en déduit l'écart de son horloge (SYN-05). Le client retire ces lignes de son outbox. Une mutation acceptée peut n'avoir rien écrit : champ dont l'HLC perd le départage, fiche supprimée, ou fiche créée entre-temps dans un autre carnet par une requête concurrente (garde `WHERE EXISTS` de l'écriture).
@@ -58,7 +58,7 @@ Refus, rien n'est écrit :
 | 400 | Corps qui n'est pas du JSON, sans tableau `mutations`, ou dont un élément du lot n'a pas d'`id` texte (pas un objet, `id` absent ou d'un autre type) : aucune mutation à désigner | vide |
 | 403 | Une mutation vise un carnet dont l'utilisateur n'est pas membre, ou une fiche d'un autre carnet (SYN-15) | `{ "refusee": "<identifiant de mutation>" }` |
 | 413 | Lot de plus de 100 mutations (contrôlé avant la forme des mutations) ou de plus de 500 champs | vide |
-| 422 | Mutation qui n'a pas la forme ci-dessus (identifiants, fiche hors UUID, entité inconnue, HLC mal formée ou d'un autre appareil, `champs` vide) ou dont un champ ou une valeur n'est pas dans la table ci-dessus (SYN-17) | `{ "refusee": "<identifiant de mutation>" }`, l'`id` reçu tel quel, même mal formé : tout 422 désigne une mutation (ERR-03, SYN-17) |
+| 422 | Mutation qui n'a pas la forme ci-dessus (identifiants, fiche hors UUID, entité inconnue, HLC mal formée ou d'un autre appareil, `champs` vide) ou dont un champ ou une valeur n'est pas dans la table ci-dessus (SYN-17), ou qui vise une fiche inconnue sans porter `creation`, suppression comprise | `{ "refusee": "<identifiant de mutation>" }`, l'`id` reçu tel quel, même mal formé : tout 422 désigne une mutation (ERR-03, SYN-17) |
 
 Choix annoncés : les bornes du lot, 100 mutations et 500 champs, soit au plus 601 instructions dans le batch d'écriture, plus une par suppression (701 au plus). C'est un garde-fou contre un envoi aberrant : un `batch()` ne compte que pour une requête dans la limite de 1 000 par invocation (docs/cadrage.md:94). Le code 413 pour un lot trop grand. Le 400 pour un élément sans `id` texte (revue Codex du 2026-12-14), et le premier élément invalide du lot décide du code.
 

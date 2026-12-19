@@ -79,7 +79,8 @@ internal class Depot(
         EtatSynchro(
             enAttente = nombre.single() > 0,
             arret = arret.singleOrNull()?.let(::lireArret),
-            refusees = refusees.map { nomDe(it.fiche, it.entite, it.champs) }.distinct(),
+            // Une fois par fiche, par sa première ligne : celle d'une création porte le nom, même après suppression.
+            refusees = refusees.distinctBy { it.fiche }.map { nomDe(it.fiche, it.entite, it.champs) }.distinct(),
         )
     }
 
@@ -120,7 +121,16 @@ internal class Depot(
         }
     }
 
-    suspend fun mettreDeCote(id: String): Unit = withContext(contexte) { requetes.mettreDeCote(id) }
+    /**
+     * Garde une mutation refusée sans plus l'envoyer (ERR-03). Si c'est la création d'une fiche, toute la suite de
+     * la fiche est mise de côté avec elle : le serveur ne connaît pas la fiche et refuserait chaque ligne.
+     */
+    suspend fun mettreDeCote(id: String): Unit = withContext(contexte) {
+        base.transaction {
+            val ligne = requetes.ligneDeLaFile(id).executeAsOneOrNull() ?: return@transaction
+            if (porteLaCreation(ligne.champs)) requetes.mettreLaFicheDeCote(ligne.fiche) else requetes.mettreDeCote(id)
+        }
+    }
 
     /** Applique une page du pull et avance le curseur, ensemble. */
     suspend fun recevoir(changements: List<Changement>, curseur: Long, heure: Long): Unit = withContext(contexte) {
@@ -153,8 +163,12 @@ internal class Depot(
         val hlc = Hlc.suivante(lire(HLC)?.let(Hlc::lire), horloge, appareil()).toString()
         champs.forEach { (champ, valeur) -> poser(entite, id, champ, valeur, hlc) }
         requetes.regler(HLC, hlc)
-        requetes.ajouterALaFile(nouvelIdentifiant(), entite, id, hlc, JsonObject(champs).toString())
+        val mutation = nouvelIdentifiant()
+        requetes.ajouterALaFile(mutation, entite, id, hlc, JsonObject(champs).toString())
+        if (requetes.refuseesDeLaFiche(id).executeAsList().any(::porteLaCreation)) requetes.mettreDeCote(mutation)
     }
+
+    private fun porteLaCreation(champs: String): Boolean = CREATION in Json.parseToJsonElement(champs).jsonObject
 
     /**
      * Fusion par champ : l'HLC la plus grande gagne (SYN-05, SYN-06). Une pierre tombale efface la fiche et

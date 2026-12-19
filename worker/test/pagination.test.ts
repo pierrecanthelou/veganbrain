@@ -23,7 +23,7 @@ async function appareilAvecChangements(): Promise<string> {
   const client = new ClientSimule(appareil, jeton, appelerLeWorker);
   // Deux champs par fiche : un lot de 60 mutations, sous la borne de 100.
   for (let i = 0; i < CHANGEMENTS / 2; i += 1) {
-    client.modifier(carnet, crypto.randomUUID(), { nom: `Produit ${i}`, note: "bon" }, Date.UTC(2026, 11, 13, 8));
+    client.modifier(carnet, crypto.randomUUID(), { nom: `Produit ${i}`, creation: true }, Date.UTC(2026, 11, 13, 8));
   }
   await client.pousser();
   return jeton;
