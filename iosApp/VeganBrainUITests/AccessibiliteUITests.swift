@@ -1,7 +1,7 @@
 import XCTest
 
 /// Accessibilité automatisée (niveau A, docs/criteres.md:26), tâche 16 : audit d'accessibilité de XCUITest
-/// sur les deux onglets du squelette, toutes catégories (`.all` : description des éléments, zone de
+/// sur les deux onglets, les deux fiches et la boîte d'abandon, toutes catégories (`.all` : description des éléments, zone de
 /// toucher, contraste, Dynamic Type, texte coupé…).
 ///
 /// `performAccessibilityAudit(for:_:)` : iOS 17 et plus (iosApp/project.yml), apparu avec Xcode 15
@@ -34,6 +34,29 @@ final class AccessibiliteUITests: XCTestCase {
             "Après un toucher sur Recettes, Recettes doit être l'onglet courant"
         )
         try auditer(app, ecran: "Recettes")
+    }
+
+    @MainActor
+    func testLesFichesEtLaBoitePassentLAudit() throws {
+        let app = XCUIApplication()
+        app.launch()
+        for (onglet, section) in [("onglets.produits", "produits"), ("onglets.recettes", "recettes")] {
+            let bouton = app.buttons[onglet]
+            XCTAssertTrue(bouton.waitForExistence(timeout: 15), "\(onglet) introuvable")
+            bouton.tap()
+            let ajouter = app.buttons["\(section).ajouter"]
+            XCTAssertTrue(ajouter.waitForExistence(timeout: 5), "\(section).ajouter introuvable")
+            ajouter.tap()
+            let note = app.buttons["fiche.note-bon"]
+            XCTAssertTrue(note.waitForExistence(timeout: 5), "La fiche de \(section) ne s'ouvre pas")
+            try auditer(app, ecran: "fiche de \(section)")
+            note.tap()
+            app.buttons["fiche.fermer"].tap()
+            let abandonner = app.buttons["abandon.abandonner"]
+            XCTAssertTrue(abandonner.waitForExistence(timeout: 5), "La boîte d'abandon ne s'ouvre pas")
+            try auditer(app, ecran: "boîte d'abandon de \(section)")
+            abandonner.tap()
+        }
     }
 
     @MainActor

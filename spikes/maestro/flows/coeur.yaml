@@ -1,8 +1,8 @@
 # Parcours de la tranche 1 (tâche 28), le même sur les deux plateformes : ajouter, rouvrir, abandonner
 # et supprimer un produit, puis ajouter une recette. LIS-07, LIS-10, FPR-06, FPR-08, FPR-11, FPR-12, RCT-01,
 # RCT-02, RCT-06, SUP-02 à SUP-05, sur les parts de la tranche 1.
-# `scrollUntilVisible` avant un choix : le clavier ouvert peut le masquer. Pas de `hideKeyboard`, qui
-# envoie un retour sous Android et ouvrirait la boîte de FPR-11.
+# Les choix se touchent avant la saisie d'un texte : le clavier ouvert les masquerait. Pas de
+# `hideKeyboard`, qui envoie un retour sous Android et ouvrirait la boîte de FPR-11.
 appId: ${APP_ID}
 ---
 - launchApp:
@@ -15,13 +15,10 @@ appId: ${APP_ID}
 - assertNotVisible:
     id: fiche.supprimer
 - tapOn:
+    id: fiche.note-super
+- tapOn:
     id: fiche.nom
 - inputText: Tofu fume
-- scrollUntilVisible:
-    element:
-      id: fiche.note-super
-- tapOn:
-    id: fiche.note-super
 - tapOn:
     id: fiche.valider
 - assertVisible:
@@ -63,21 +60,15 @@ appId: ${APP_ID}
 - tapOn:
     id: recettes.ajouter
 - tapOn:
-    id: fiche.nom
-- inputText: Dahl
-- scrollUntilVisible:
-    element:
-      id: fiche.source-livre
-- tapOn:
     id: fiche.source-livre
+- tapOn:
+    id: fiche.note-bon
 - assertVisible:
     id: fiche.valider
     enabled: false
-- scrollUntilVisible:
-    element:
-      id: fiche.note-bon
 - tapOn:
-    id: fiche.note-bon
+    id: fiche.nom
+- inputText: Dahl
 - tapOn:
     id: fiche.valider
 - assertVisible:

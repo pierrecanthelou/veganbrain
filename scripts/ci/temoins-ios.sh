@@ -80,7 +80,7 @@ temoin "jetons-fond-clair" \
 # LIS-08, navigation : toucher un onglet n'envoie plus l'intention ; l'onglet ne devient pas courant.
 temoin "lis08-navigation" \
     "iosApp/VeganBrain/EcranPrincipal.swift" \
-    "presenter.envoyer(intention: OngletsIntentionChoisir(onglet: onglet))" \
+    "onglets.envoyer(intention: OngletsIntentionChoisir(onglet: onglet))" \
     "_ = onglet" \
     "VeganBrainUITests/OngletsUITests" \
     "VeganBrainUITests.OngletsUITests"
@@ -99,8 +99,8 @@ temoin "lis08-marque" \
 # pas celui d'une autre assertion. Si l'audit échoue déjà sur l'app intacte, tests.xml rend la CI rouge.
 temoin "a11y-bouton-sans-nom-ios" \
     "iosApp/VeganBrain/EcranPrincipal.swift" \
-    $'        palette.fond.ignoresSafeArea()\n    }' \
-    $'        palette.fond.ignoresSafeArea()\n            .overlay { Button {} label: { Circle().fill(palette.encre).frame(width: 48, height: 48) } }\n    }' \
+    $'            .background(palette.fond.ignoresSafeArea())' \
+    $'            .background(palette.fond.ignoresSafeArea())\n            .overlay { Button {} label: { Circle().fill(palette.encre).frame(width: 48, height: 48) } }' \
     "VeganBrainUITests/AccessibiliteUITests" \
     "VeganBrainUITests.AccessibiliteUITests" \
     "AUDIT-PROBLEME"

@@ -21,6 +21,7 @@ on:
       - 'iosApp/**'
       - 'shared/**'
       - 'docs/design/tokens.json' # lu par la génération des jetons du module partagé
+      - 'docs/cas-fusion.json' # lu par FusionTest
       - 'gradle/**'
       - '*.gradle.kts'
       - 'gradle.properties'
@@ -86,7 +87,7 @@ jobs:
       - name: Build et lancement de l'app sur simulateur
         run: bash scripts/ci/lancer-app-ios.sh
 
-      - name: Tests de l'app (jetons Swift, XCUITest LIS-08, audit d'accessibilité)
+      - name: Tests de l'app (jetons Swift, XCUITest, audit d'accessibilité)
         run: bash scripts/ci/tester-app-ios.sh
 
       # Maestro 2.12.1, même version et même empreinte que la CI Linux. Java 17 vient de setup-java.
@@ -99,7 +100,7 @@ jobs:
       # 50 min au plus, pour laisser au job (90 min) le temps des témoins et des rapports. Le script
       # s'arrête de lui-même avant (BUDGET_SPIKE, 40 min) : au-delà du délai, GitHub marque l'étape en
       # échec mais laisse Maestro tourner en tâche de fond, pendant les témoins (run 47557929770).
-      - name: Maestro sur simulateur (flux onglets, spike iOS)
+      - name: Maestro sur simulateur (flux onglets et coeur, spike iOS)
         continue-on-error: true
         timeout-minutes: 50
         env:

@@ -11,7 +11,9 @@ Suites exigées (docs/suivi.md, tâche 11) :
 - RechercheTest : CHR-04, CodeBarresTest : clé de contrôle de SCN-16 (jvmTest, tâche 17)
 - ThemeSystemeTest : A11-08 (connectedDebugAndroidTest)
 - AccessibiliteTest : A11-03 et A11-06, contrôles ATF, taille des zones de toucher et police à 200 % (connectedDebugAndroidTest, tâche 16)
-- flux Maestro « onglets » (spikes/maestro/flows/onglets.yaml)
+- DepotTest, SynchroTest, RepriseTest, FusionTest et CarnetPresenterTest (jvmTest), FicheTest
+  (connectedDebugAndroidTest) : tranche 1, tâche 28
+- flux Maestro « onglets » et « coeur » (spikes/maestro/flows/)
 - témoins a11y-bouton-sans-nom, a11y-libelle-coupe, a11y-cibles-trop-petites et a11y-cibles-trop-petites-atf (scripts/ci/temoins-android.sh, tâche 16), qui doivent avoir fait échouer leur test
 
 Profil ios (tâches 12 et 13) : les mêmes tests de commonTest sur simulateur (iosSimulatorArm64Test),
@@ -19,7 +21,8 @@ le lancement de l'app SwiftUI (scripts/ci/lancer-app-ios.sh), ses tests (scripts
 - JetonsTests : couleurs Swift générées égales à docs/design/tokens.json
 - OngletsUITests : LIS-08 en XCUITest
 - AccessibiliteUITests : audit d'accessibilité XCUITest sur les deux onglets (tâche 16)
-le flux Maestro « onglets » sur simulateur (scripts/ci/maestro-ios.sh, tâche 14),
+- CoeurUITests : parcours de la tranche 1 (tâche 28)
+les flux Maestro « onglets » et « coeur » sur simulateur (scripts/ci/maestro-ios.sh, tâche 14),
 et leurs témoins (scripts/ci/temoins-ios.sh), qui doivent tous avoir fait échouer leur test.
 
 Profil worker (tâches 19, 22 et 28) : les suites Vitest du Worker « syn14 » (SYN-14, niveau W), « syn06 »
@@ -47,9 +50,16 @@ PROFILS = {
             "ContrastesTest": "A11-01",
             "RechercheTest": "CHR-04",
             "CodeBarresTest": "SCN-16, clé de contrôle",
+            "DepotTest": "base du téléphone, file d'envoi (SYN-02)",
+            "SynchroTest": "push puis pull, erreurs (SYN-11, ERR-03)",
+            "RepriseTest": "délais de reprise (ERR-04)",
+            "FusionTest": "cas de fusion communs (docs/cas-fusion.json)",
+            "CarnetPresenterTest": "listes, fiches et boîtes",
             "ThemeSystemeTest": "A11-08",
             "AccessibiliteTest": "A11-03, A11-06",
+            "FicheTest": "parcours de la tranche 1",
             "onglets": "flux Maestro",
+            "coeur": "flux Maestro, parcours de la tranche 1",
             "a11y-bouton-sans-nom": "témoin d'AccessibiliteTest (nom accessible)",
             "a11y-libelle-coupe": "témoin d'AccessibiliteTest (libellé à 200 %)",
             "a11y-cibles-trop-petites": "témoin d'AccessibiliteTest (zones de toucher, A11-03)",
@@ -70,11 +80,18 @@ PROFILS = {
             "ContrastesTest": "A11-01",
             "RechercheTest": "CHR-04",
             "CodeBarresTest": "SCN-16, clé de contrôle",
+            "DepotTest": "base du téléphone, file d'envoi (SYN-02)",
+            "SynchroTest": "push puis pull, erreurs (SYN-11, ERR-03)",
+            "RepriseTest": "délais de reprise (ERR-04)",
+            "FusionTest": "cas de fusion communs (docs/cas-fusion.json)",
+            "CarnetPresenterTest": "listes, fiches et boîtes",
             "lancement": "app SwiftUI lancée",
             "JetonsTests": "jetons Swift = tokens.json",
             "OngletsUITests": "LIS-08, XCUITest",
+            "CoeurUITests": "parcours de la tranche 1, XCUITest",
             "AccessibiliteUITests": "audit d'accessibilité, XCUITest",
             "onglets": "flux Maestro",
+            "coeur": "flux Maestro, parcours de la tranche 1",
             "jetons-fond-clair": "témoin de JetonsTests",
             "lis08-navigation": "témoin d'OngletsUITests",
             "lis08-marque": "témoin d'OngletsUITests",

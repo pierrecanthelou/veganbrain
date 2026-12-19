@@ -4,117 +4,143 @@ import SwiftUI
 // leur passage entre contextes d'isolation, dont l'itérateur du StateFlow (SkieSwiftFlowIterator).
 @preconcurrency import Partage
 
-/// Écran principal : deux onglets, Produits et Recettes, comme `EcranPrincipal` de MainActivity.kt.
-/// L'état vient d'OngletsPresenter, commun aux deux plateformes ; la vue n'envoie que des intentions.
+/// Écran principal : les deux listes, la barre d'onglets et la fiche ouverte, comme `EcranPrincipal` de
+/// MainActivity.kt. L'état vient des présentateurs communs ; les vues n'envoient que des intentions.
 struct EcranPrincipal: View {
-    // Squelette : l'état n'est pas encore conservé à la mort du processus, comme sous Android.
-    @State private var presenter: OngletsPresenter
-    @State private var etat: OngletsEtat
-    // Un chemin typé par onglet (NavigationStack(path:root:), docs/cadrage.md:440) : chaque onglet
-    // garde sa pile quand on change d'onglet.
-    @State private var cheminProduits: [Route] = []
-    @State private var cheminRecettes: [Route] = []
+    let onglets: OngletsPresenter
+    let carnet: CarnetPresenter
+    @State private var etatOnglets: OngletsEtat
+    @State private var etat: CarnetEtat
     @Environment(\.colorScheme) private var apparence
+    @Environment(\.accessibilityReduceMotion) private var sansMouvement
 
-    init() {
-        let presenter = OngletsPresenter()
-        _presenter = State(initialValue: presenter)
-        _etat = State(initialValue: presenter.etat.value)
+    init(onglets: OngletsPresenter, carnet: CarnetPresenter) {
+        self.onglets = onglets
+        self.carnet = carnet
+        _etatOnglets = State(initialValue: onglets.etat.value)
+        _etat = State(initialValue: carnet.etat.value)
     }
 
     var body: some View {
         // Le thème suit le réglage du système (A11-08), avec les jetons de tokens.json.
         let palette = apparence == .dark ? Jetons.sombre : Jetons.clair
-        VStack(spacing: 0) {
-            switch etat.courant {
-            case .produits:
-                NavigationStack(path: $cheminProduits) { EcranVide(palette: palette) }
-            case .recettes:
-                NavigationStack(path: $cheminRecettes) { EcranVide(palette: palette) }
+        ZStack {
+            VStack(spacing: 0) {
+                EcranListe(etat: etat, entite: entiteCourante, palette: palette, envoyer: envoyer)
+                BarreOnglets(etat: etatOnglets, palette: palette) { onglet in
+                    onglets.envoyer(intention: OngletsIntentionChoisir(onglet: onglet))
+                } ajouter: {
+                    envoyer(CarnetIntentionAjouter(entite: entiteCourante))
+                }
+                .padding(.horizontal, Jetons.Espacements.space4)
+                .padding(.vertical, Jetons.Espacements.space2)
             }
-            BarreOnglets(etat: etat, palette: palette) { onglet in
-                presenter.envoyer(intention: OngletsIntentionChoisir(onglet: onglet))
+            .background(palette.fond.ignoresSafeArea())
+            // Sous une feuille ouverte, la liste reste visible mais sort de l'arbre d'accessibilité.
+            .accessibilityHidden(etat.feuille != nil)
+
+            if let feuille = etat.feuille {
+                FeuilleFiche(feuille: feuille, palette: palette, envoyer: envoyer)
+                    .transition(.move(edge: .bottom))
+                    .accessibilityHidden(feuille.boite != nil)
+                if let boite = feuille.boite {
+                    BoiteConfirmation(boite: boite, palette: palette, envoyer: envoyer)
+                }
             }
-            .padding(.horizontal, Jetons.Espacements.space4)
-            .padding(.vertical, Jetons.Espacements.space2)
         }
-        .background(palette.fond.ignoresSafeArea())
+        .animation(sansMouvement ? nil : .easeOut(duration: 0.42), value: etat.feuille == nil)
         .task {
             // Le StateFlow du présentateur, vu par SKIE comme une AsyncSequence, suivi tant que la vue vit.
-            for await nouvel in presenter.etat {
-                etat = nouvel
-            }
+            for await nouvel in onglets.etat { etatOnglets = nouvel }
+        }
+        .task {
+            // Relu à chaque fois : une valeur arrivée avec un temps de retard effacerait la dernière lettre tapée.
+            for await _ in carnet.etat { etat = carnet.etat.value }
         }
     }
-}
 
-/// Destinations des piles de navigation. Vide pour l'instant : la fiche d'un élément arrive avec LIS-07.
-enum Route: Hashable {}
+    private var entiteCourante: Entite {
+        switch etatOnglets.courant {
+        case .produits: .produit
+        case .recettes: .recette
+        }
+    }
 
-/// Contenu d'un onglet : vide, il arrive avec les tranches de phase 3 (comme sous Android).
-private struct EcranVide: View {
-    let palette: Palette
-
-    var body: some View {
-        palette.fond.ignoresSafeArea()
+    // L'état est relu tout de suite : un champ de texte retrouve sa valeur sans attendre le Flow, et le
+    // curseur ne saute pas pendant la frappe.
+    private func envoyer(_ intention: CarnetIntention) {
+        carnet.envoyer(intention: intention)
+        etat = carnet.etat.value
     }
 }
 
-/// Barre d'onglets de la maquette (Main.dc.html:87-100) : une piste en pilule, et sous l'onglet courant
-/// une capsule de la couleur de sa section. Le « + » central arrivera avec LIS-09.
+/// Barre d'onglets de la maquette (Main.dc.html:87-100) : une piste en pilule, un « + » rond au centre, et
+/// une capsule de la couleur de la section qui englobe l'onglet courant et ce rond.
 private struct BarreOnglets: View {
     let etat: OngletsEtat
     let palette: Palette
     let choisir: (Onglet) -> Void
+    let ajouter: () -> Void
 
-    private let onglets: [Onglet] = [.produits, .recettes]
+    private let rond: CGFloat = 60
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(onglets, id: \.self) { onglet in
-                let courant = etat.estCourant(onglet: onglet)
-                Button {
-                    choisir(onglet)
-                } label: {
-                    Text(verbatim: onglet.libelle)
-                        .font(.subheadline)
-                        .fontWeight(courant ? .semibold : .medium)
-                        .foregroundStyle(courant ? palette.encre : palette.encreDouce)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, Jetons.Espacements.space3)
-                        .background {
-                            if courant {
-                                Capsule().fill(capsule(onglet))
-                            }
-                        }
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                // Identifiants communs Android et iOS (docs/criteres.md §13). L'onglet courant porte le
-                // trait « sélectionné », lu par VoiceOver et par XCUITest (isSelected) : LIS-08.
-                .accessibilityIdentifier(onglet.identifiant)
-                .accessibilityAddTraits(courant ? .isSelected : [])
+            bouton(.produits)
+            boutonAjouter
+            bouton(.recettes)
+        }
+        .background {
+            GeometryReader { cadre in
+                let hauteur = cadre.size.height - 12
+                let largeur = (cadre.size.width + rond) / 2 + 4
+                Capsule().fill(piste).frame(height: hauteur).offset(y: 6)
+                Capsule().fill(surProduits ? palette.potironClair : palette.violetteClair)
+                    .frame(width: largeur, height: hauteur)
+                    .offset(x: surProduits ? 0 : cadre.size.width - largeur, y: 6)
             }
         }
-        .background(piste, in: Capsule())
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isTabBar)
     }
 
+    private var surProduits: Bool { etat.courant == .produits }
+
     /// Piste de la barre : piste-produits sur Produits, piste-recettes sur Recettes (tokens.json).
-    private var piste: Color {
-        switch etat.courant {
-        case .produits: palette.pisteProduits
-        case .recettes: palette.pisteRecettes
+    private var piste: Color { surProduits ? palette.pisteProduits : palette.pisteRecettes }
+
+    private func bouton(_ onglet: Onglet) -> some View {
+        let courant = etat.estCourant(onglet: onglet)
+        return Button {
+            choisir(onglet)
+        } label: {
+            Text(verbatim: onglet.libelle)
+                .font(.subheadline)
+                .fontWeight(courant ? .semibold : .medium)
+                .foregroundStyle(courant ? palette.encre : palette.encreDouce)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .padding(.vertical, 6)
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        // Identifiants communs Android et iOS (docs/criteres.md §13). L'onglet courant porte le
+        // trait « sélectionné », lu par VoiceOver et par XCUITest (isSelected) : LIS-08.
+        .accessibilityIdentifier(onglet.identifiant)
+        .accessibilityAddTraits(courant ? .isSelected : [])
     }
 
-    /// Capsule de l'onglet courant : potiron-clair pour Produits, violette-clair pour Recettes.
-    private func capsule(_ onglet: Onglet) -> Color {
-        switch onglet {
-        case .produits: palette.potironClair
-        case .recettes: palette.violetteClair
+    /// LIS-09 (provisoire : ouvre « Nouveau produit », et non le scan) et LIS-10.
+    private var boutonAjouter: some View {
+        Button(action: ajouter) {
+            Image(systemName: "plus")
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(palette.encreSurCouleur)
+                .frame(width: rond, height: rond)
+                .background(surProduits ? palette.potiron : palette.violette, in: Circle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(surProduits ? "Ajouter un produit" : "Ajouter une recette")
+        .accessibilityIdentifier(surProduits ? "produits.ajouter" : "recettes.ajouter")
     }
 }
 
