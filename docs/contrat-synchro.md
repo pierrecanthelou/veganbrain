@@ -1,8 +1,8 @@
 # Contrat de synchro
 
-Premier état, écrit à la tâche 22 (docs/suivi.md) pour deux tests seulement : SYN-06 (niveau C, deux clients simulés et le serveur) et SYN-13 (niveau W). Le modèle est celui de docs/cadrage.md:188-245. Le reste du contrat vient avec les tranches de phase 3 : idempotence par identifiant de mutation (SYN-03), heure du serveur dans chaque réponse (SYN-05), pierres tombales et cascade (SYN-08 à SYN-10), liens (LIE-07), recettes, photos (SYN-12, SYN-16), validation des champs (SYN-17), compteurs d'OFF-04 (une ligne par appareil et par mois, que seul cet appareil écrit ; le serveur garde la plus grande valeur reçue de chaque compteur), création des carnets et des membres.
+Écrit à la tâche 22 pour SYN-06 et SYN-13, complété à la tâche 28 (docs/suivi.md) : recettes, suppressions, validation des champs, heure du serveur. Le modèle est celui de docs/cadrage.md:188-245. Viennent avec leurs tranches : liens (LIE-07, SYN-09, SYN-10), photos (SYN-12, SYN-16), code-barres, compteurs d'OFF-04 (une ligne par appareil et par mois, que seul cet appareil écrit ; le serveur garde la plus grande valeur reçue de chaque compteur), création des carnets et des membres, enrôlement d'un téléphone.
 
-Code : `worker/src/synchro.ts`, schéma `worker/migrations/0002_synchro.sql`. Tests : `worker/test/syn06.test.ts`, `worker/test/syn13.test.ts`, `worker/test/push-refus.test.ts` (refus 400 et 422 du push), avec le client simulé `worker/test/client-simule.ts`.
+Code : `worker/src/synchro.ts`, `worker/src/validation.ts`, schéma `worker/migrations/0002_synchro.sql`. Tests : `worker/test/`, avec le client simulé `worker/test/client-simule.ts`. La fusion est écrite deux fois, ici et dans le module partagé : les deux versions rejouent les mêmes cas, `docs/cas-fusion.json`.
 
 ## Commun
 
@@ -10,7 +10,9 @@ Code : `worker/src/synchro.ts`, schéma `worker/migrations/0002_synchro.sql`. Te
 - Un carnet a des membres (des utilisateurs). Une fiche appartient à un seul carnet, fixé à sa création, et n'en change jamais.
 - Une fiche est rangée champ par champ : chaque champ garde sa valeur (JSON) et l'HLC de la modification qui l'a posée. C'est ce qui garde deux modifications de champs différents (SYN-06).
 - Identifiants : carnet et mutation de 1 à 64 caractères `A-Z a-z 0-9 _ -` ; fiche en UUID minuscule (SYN-01).
-- HLC : chaîne `<instant en ms sur 15 chiffres>-<compteur sur 5 chiffres>-<identifiant d'appareil>`, par exemple `001797148800000-00001-appareil-a`. L'identifiant d'appareil fait de 1 à 64 caractères `A-Z a-z 0-9 _ -` et doit être celui de l'appareil authentifié : un appareil ne peut pas se faire passer pour un autre au départage. À largeur fixe, l'ordre des chaînes est celui de (instant, compteur, appareil) : la plus grande gagne, et l'identifiant d'appareil départage deux HLC égales par ailleurs (SYN-05, règle du 2026-12-05). Viennent avec leurs tranches : le calcul de l'HLC sur le téléphone (SYN-07) et une borne de l'instant par l'heure du serveur (SYN-05) ; d'ici là, une HLC posée très loin dans le futur fige son champ.
+- Deux champs sont posés une seule fois et ne valent que `true` ; ce qui compte est leur HLC. `creation` accompagne la première mutation d'une fiche : son HLC est la date d'ajout, qui ordonne les listes (LIS-06). `supprimee` est la pierre tombale (le `deleted_at` de SUP-05) : son HLC est la date de suppression.
+- Une fiche supprimée n'a plus que son champ `supprimee` : ses autres champs sont effacés, et une modification qui arrive ensuite est acceptée sans rien écrire, quelle que soit son HLC (SYN-08). Le téléphone applique la même règle.
+- HLC : chaîne `<instant en ms sur 15 chiffres>-<compteur sur 5 chiffres>-<identifiant d'appareil>`, par exemple `001797148800000-00001-appareil-a`. L'identifiant d'appareil fait de 1 à 64 caractères `A-Z a-z 0-9 _ -` et doit être celui de l'appareil authentifié : un appareil ne peut pas se faire passer pour un autre au départage. À largeur fixe, l'ordre des chaînes est celui de (instant, compteur, appareil) : la plus grande gagne, et l'identifiant d'appareil départage deux HLC égales par ailleurs (SYN-05, règle du 2026-12-05). Vient avec sa tranche : une borne de l'instant par l'heure du serveur (SYN-05) ; d'ici là, une HLC posée très loin dans le futur fige son champ.
 
 ## `POST /sync/push`
 
@@ -31,10 +33,23 @@ Corps :
 }
 ```
 
+- `entite` vaut `produit` ou `recette`. Champs admis (SYN-17) ; un champ absent de la mutation ne change pas :
+
+| Entité | Champ | Valeur |
+|---|---|---|
+| `produit` | `nom`, `marque`, `categorie`, `avis`, `lieu_achat` | texte de 10 000 points de code au plus, vide permis |
+| `produit` | `note` | `super`, `bon`, `pas_bon`, ou `null` pour « À noter » |
+| `recette` | `nom`, `ajustements` | texte de 10 000 points de code au plus, vide permis |
+| `recette` | `note` | `super`, `bon` ou `pas_bon` |
+| `recette` | `source` | `{ "type": "insta", "lien"? }`, `{ "type": "livre", "livre"?, "page"? }` ou `{ "type": "adaptee", "origine"? }` ; règles de la page et du lien : SYN-17 |
+| les deux | `creation` | `true` |
+| les deux | `supprimee` | `true`, seul champ de sa mutation |
+
 - Les mutations s'appliquent dans l'ordre du lot, en une seule transaction D1 (`batch()`, https://developers.cloudflare.com/d1/worker-api/d1-database/, modifiée le 2026-12-08 : « D1 runs the statements in order in one SQLite transaction and commits them together »).
 - Une fiche inconnue est créée dans le carnet de la mutation. Chaque champ n'est écrit que si l'HLC de la mutation dépasse celle de la valeur en place ; les autres champs de la fiche ne bougent pas.
 - Chaque champ du lot consomme une séquence serveur, croissante dans l'ordre du lot. Un champ non écrit (HLC perdante) garde la sienne inutilisée : les séquences ont des trous, et un client ne doit rien en déduire.
-- Réponse 200 : `{ "acceptees": ["<identifiant de mutation>", …] }`. Le client retire ces lignes de son outbox. Une mutation acceptée peut n'avoir rien écrit : champ dont l'HLC perd le départage, ou fiche créée entre-temps dans un autre carnet par une requête concurrente (garde `WHERE EXISTS` de l'écriture).
+- Renvoyer un lot déjà appliqué est sans effet : une HLC égale ne dépasse pas celle en place. Le serveur accuse de nouveau toutes ses mutations (SYN-03).
+- Réponse 200 : `{ "acceptees": ["<identifiant de mutation>", …], "heure": 1797148800000 }`. `heure` est celle du serveur, en millisecondes : le téléphone en déduit l'écart de son horloge (SYN-05). Le client retire ces lignes de son outbox. Une mutation acceptée peut n'avoir rien écrit : champ dont l'HLC perd le départage, fiche supprimée, ou fiche créée entre-temps dans un autre carnet par une requête concurrente (garde `WHERE EXISTS` de l'écriture).
 
 Refus, rien n'est écrit :
 
@@ -43,9 +58,9 @@ Refus, rien n'est écrit :
 | 400 | Corps qui n'est pas du JSON, sans tableau `mutations`, ou dont un élément du lot n'a pas d'`id` texte (pas un objet, `id` absent ou d'un autre type) : aucune mutation à désigner | vide |
 | 403 | Une mutation vise un carnet dont l'utilisateur n'est pas membre, ou une fiche d'un autre carnet (SYN-15) | `{ "refusee": "<identifiant de mutation>" }` |
 | 413 | Lot de plus de 100 mutations (contrôlé avant la forme des mutations) ou de plus de 500 champs | vide |
-| 422 | Mutation qui n'a pas la forme ci-dessus (identifiants, fiche hors UUID, entité autre que `produit`, HLC mal formée ou d'un autre appareil, `champs` vide, nom de champ hors `[a-z][a-z_]*` ou de plus de 40 caractères) | `{ "refusee": "<identifiant de mutation>" }`, l'`id` reçu tel quel, même mal formé : tout 422 désigne une mutation (ERR-03, SYN-17) |
+| 422 | Mutation qui n'a pas la forme ci-dessus (identifiants, fiche hors UUID, entité inconnue, HLC mal formée ou d'un autre appareil, `champs` vide) ou dont un champ ou une valeur n'est pas dans la table ci-dessus (SYN-17) | `{ "refusee": "<identifiant de mutation>" }`, l'`id` reçu tel quel, même mal formé : tout 422 désigne une mutation (ERR-03, SYN-17) |
 
-Choix annoncés : les bornes du lot, 100 mutations et 500 champs, soit au plus 601 instructions dans le batch d'écriture. C'est un garde-fou contre un envoi aberrant : un `batch()` ne compte que pour une requête dans la limite de 1 000 par invocation (docs/cadrage.md:94). Le code 413 pour un lot trop grand. Le 400 pour un élément sans `id` texte (revue Codex du 2026-12-14), et le premier élément invalide du lot décide du code. Les tests de SYN-15 et la validation des valeurs (SYN-17 : noms de champs connus, types, plafond de 10 000 caractères, notes) viennent avec leurs tranches.
+Choix annoncés : les bornes du lot, 100 mutations et 500 champs, soit au plus 601 instructions dans le batch d'écriture, plus une par suppression (701 au plus). C'est un garde-fou contre un envoi aberrant : un `batch()` ne compte que pour une requête dans la limite de 1 000 par invocation (docs/cadrage.md:94). Le code 413 pour un lot trop grand. Le 400 pour un élément sans `id` texte (revue Codex du 2026-12-14), et le premier élément invalide du lot décide du code.
 
 ## `GET /sync/pull?since=<curseur>&limit=<n>`
 
@@ -59,7 +74,8 @@ Choix annoncés : les bornes du lot, 100 mutations et 500 champs, soit au plus 6
     { "seq": 42, "carnet": "<carnet>", "entite": "produit", "fiche": "<UUID>", "champ": "note", "valeur": "bon", "hlc": "001797148800000-00001-appareil-a" }
   ],
   "curseur": 42,
-  "reste": false
+  "reste": false,
+  "heure": 1797148800000
 }
 ```
 

@@ -15,19 +15,16 @@ interface Page {
   reste: boolean;
 }
 
-// Noms de champ en lettres seules (docs/contrat-synchro.md) : champ_aa, champ_ab, …
-function nomDeChamp(i: number): string {
-  return `champ_${String.fromCharCode(97 + Math.floor(i / 26))}${String.fromCharCode(97 + (i % 26))}`;
-}
-
 // Un appareil membre d'un carnet qui porte CHANGEMENTS changements, poussés en un lot par le client simulé.
 async function appareilAvecChangements(): Promise<string> {
   const utilisateur = suffixe("utilisateur");
   const carnet = await creerCarnet("carnet-pagination", [utilisateur]);
   const { jeton, appareil } = await enroler("appareil-pagination", utilisateur);
   const client = new ClientSimule(appareil, jeton, appelerLeWorker);
-  const champs = Object.fromEntries(Array.from({ length: CHANGEMENTS }, (_, i) => [nomDeChamp(i), i]));
-  client.modifier(carnet, crypto.randomUUID(), champs, Date.UTC(2026, 11, 13, 8));
+  // Deux champs par fiche : un lot de 60 mutations, sous la borne de 100.
+  for (let i = 0; i < CHANGEMENTS / 2; i += 1) {
+    client.modifier(carnet, crypto.randomUUID(), { nom: `Produit ${i}`, note: "bon" }, Date.UTC(2026, 11, 13, 8));
+  }
   await client.pousser();
   return jeton;
 }

@@ -1,15 +1,15 @@
-// Synchro, premier contrat (tâche 22) : `POST /sync/push` et `GET /sync/pull`, écrits pour SYN-06 et
-// SYN-13 seulement (docs/contrat-synchro.md). Le reste (idempotence, pierres tombales, liens, validation
-// des champs, heure du serveur) vient avec les tranches de phase 3.
+// Synchro (docs/contrat-synchro.md) : `POST /sync/push` et `GET /sync/pull`, pour les produits et les recettes.
+// Liens, photos et compteurs d'OFF viennent avec leurs tranches (docs/suivi.md).
 //
 // D1 : `batch()` exécute les instructions dans l'ordre, en une seule transaction SQLite ; si l'une échoue,
 // aucune n'a d'effet (https://developers.cloudflare.com/d1/worker-api/d1-database/, modifiée le 2026-12-08).
 import type { Appareil } from "./authentification";
+import { champsValides, type Entite, estEntite } from "./validation";
 
 export interface Mutation {
   id: string;
   carnet: string;
-  entite: "produit";
+  entite: Entite;
   fiche: string;
   hlc: string;
   champs: Record<string, unknown>;
@@ -31,11 +31,10 @@ const FORME_HLC = /^\d{15}-\d{5}-[A-Za-z0-9_-]{1,64}$/;
 const FORME_ID = /^[A-Za-z0-9_-]{1,64}$/;
 // Une fiche est identifiée par un UUID créé sur le téléphone (SYN-01).
 const FORME_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const FORME_CHAMP = /^[a-z][a-z_]{0,39}$/;
-const ENTITES = new Set(["produit"]);
 
 // Bornes d'un lot (choix annoncés, docs/contrat-synchro.md), garde-fou contre un envoi aberrant : au plus
-// 100 mutations et 500 champs, soit au plus 601 instructions dans le batch d'écriture.
+// 100 mutations et 500 champs, soit au plus 601 instructions dans le batch d'écriture, plus une par suppression
+// (une mutation qui supprime ne porte qu'un champ : 701 au plus).
 export const MAX_MUTATIONS = 100;
 export const MAX_CHAMPS = 500;
 // Taille d'une page du pull : 100 par défaut et au plus (choix annoncé, SYN-04).
@@ -52,12 +51,11 @@ function lireMutation(x: unknown, appareil: string): Mutation | null {
   const { id, carnet, entite, fiche, hlc, champs } = x;
   if (typeof id !== "string" || !FORME_ID.test(id)) return null;
   if (typeof carnet !== "string" || !FORME_ID.test(carnet)) return null;
-  if (typeof entite !== "string" || !ENTITES.has(entite)) return null;
+  if (!estEntite(entite)) return null;
   if (typeof fiche !== "string" || !FORME_UUID.test(fiche)) return null;
   if (typeof hlc !== "string" || !FORME_HLC.test(hlc) || hlc.slice(22) !== appareil) return null;
-  if (!estObjet(champs) || Object.keys(champs).length === 0) return null;
-  if (!Object.keys(champs).every((nom) => FORME_CHAMP.test(nom))) return null;
-  return { id, carnet, entite: "produit", fiche, hlc, champs };
+  if (!estObjet(champs) || !champsValides(entite, champs)) return null;
+  return { id, carnet, entite, fiche, hlc, champs };
 }
 
 function identifiantDe(x: unknown): string | null {
@@ -109,10 +107,10 @@ export async function pousser(requete: Request, db: D1Database, appareil: Appare
   }
   const nombreDeChamps = mutations.reduce((n, m) => n + Object.keys(m.champs).length, 0);
   if (nombreDeChamps > MAX_CHAMPS) return new Response(null, { status: 413 });
-  if (mutations.length === 0) return Response.json({ acceptees: [] });
+  if (mutations.length === 0) return Response.json({ acceptees: [], heure: Date.now() });
 
   // Un lot qui vise un carnet dont l'utilisateur n'est pas membre est refusé en entier, rien n'est écrit
-  // (SYN-15, dont les tests viennent avec leur tranche).
+  // (SYN-15).
   const siens = await carnetsDe(db, appareil.utilisateur);
   const existantes = await carnetsDesFiches(db, [...new Set(mutations.map((m) => m.fiche))]);
   for (const m of mutations) {
@@ -136,22 +134,35 @@ export async function pousser(requete: Request, db: D1Database, appareil: Appare
     );
     for (const [champ, valeur] of Object.entries(m.champs)) {
       rang += 1;
+      // La suppression gagne (SYN-08) : elle efface les champs de la fiche, et le NOT EXISTS ci-dessous
+      // n'en laisse revenir aucun. Même garde de carnet que l'écriture.
+      if (champ === "supprimee") {
+        instructions.push(
+          db.prepare(
+            `DELETE FROM champs WHERE fiche = ?1 AND champ <> 'supprimee'
+             AND EXISTS (SELECT 1 FROM fiches WHERE id = ?1 AND carnet = ?2)`,
+          ).bind(m.fiche, m.carnet),
+        );
+      }
       // LWW par champ : seul ce champ est touché, les autres champs de la fiche restent (SYN-06). Le WHERE
-      // EXISTS garde la fiche dans son carnet même si une autre requête l'a créée entre-temps ailleurs.
+      // EXISTS garde la fiche dans son carnet même si une autre requête l'a créée entre-temps ailleurs. La
+      // date de création et la pierre tombale se posent une fois et ne changent plus (LIS-06, SYN-08).
       instructions.push(
         db.prepare(
           `INSERT INTO champs (fiche, champ, valeur, hlc, seq)
            SELECT ?1, ?2, ?3, ?4, (SELECT valeur FROM compteur WHERE id = 1) - ?5
            WHERE EXISTS (SELECT 1 FROM fiches WHERE id = ?6 AND carnet = ?7)
+             AND NOT EXISTS (SELECT 1 FROM champs WHERE fiche = ?6 AND champ = 'supprimee')
            ON CONFLICT (fiche, champ) DO UPDATE
              SET valeur = excluded.valeur, hlc = excluded.hlc, seq = excluded.seq
-             WHERE excluded.hlc > champs.hlc`,
+             WHERE excluded.hlc > champs.hlc AND champs.champ <> 'creation'`,
         ).bind(m.fiche, champ, JSON.stringify(valeur), m.hlc, nombreDeChamps - rang, m.fiche, m.carnet),
       );
     }
   }
   await db.batch(instructions);
-  return Response.json({ acceptees: mutations.map((m) => m.id) });
+  // `heure` : le téléphone en déduit l'écart de son horloge (SYN-05).
+  return Response.json({ acceptees: mutations.map((m) => m.id), heure: Date.now() });
 }
 
 function entierPositif(texte: string | null, defaut: number): number | null {
@@ -194,5 +205,5 @@ export async function tirer(requete: Request, db: D1Database, appareil: Appareil
   const page = results.slice(0, limite);
   const changements: Changement[] = page.map((ligne) => ({ ...ligne, valeur: JSON.parse(ligne.valeur) }));
   const curseur = page.length > 0 ? page[page.length - 1].seq : depuis;
-  return Response.json({ changements, curseur, reste: results.length > limite });
+  return Response.json({ changements, curseur, reste: results.length > limite, heure: Date.now() });
 }

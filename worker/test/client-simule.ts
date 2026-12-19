@@ -1,7 +1,9 @@
 // Client simulé des tests C (docs/criteres.md, niveau C) : une base locale, une outbox et un curseur, qui
-// parlent au Worker par le contrat de docs/contrat-synchro.md. Il ne fait que ce dont SYN-06 et SYN-13 ont
-// besoin : le vrai client, en Kotlin dans le module partagé, vient avec les tranches de phase 3.
+// parlent au Worker par le contrat de docs/contrat-synchro.md. Il ne fait que ce dont ces tests ont
+// besoin : le vrai client, en Kotlin dans le module partagé, est dans shared/src/commonMain/kotlin/app/veganbrain/donnees/.
 import { ADRESSE, type Appel } from "./outils";
+
+type Entite = "produit" | "recette";
 
 interface Valeur {
   valeur: unknown;
@@ -11,7 +13,7 @@ interface Valeur {
 interface Mutation {
   id: string;
   carnet: string;
-  entite: "produit";
+  entite: Entite;
   fiche: string;
   hlc: string;
   champs: Record<string, unknown>;
@@ -49,19 +51,22 @@ export class ClientSimule {
   }
 
   // Écriture locale d'abord, puis une ligne d'outbox (SYN-02 viendra avec le vrai client).
-  modifier(carnet: string, fiche: string, champs: Record<string, unknown>, instant: number): void {
+  modifier(carnet: string, fiche: string, champs: Record<string, unknown>, instant: number, entite: Entite = "produit"): void {
     const hlc = this.hlc(instant);
     for (const [champ, valeur] of Object.entries(champs)) this.appliquer(carnet, fiche, champ, { valeur, hlc });
-    this.outbox.push({ id: crypto.randomUUID(), carnet, entite: "produit", fiche, hlc, champs });
+    this.outbox.push({ id: crypto.randomUUID(), carnet, entite, fiche, hlc, champs });
   }
 
-  // LWW par champ : la valeur d'HLC la plus grande gagne.
+  // LWW par champ : la valeur d'HLC la plus grande gagne. Une pierre tombale efface les autres champs et
+  // aucun n'y revient (SYN-08).
   private appliquer(carnet: string, fiche: string, champ: string, nouvelle: Valeur): void {
     let ligne = this.base.get(fiche);
     if (ligne === undefined) {
       ligne = { carnet, champs: new Map() };
       this.base.set(fiche, ligne);
     }
+    if (ligne.champs.has("supprimee")) return;
+    if (champ === "supprimee") ligne.champs.clear();
     const actuelle = ligne.champs.get(champ);
     if (actuelle === undefined || nouvelle.hlc > actuelle.hlc) ligne.champs.set(champ, nouvelle);
   }

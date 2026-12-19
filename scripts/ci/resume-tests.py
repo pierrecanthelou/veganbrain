@@ -22,8 +22,9 @@ le lancement de l'app SwiftUI (scripts/ci/lancer-app-ios.sh), ses tests (scripts
 le flux Maestro « onglets » sur simulateur (scripts/ci/maestro-ios.sh, tâche 14),
 et leurs témoins (scripts/ci/temoins-ios.sh), qui doivent tous avoir fait échouer leur test.
 
-Profil worker (tâches 19 et 22) : les suites Vitest du Worker « syn14 » (SYN-14, niveau W), « syn06 »
-(SYN-06, niveau C), « syn13 » (SYN-13, niveau W) et « push-refus » (refus 400 et 422 du push, tâche 26), et leurs témoins (scripts/ci/tests-worker.sh), qui
+Profil worker (tâches 19, 22 et 28) : les suites Vitest du Worker « syn14 » (SYN-14, niveau W), « syn06 »
+(SYN-06, niveau C), « syn13 » (SYN-13, niveau W) et « push-refus » (refus 400 et 422 du push, tâche 26), « pagination » (SYN-04), « syn08 », « syn15 », « syn17 »
+et « fusion » (docs/cas-fusion.json, tâche 28), et leurs témoins (scripts/ci/tests-worker.sh), qui
 doivent tous avoir fait échouer leur test.
 """
 
@@ -98,6 +99,15 @@ PROFILS = {
             "syn13-sans-filtre": "témoin de syn13 (filtre par carnet)",
             "push-refus": "refus du push, tout 422 désigne sa mutation",
             "push-refus-sans-id-en-422": "témoin de push-refus (élément sans id en 422)",
+            "pagination": "pages du pull (SYN-04)",
+            "syn08": "SYN-08, suppressions (niveau C)",
+            "syn08-modification-apres-suppression": "témoin de syn08 (champ écrit après la pierre tombale)",
+            "fusion": "cas de fusion communs (docs/cas-fusion.json)",
+            "fusion-modification-apres-suppression": "témoin de fusion (champ écrit après la pierre tombale)",
+            "syn15": "SYN-15",
+            "syn15-sans-controle": "témoin de syn15 (carnet non contrôlé)",
+            "syn17": "SYN-17",
+            "syn17-sans-validation": "témoin de syn17 (valeurs non validées)",
         },
     },
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests C et W du Worker (tâches 19, 22 et 26, docs/suivi.md ; SYN-06, SYN-13, SYN-14, refus du push), lancés
+# Tests C et W du Worker (tâches 19, 22, 26 et 28, docs/suivi.md ; SYN-06, SYN-08, SYN-13 à SYN-15, SYN-17, fusion, refus du push), lancés
 # par le job « Worker » de .github/workflows/ci-linux.yml : `npm ci` sur le lockfile versionné, puis les témoins, puis les vrais tests.
 #
 # Témoins, sur le modèle de scripts/ci/temoins-android.sh : chacun pose un défaut dans le code du Worker, relance
@@ -166,6 +166,38 @@ temoin "push-refus-sans-id-en-422" \
     "to be 400" \
     "if (refusee === null) return new Response(null, { status: 400 });" \
     ""
+
+# SYN-08 : un champ écrit après la pierre tombale revient ; la fiche supprimée réapparaît en partie.
+temoin "syn08-modification-apres-suppression" \
+    "worker/src/synchro.ts" \
+    "syn08" \
+    "SYN-08 : fiche" \
+    "AND NOT EXISTS (SELECT 1 FROM champs WHERE fiche = ?6 AND champ = 'supprimee')" \
+    ""
+
+# Le même défaut, vu par les cas communs au Worker et au téléphone (docs/cas-fusion.json).
+temoin "fusion-modification-apres-suppression" \
+    "worker/src/synchro.ts" \
+    "fusion" \
+    "fusion : fiche" \
+    "AND NOT EXISTS (SELECT 1 FROM champs WHERE fiche = ?6 AND champ = 'supprimee')" \
+    ""
+
+# SYN-15 : l'appartenance au carnet n'est plus contrôlée.
+temoin "syn15-sans-controle" \
+    "worker/src/synchro.ts" \
+    "syn15" \
+    "SYN-15 : statut" \
+    "if (!siens.has(m.carnet) || existantes.get(m.fiche) !== m.carnet) {" \
+    "if (siens.size < 0) {"
+
+# SYN-17 : les valeurs des champs ne sont plus validées.
+temoin "syn17-sans-validation" \
+    "worker/src/synchro.ts" \
+    "syn17" \
+    "SYN-17 : statut" \
+    "if (!estObjet(champs) || !champsValides(entite, champs)) return null;" \
+    "if (!estObjet(champs) || Object.keys(champs).length === 0) return null;"
 
 {
     echo '<?xml version="1.0" encoding="UTF-8"?>'
