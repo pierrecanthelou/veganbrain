@@ -9,7 +9,7 @@
 .wrangler/
 node_modules/
 
-# Clés de signature (elles vont dans les secrets GitHub, docs/cadrage.md)
+# Clés de signature (docs/cadrage.md, « Secrets et dépôt public »)
 *.jks
 *.keystore
 *.p8

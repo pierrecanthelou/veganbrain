@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # Range les secrets du projet hors du dépôt. À lancer soi-même (Git Bash sous Windows) :
 #   bash scripts/installer-secrets.sh
+# Chaque étape se passe d'un « non » : relance le script quand tu as la valeur.
 #
-# Secrets gérés (chaque tâche qui en introduit un l'ajoute ici, docs/suivi.md) :
-#   veganbrain.offContact : adresse de contact du User-Agent Open Food Facts (OFF-02),
-#                           rangée dans ~/.gradle/gradle.properties, lue par shared/build.gradle.kts.
+# Valeurs gérées (chaque tâche qui en introduit une l'ajoute ici, docs/suivi.md), dans ~/.gradle/gradle.properties :
+#   veganbrain.offContact      adresse de contact du User-Agent Open Food Facts (OFF-02) ;
+#   veganbrain.serveur         adresse du serveur (tâche 28) ; pas un secret, mais elle porte le nom du compte
+#                              Cloudflare, et le dépôt est public ;
+#   veganbrain.cleEnvoi        chemin de la clé d'envoi Android (~/.veganbrain/envoi.p12), créée ici ;
+#   veganbrain.cleEnvoiSecret  son mot de passe, tiré au hasard, jamais affiché.
 #
 # Garanties :
-#   - saisie masquée, jamais affichée, jamais écrite dans un journal ni passée en argument de commande ;
+#   - saisie masquée (sauf l'adresse du serveur), jamais écrite dans un journal ni passée en argument de commande ;
 #   - refus d'écrire dans un fichier suivi par Git (un fichier ignoré ou hors dépôt est accepté) ;
 #   - relançable : seule la ligne de la clé est remplacée, les autres lignes restent intactes.
 #
@@ -89,23 +93,87 @@ deja_present() {
     [ -f "$cible" ] && grep -q -E "^[[:space:]]*${cle//./\\.}([[:space:]]|[=:])" "$cible"
 }
 
-installer_contact_off() {
-    local cle="veganbrain.offContact" adresse reponse
-    dire "Adresse de contact Open Food Facts (OFF-02), rangée dans $cible."
+# Vrai si l'on répond oui ; une entrée fermée vaut non.
+demander() {
+    local reponse
+    IFS= read -r -p "$1 [o/N] " reponse || reponse=""
+    case "${reponse%$'\r'}" in
+        o|O|oui|Oui) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+# Vrai s'il faut demander la valeur de la clé $1.
+a_ranger() {
     mkdir -p "$dossier_gradle"
     verifier_hors_suivi "$cible"
-    if deja_present "$cle"; then
-        IFS= read -r -p "Une valeur existe déjà. La remplacer ? [o/N] " reponse || reponse=""
-        case "${reponse%$'\r'}" in
-            o|O|oui|Oui) ;;
-            *) dire "Inchangée."; return 0 ;;
-        esac
+    if deja_present "$1"; then
+        demander "Une valeur existe déjà. La remplacer ?" || { dire "Inchangée."; return 1; }
+    else
+        demander "La donner maintenant ?" || { dire "Passée."; return 1; }
     fi
+}
+
+installer_contact_off() {
+    local cle="veganbrain.offContact" adresse
+    dire ""
+    dire "Adresse de contact Open Food Facts (OFF-02), rangée dans $cible."
+    a_ranger "$cle" || return 0
     lire_secret adresse "Adresse" '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]+$'
     ranger_propriete "$cle" "$adresse"
     unset adresse
     dire "Rangée."
 }
 
+installer_serveur() {
+    local cle="veganbrain.serveur" adresse
+    dire ""
+    dire "Adresse du serveur, affichée par « bash scripts/serveur.sh publier », rangée dans $cible."
+    a_ranger "$cle" || return 0
+    while true; do
+        IFS= read -r -p "Adresse (https://…, sans « / » final) : " adresse || echouer "saisie interrompue."
+        adresse="${adresse%$'\r'}"
+        [[ "$adresse" =~ ^https://[a-z0-9.-]+$ ]] && break
+        dire "Forme refusée, on recommence."
+        [ -t 0 ] || echouer "saisie invalide et entrée non interactive."
+    done
+    ranger_propriete "$cle" "$adresse"
+    dire "Rangée."
+}
+
+# Chemin lisible par Java et Gradle sous Windows (C:/…), inchangé ailleurs.
+chemin_natif() { if command -v cygpath > /dev/null; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
+
+installer_cle_envoi() {
+    local cle="veganbrain.cleEnvoi" fichier="$HOME/.veganbrain/envoi.p12"
+    dire ""
+    dire "Clé d'envoi Android (Google Play), créée dans $fichier ; son mot de passe va dans $cible."
+    mkdir -p "$dossier_gradle" "$(dirname "$fichier")"
+    verifier_hors_suivi "$cible"
+    verifier_hors_suivi "$fichier"
+    if [ -e "$fichier" ]; then
+        if ! deja_present "$cle" || ! deja_present "${cle}Secret"; then
+            echouer "la clé existe, mais $cible a perdu son chemin ou son mot de passe : docs/distribution.md, §4."
+        fi
+        dire "La clé existe déjà : inchangée."
+        return 0
+    fi
+    demander "La créer maintenant ?" || { dire "Passée."; return 0; }
+    command -v keytool > /dev/null || echouer "keytool introuvable : il est dans le dossier bin du JDK, à mettre dans le PATH."
+    command -v openssl > /dev/null || echouer "openssl introuvable : il vient avec Git Bash."
+    SECRET_ENVOI="$(openssl rand -hex 24)"
+    export SECRET_ENVOI
+    # Rangés avant la création : une clé sans mot de passe connu ne servirait à rien.
+    ranger_propriete "$cle" "$(chemin_natif "$fichier")"
+    ranger_propriete "${cle}Secret" "$SECRET_ENVOI"
+    keytool -genkeypair -keystore "$(chemin_natif "$fichier")" -storetype PKCS12 -alias envoi \
+        -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=VeganBrain" -storepass:env SECRET_ENVOI
+    unset SECRET_ENVOI
+    dire "Créée."
+}
+
 installer_contact_off
+installer_serveur
+installer_cle_envoi
+dire ""
 dire "Terminé. Vérification sans afficher de valeur : git status doit rester propre."
