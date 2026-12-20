@@ -5,6 +5,7 @@ import app.veganbrain.domaine.Listes
 import app.veganbrain.domaine.Note
 import app.veganbrain.domaine.Source
 import app.veganbrain.domaine.TypeSource
+import app.veganbrain.donnees.CodeLiaison
 
 /** Une ligne de liste (LIS-01, LIS-05). `source` n'est là que pour une recette. */
 data class LigneListe(
@@ -70,6 +71,20 @@ data class Feuille(
         }
 }
 
+/** « Relier ce téléphone » (SYN-18) : un code à taper, puis un message si la liaison échoue. */
+data class FeuilleLiaison(val saisie: String = "", val message: String? = null, val enCours: Boolean = false) {
+    val titre: String get() = LIER
+    val texte: String
+        get() = "Un code relie ce téléphone au carnet partagé. Il se crée sur l'ordinateur qui gère le carnet, " +
+            "vaut 10 minutes et ne sert qu'une fois."
+    val bouton: String get() = if (enCours) "Liaison en cours" else "Relier"
+    val valide: Boolean get() = !enCours && CodeLiaison.lire(saisie) != null
+
+    companion object {
+        const val LIER = "Relier ce téléphone"
+    }
+}
+
 /** `produits` et `recettes` sont absentes tant que la base n'a pas été lue. */
 data class CarnetEtat(
     val produits: List<LigneListe>? = null,
@@ -77,7 +92,12 @@ data class CarnetEtat(
     val feuille: Feuille? = null,
     val nonSynchronise: Boolean = false,
     val messages: List<String> = emptyList(),
+    /** Ce téléphone n'a pas d'accès au serveur, ou n'en a plus : la liste propose de le relier. */
+    val aRelier: Boolean = false,
+    val liaison: FeuilleLiaison? = null,
 ) {
+    val libelleRelier: String get() = FeuilleLiaison.LIER
+
     /** LIS-11. Provisoire pour les produits : le scan arrive à la tranche 2 (docs/suivi.md, tâche 28). */
     fun texteVide(entite: Entite): String = when (entite) {
         Entite.Produit -> "Aucun produit dans le carnet. Touchez « + » pour ajouter le premier."
@@ -105,4 +125,9 @@ sealed interface CarnetIntention {
 
     /** Bouton de droite de la boîte : « Abandonner » ou « Supprimer ». */
     data object Confirmer : CarnetIntention
+
+    data object OuvrirLiaison : CarnetIntention
+    data class ChangerCode(val texte: String) : CarnetIntention
+    data object Relier : CarnetIntention
+    data object FermerLiaison : CarnetIntention
 }

@@ -61,6 +61,35 @@ val genererContactOff = tasks.register("genererContactOff") {
     }
 }
 
+// Adresse du serveur (tâche 28). Ce n'est pas un secret, mais elle porte le nom du compte Cloudflare, et le dépôt
+// est public : elle est rangée comme l'adresse de contact ci-dessus. Sans elle, aucun serveur ne répond.
+val serveur = providers.gradleProperty("veganbrain.serveur").orElse("https://serveur.exemple.invalid")
+
+val genererServeur = tasks.register("genererServeur") {
+    val adresse = serveur
+    val sortie = layout.buildDirectory.dir("generated/veganbrain/serveur/kotlin")
+    inputs.property("adresse", adresse)
+    outputs.dir(sortie)
+    doLast {
+        val valeur = adresse.get()
+        require(valeur.matches(Regex("""https://[a-z0-9.-]+"""))) {
+            "veganbrain.serveur n'a pas la forme https://nom.domaine, sans « / » final."
+        }
+        val fichier = sortie.get().file("app/veganbrain/donnees/Serveur.kt").asFile
+        fichier.parentFile.mkdirs()
+        fichier.writeText(
+            """
+            |// Fichier généré par la tâche genererServeur (shared/build.gradle.kts). Ne pas modifier.
+            |package app.veganbrain.donnees
+            |
+            |internal object Serveur {
+            |    const val ADRESSE: String = "$valeur"
+            |}
+            |""".trimMargin()
+        )
+    }
+}
+
 // Jetons du design system (tâche 9) : docs/design/tokens.json → Jetons.kt, constantes neutres
 // (sans Compose) en commonMain, lues par le thème Compose d'androidApp et par le test A11-01.
 // Le fichier généré ne contient que des valeurs du json : l'UI n'écrit aucune valeur en dur.
@@ -137,6 +166,7 @@ kotlin {
     sourceSets {
         commonMain {
             kotlin.srcDir(genererContactOff)
+            kotlin.srcDir(genererServeur)
             kotlin.srcDir(genererJetons)
             dependencies {
                 implementation(libs.kotlinx.coroutines.core)

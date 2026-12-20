@@ -1,11 +1,40 @@
 package app.veganbrain.presentation
 
 import app.cash.sqldelight.driver.native.NativeSqliteDriver
+import app.veganbrain.donnees.CoffreIos
 import app.veganbrain.donnees.Depot
+import app.veganbrain.donnees.Serveur
+import app.veganbrain.donnees.Telephone
 import app.veganbrain.donnees.sql.BaseCarnet
+import co.touchlab.sqliter.DatabaseFileContext
+import io.ktor.client.engine.darwin.Darwin
+import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
+import platform.Foundation.NSBundle
+import platform.Foundation.NSURL
+import platform.Foundation.NSURLIsExcludedFromBackupKey
 
-/** Ouvre la base du téléphone. À appeler une fois, sur le fil principal, pour la vie de l'app. */
-fun ouvrirCarnet(): CarnetPresenter =
-    CarnetPresenter(Depot(NativeSqliteDriver(BaseCarnet.Schema, "carnet.db"), Dispatchers.Default), MainScope())
+private const val BASE = "carnet.db"
+
+/** Ouvre la base du téléphone. À appeler une fois, sur le fil principal, pour la vie de l'app et avant la fin de son lancement. */
+fun ouvrirCarnet(): CarnetPresenter {
+    val portee = MainScope()
+    val depot = Depot(NativeSqliteDriver(BaseCarnet.Schema, BASE), Dispatchers.Default)
+    exclureLaBaseDesSauvegardes()
+    val version = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String
+    val telephone =
+        Telephone(Darwin.create(), depot, CoffreIos(), Serveur.ADRESSE, version.orEmpty(), Dispatchers.Default, portee)
+    return CarnetPresenter(depot, portee, telephone).also { lancerLaSynchroSeule(it, portee) }
+}
+
+/**
+ * Restaurée sur un autre téléphone, la base y apporterait le même identifiant d'appareil (SYN-05). Le carnet revient
+ * du serveur. Posé sur le dossier, qui ne sert qu'à la base, et à chaque lancement : certaines opérations l'effacent
+ * (https://developer.apple.com/documentation/foundation/urlresourcekey/isexcludedfrombackupkey).
+ */
+@OptIn(ExperimentalForeignApi::class)
+private fun exclureLaBaseDesSauvegardes() {
+    val dossier = DatabaseFileContext.databasePath(BASE, null).substringBeforeLast('/')
+    NSURL.fileURLWithPath(dossier, isDirectory = true).setResourceValue(true, NSURLIsExcludedFromBackupKey, null)
+}

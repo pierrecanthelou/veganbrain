@@ -22,7 +22,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
-/** Adresse du serveur, jeton de ce téléphone et carnet. La façon de les obtenir reste à trancher (docs/suivi.md). */
+/** Adresse du serveur, jeton de ce téléphone et carnet, obtenus par [Liaison]. */
 internal data class Acces(val adresse: String, val jeton: String, val carnet: String)
 
 /** Fin d'une synchro. Seul `Passagere` se rejoue (ERR-04) ; `Arretee` attend une action extérieure (ERR-03). */
@@ -65,6 +65,12 @@ private data class Refus(val refusee: String)
 @Serializable
 private data class Page(val changements: List<Changement>, val curseur: Long, val reste: Boolean, val heure: Long)
 
+internal fun clientHttp(moteur: HttpClientEngine) = HttpClient(moteur) {
+    expectSuccess = false
+    followRedirects = false // ni jeton ni code de liaison ne suivent une redirection
+    install(HttpTimeout) { requestTimeoutMillis = 30_000 }
+}
+
 /** Envoie la file puis reçoit les changements (SYN-11), selon docs/contrat-synchro.md. */
 internal class Synchro(
     moteur: HttpClientEngine,
@@ -74,11 +80,7 @@ internal class Synchro(
 ) {
     private class Fin(val issue: Issue) : Exception()
 
-    private val http = HttpClient(moteur) {
-        expectSuccess = false
-        followRedirects = false
-        install(HttpTimeout) { requestTimeoutMillis = DELAI_MS }
-    }
+    private val http = clientHttp(moteur)
     private val json = Json { ignoreUnknownKeys = true }
     private val verrou = Mutex()
 
@@ -160,7 +162,6 @@ internal class Synchro(
     }
 
     private companion object {
-        const val DELAI_MS = 30_000L
         const val PAGE = 100
         const val REFUS = 422
 

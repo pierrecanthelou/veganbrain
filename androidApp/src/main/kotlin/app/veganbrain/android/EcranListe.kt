@@ -26,10 +26,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.veganbrain.android.theme.Theme
@@ -51,7 +53,7 @@ fun EcranListe(etat: CarnetEtat, onglet: Onglet, envoyer: (CarnetIntention) -> U
     val entite = if (onglet == Onglet.Produits) Entite.Produit else Entite.Recette
     val lignes = if (entite == Entite.Produit) etat.produits else etat.recettes
     Column(Modifier.fillMaxSize()) {
-        EnTete(entite, etat)
+        EnTete(entite, etat) { envoyer(CarnetIntention.OuvrirLiaison) }
         when {
             lignes == null -> Unit // base pas encore lue : ni liste ni texte de carnet vide
             lignes.isEmpty() -> Text(
@@ -70,7 +72,7 @@ fun EcranListe(etat: CarnetEtat, onglet: Onglet, envoyer: (CarnetIntention) -> U
 }
 
 @Composable
-private fun EnTete(entite: Entite, etat: CarnetEtat) {
+private fun EnTete(entite: Entite, etat: CarnetEtat, relier: () -> Unit) {
     val palette = Theme.palette
     val section = if (entite == Entite.Produit) palette.potiron else palette.violette
     Column(
@@ -100,6 +102,22 @@ private fun EnTete(entite: Entite, etat: CarnetEtat) {
                 style = Jetons.Textes.secondaire.compose,
                 color = palette.encre.compose,
             )
+        }
+        // SYN-18 : absent dès que le téléphone a son accès au serveur.
+        if (etat.aRelier) {
+            Box(
+                Modifier
+                    .clickable(role = Role.Button, onClick = relier)
+                    .testTag("liste.relier")
+                    .heightIn(min = 48.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(
+                    etat.libelleRelier,
+                    style = Jetons.Textes.corpsFort.compose.copy(textDecoration = TextDecoration.Underline),
+                    color = palette.encre.compose,
+                )
+            }
         }
     }
 }

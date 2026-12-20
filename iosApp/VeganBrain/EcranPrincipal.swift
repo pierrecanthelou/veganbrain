@@ -25,19 +25,21 @@ struct EcranPrincipal: View {
         // Le thème suit le réglage du système (A11-08), avec les jetons de tokens.json.
         let palette = apparence == .dark ? Jetons.sombre : Jetons.clair
         // Sous une feuille ouverte, la liste reste visible mais sort de l'arbre d'accessibilité.
-        let cachee = etat.feuille != nil
+        let cachee = etat.feuille != nil || etat.liaison != nil
         ZStack {
             VStack(spacing: 0) {
                 EcranListe(etat: etat, entite: entiteCourante, palette: palette, cachee: cachee, envoyer: envoyer)
-                ZoneMasquable(masquee: cachee) {
+                // Sous une feuille, qui la recouvre, la barre n'existe plus : `.accessibilityHidden` la laissait
+                // dans l'arbre (voir BoutonDeZone, FeuilleFiche.swift).
+                if !cachee {
                     BarreOnglets(etat: etatOnglets, palette: palette) { onglet in
                         onglets.envoyer(intention: OngletsIntentionChoisir(onglet: onglet))
                     } ajouter: {
                         envoyer(CarnetIntentionAjouter(entite: entiteCourante))
                     }
+                    .padding(.horizontal, Jetons.Espacements.space4)
+                    .padding(.vertical, Jetons.Espacements.space2)
                 }
-                .padding(.horizontal, Jetons.Espacements.space4)
-                .padding(.vertical, Jetons.Espacements.space2)
             }
             .background(palette.fond.ignoresSafeArea())
             .accessibilityHidden(cachee)
@@ -50,8 +52,13 @@ struct EcranPrincipal: View {
                     BoiteConfirmation(boite: boite, palette: palette, envoyer: envoyer)
                 }
             }
+            if let liaison = etat.liaison {
+                FeuilleRelier(feuille: liaison, palette: palette,
+                              saisieActuelle: { carnet.etat.value.liaison?.saisie }, envoyer: envoyer)
+                    .transition(.move(edge: .bottom))
+            }
         }
-        .animation(sansMouvement ? nil : .easeOut(duration: 0.42), value: etat.feuille == nil)
+        .animation(sansMouvement ? nil : .easeOut(duration: 0.42), value: cachee)
         .task {
             // Le StateFlow du présentateur, vu par SKIE comme une AsyncSequence, suivi tant que la vue vit.
             for await nouvel in onglets.etat { etatOnglets = nouvel }

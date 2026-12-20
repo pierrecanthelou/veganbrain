@@ -1,8 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Aucune sauvegarde du système : la base restaurée sur un autre téléphone y apporterait le même identifiant
+         d'appareil (SYN-05). Le carnet revient du serveur. Depuis Android 12, allowBackup ne suffit pas toujours pour
+         le transfert d'un téléphone à l'autre : https://developer.android.com/identity/data/autobackup. -->
     <application
         android:name=".VeganBrainApp"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/sauvegarde"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">

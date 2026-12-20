@@ -22,6 +22,9 @@ pitestJunit5 = "1.2.3"
 sqldelight = "2.4.1"
 ktor = "3.6.3"
 serialization = "1.13.0"
+# Tâche périodique de synchro sur Android (SYN-11) : WorkManager 2.12.0 (2026-09-23), dernière stable le 2026-12-20
+# (https://developer.android.com/jetpack/androidx/releases/work). API 24 au moins.
+work = "2.12.0"
 
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
@@ -47,6 +50,7 @@ sqldelight-sqlite-driver = { module = "app.cash.sqldelight:sqlite-driver", versi
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
+androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 

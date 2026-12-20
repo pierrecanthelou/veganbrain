@@ -142,6 +142,10 @@ class AccessibiliteTest {
                 verifierLibelleEntier(libelle)
             }
         verifierLibelleEntier("Ajouter au carnet")
+        regle.onNodeWithTag("fiche.fermer").performClick()
+        verifierLibelleEntier("Relier ce téléphone")
+        regle.onNodeWithTag("liste.relier").performClick()
+        listOf("Code", "Relier").forEach(::verifierLibelleEntier)
     }
 
     @Test
@@ -152,6 +156,11 @@ class AccessibiliteTest {
 
     /** Ouvre les écrans de la tranche 1 l'un après l'autre et y lance `controler`. */
     private fun parcourirFichesEtBoites(controler: (String) -> Unit) {
+        regle.onNodeWithTag("liste.relier").performClick()
+        controler("Relier ce téléphone")
+        regle.onNodeWithTag("liaison.code").saisir("ABCD2345")
+        controler("Relier ce téléphone, code saisi")
+        regle.onNodeWithTag("liaison.fermer").performClick()
         regle.onNodeWithTag("produits.ajouter").performClick()
         controler("Nouveau produit")
         regle.onNodeWithTag("fiche.nom").saisir("Tofu fumé")

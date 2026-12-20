@@ -14,12 +14,12 @@ struct FeuilleFiche: View {
     @State private var tirage: CGFloat = 0
 
     /// Sous une boîte ouverte, la fiche sort de l'arbre d'accessibilité : le masquage du conteneur atteint ce qui
-    /// défile, et `ZoneMasquable` retire la barre et le bouton du bas, qu'il n'atteint pas.
+    /// défile. Il n'atteint pas la barre et le bouton du bas : leurs boutons y sont remplacés par leur dessin (`BoutonDeZone`).
     private var cachee: Bool { feuille.boite != nil }
 
     var body: some View {
         VStack(spacing: 0) {
-            ZoneMasquable(masquee: cachee) { barre }
+            barre
             ScrollView {
                 VStack(alignment: .leading, spacing: Jetons.Espacements.space3) {
                     Text(verbatim: feuille.titre)
@@ -40,20 +40,21 @@ struct FeuilleFiche: View {
             // Le contenu défile sous le même geste : il ne ferme que tiré au-delà de son début, jamais en
             // remontant dans la fiche ou dans un avis long.
             .simultaneousGesture(glissement { tirage > 40 })
-            ZoneMasquable(masquee: cachee) {
-                BoutonPlein(
+            BoutonDeZone(dessinSeul: cachee, identifiant: "fiche.valider", actif: feuille.valide) {
+                envoyer(CarnetIntentionValider.shared)
+            } dessin: {
+                DessinBoutonPlein(
                     libelle: feuille.bouton,
                     fond: feuille.entite == .produit ? palette.potiron : palette.violette,
                     texte: palette.encreSurCouleur,
                     palette: palette,
                     actif: feuille.valide
-                ) { envoyer(CarnetIntentionValider.shared) }
-                    .accessibilityIdentifier("fiche.valider")
-                    .padding(.horizontal, Jetons.Espacements.space4)
-                    .padding(.vertical, Jetons.Espacements.space2)
-                    // Prioritaire : un glissement commencé sur le bouton n'enregistre pas la fiche.
-                    .highPriorityGesture(glissement())
+                )
             }
+            .padding(.horizontal, Jetons.Espacements.space4)
+            .padding(.vertical, Jetons.Espacements.space2)
+            // Prioritaire : un glissement commencé sur le bouton n'enregistre pas la fiche.
+            .highPriorityGesture(glissement())
         }
         .background {
             UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28)
@@ -70,31 +71,27 @@ struct FeuilleFiche: View {
     private var barre: some View {
         HStack {
             if feuille.peutSupprimer {
-                Button {
+                BoutonDeZone(dessinSeul: cachee, identifiant: "fiche.supprimer") {
                     envoyer(CarnetIntentionSupprimer.shared)
-                } label: {
+                } dessin: {
                     Label("Supprimer", systemImage: "trash")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(palette.danger)
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
-                .accessibilityIdentifier("fiche.supprimer")
             }
             Spacer()
-            Button {
+            BoutonDeZone(dessinSeul: cachee, identifiant: "fiche.fermer", nom: "Fermer") {
                 envoyer(CarnetIntentionFermer.shared)
-            } label: {
+            } dessin: {
                 Image(systemName: "xmark")
                     .font(.body.weight(.semibold))
                     .foregroundStyle(palette.encre)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .accessibilityLabel("Fermer")
-            .accessibilityIdentifier("fiche.fermer")
         }
-        .buttonStyle(.plain)
         .padding(.horizontal, Jetons.Espacements.space3)
         .padding(.top, Jetons.Espacements.space2)
         .overlay(alignment: .top) {
@@ -162,7 +159,38 @@ struct FeuilleFiche: View {
     }
 }
 
-private struct Champ: View {
+/// Un bouton hors d'un `ScrollView`, ou son seul dessin quand une boîte le recouvre.
+///
+/// `.accessibilityHidden` ne suffit pas : XCUITest y trouvait encore les boutons, que le masquage soit posé sur le
+/// conteneur (runs 50527752146 et 50606581943), sur chaque bouton (run 50641358447) ou sur une vue UIKit qui les
+/// contient (run 50656418633, qui coupait aussi leurs textes). Un bouton absent de la vue ne peut plus être lu.
+struct BoutonDeZone<Dessin: View>: View {
+    let dessinSeul: Bool
+    let identifiant: String
+    var nom: String?
+    var actif = true
+    let action: () -> Void
+    @ViewBuilder let dessin: () -> Dessin
+
+    var body: some View {
+        if dessinSeul {
+            dessin().accessibilityHidden(true)
+        } else if let nom {
+            bouton.accessibilityLabel(nom)
+        } else {
+            bouton
+        }
+    }
+
+    private var bouton: some View {
+        Button(action: action, label: dessin)
+            .buttonStyle(SansAttenuation())
+            .disabled(!actif)
+            .accessibilityIdentifier(identifiant)
+    }
+}
+
+struct Champ: View {
     let libelle: String
     let aide: String
     let identifiant: String
@@ -200,7 +228,7 @@ private struct Champ: View {
             }
             .font(.subheadline)
             .background(palette.surface, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(palette.bordure, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(palette.contourChamp, lineWidth: 1))
             // Contour de focus de 2 px, détaché de 2 px (A11-04).
             .padding(4)
             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(focus ? palette.encreDouce : .clear, lineWidth: 2))
@@ -275,7 +303,7 @@ private struct Option: View {
 }
 
 /// Grisé (FPR-06, RCT-02) : fond `repos`, texte `encre-douce`, annoncé comme désactivé.
-private struct BoutonPlein: View {
+struct BoutonPlein: View {
     let libelle: String
     let fond: Color
     let texte: Color
@@ -285,15 +313,27 @@ private struct BoutonPlein: View {
 
     var body: some View {
         Button(action: action) {
-            Text(verbatim: libelle)
-                .font(.callout.weight(.semibold))
-                .foregroundStyle(actif ? texte : palette.encreDouce)
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .background(actif ? fond : palette.repos, in: RoundedRectangle(cornerRadius: 12))
-                .contentShape(Rectangle())
+            DessinBoutonPlein(libelle: libelle, fond: fond, texte: texte, palette: palette, actif: actif)
         }
         .buttonStyle(SansAttenuation())
         .disabled(!actif)
+    }
+}
+
+struct DessinBoutonPlein: View {
+    let libelle: String
+    let fond: Color
+    let texte: Color
+    let palette: Palette
+    var actif = true
+
+    var body: some View {
+        Text(verbatim: libelle)
+            .font(.callout.weight(.semibold))
+            .foregroundStyle(actif ? texte : palette.encreDouce)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(actif ? fond : palette.repos, in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(Rectangle())
     }
 }
 

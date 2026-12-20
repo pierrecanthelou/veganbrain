@@ -106,6 +106,9 @@ internal class Depot(
         requetes.champsDeLaFiche(id).executeAsList().associate { it.champ to Json.parseToJsonElement(it.valeur) }
     }
 
+    /** L'identifiant de ce téléphone, tiré une fois : celui de ses HLC, que la liaison donne au serveur (SYN-18). */
+    suspend fun identifiantDAppareil(): String = withContext(contexte) { base.transactionWithResult { appareil() } }
+
     // --- Côté synchro ---
 
     suspend fun lot(): List<LigneEnvoi> = withContext(contexte) {

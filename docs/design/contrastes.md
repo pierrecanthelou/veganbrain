@@ -1,6 +1,6 @@
 # Contrastes des thèmes clair et sombre
 
-Calculés le 2026-11-22 à partir de `tokens.json` (version 2). Ils valent aussi pour la version 3 (2026-11-27) : ses ajouts (`voile-fiche`, `ombre-feuille`, `ombre-bouton`, `ombre-boite`, `poignee`, deux rayons) n'entrent dans aucune paire ci-dessous. La version 4 (2026-12-05) atténue les halos potiron et violet en clair : les lignes de ces halos sont recalculées, quatre lignes s'ajoutent pour les points 14 et 17 d'À trancher (lignes 57, 63, 64 et 82), et l'ancienne ligne de la pastille choisie devient un repère non exigé (ligne 65) ; voir « Décisions du 2026-11-29 ». Ils sont à refaire si une valeur de couleur ou une opacité dérivée change. Le test `ContrastesTest` (`shared/src/commonTest/kotlin/app/veganbrain/design/`) recalcule depuis `tokens.json` les paires exigées (critère A11-01) et échoue si un ratio passe sous son seuil ou s'écarte de la valeur d'ici, qu'il recopie au centième.
+Calculés le 2026-11-22 à partir de `tokens.json` (version 2). Ils valent aussi pour la version 3 (2026-11-27) : ses ajouts (`voile-fiche`, `ombre-feuille`, `ombre-bouton`, `ombre-boite`, `poignee`, deux rayons) n'entrent dans aucune paire ci-dessous. La version 4 (2026-12-05) atténue les halos potiron et violet en clair : les lignes de ces halos sont recalculées, quatre lignes s'ajoutent pour les points 14 et 17 d'À trancher (lignes 57, 63, 64 et 82), et l'ancienne ligne de la pastille choisie devient un repère non exigé (ligne 65) ; voir « Décisions du 2026-11-29 ». La version 5 (2026-12-20) ajoute `contour-champ`, qui remplace `bordure` autour des champs (lignes 61 et 62). Ils sont à refaire si une valeur de couleur ou une opacité dérivée change. Le test `ContrastesTest` (`shared/src/commonTest/kotlin/app/veganbrain/design/`) recalcule depuis `tokens.json` les paires exigées (critère A11-01) et échoue si un ratio passe sous son seuil ou s'écarte de la valeur d'ici, qu'il recopie au centième.
 
 ## Méthode
 
@@ -58,8 +58,8 @@ Calculés le 2026-11-22 à partir de `tokens.json` (version 2). Ils valent aussi
 | Contour ou état (1.4.11) | note-super (ancien contour du champ actif) | surface | 3:1 | **1,99 ✗** | 6,83 |
 | Contour ou état (1.4.11) | menthe (ancien halo du champ actif) | fond-haut | 3:1 | **1,51 ✗** | 8,29 |
 | Contour ou état (1.4.11) | menthe (ancien halo du champ actif) | fond-bas | 3:1 | **1,40 ✗** | 9,17 |
-| Contour ou état (1.4.11) | bordure (contour des champs) | surface | 3:1 | **1,63 ✗** | 3,10 |
-| Contour ou état (1.4.11) | bordure (contour des champs) | fond-haut | 3:1 | **1,54 ✗** | 3,38 |
+| Contour ou état (1.4.11) | contour-champ (contour des champs) | surface | 3:1 | 3,47 | 3,10 |
+| Contour ou état (1.4.11) | contour-champ (contour des champs) | fond-haut | 3:1 | 3,27 | 3,38 |
 | Contour ou état (1.4.11) | encre (contour collé de 2 px de la pastille choisie) | verre de l'en-tête | 3:1 | 11,82 | 13,29 |
 | Contour ou état (1.4.11) | encre (contour collé de 2 px de la pastille choisie) | verre sous le cœur du halo menthe | 3:1 | 10,82 | 10,98 |
 | Repère visuel (non exigé) | menthe (fond de la pastille choisie) | pastille au repos dans l'en-tête | 3:1 | **1,38 ✗** | 6,51 |
@@ -102,11 +102,14 @@ Reportées le 2026-12-05 (tâche 15 de `docs/suivi.md`).
 - **Halos potiron et violet** (point 15). En clair seulement, `halo-potiron` passe de 32 % à 25 % et `halo-violet` de 42 % à 20 % : le texte secondaire `encre-douce` atteint 4,58:1 et 4,54:1 en leur cœur. Le sombre ne change pas.
 - **Encart du scan sous le halo `menthe`** (point 17). Texte 8,22:1 en clair et 5,71:1 en sombre ; focus du lien ODbL 4,26:1 et 3,48:1. Le contrôle de ce focus dans l'application reste reporté à l'écran du scan inconnu.
 
+## Décision du 2026-12-19
+
+- **Contour des champs** (point 13 d'À trancher), reporté le 2026-12-20 (tâche 28). Les champs prennent `contour-champ`, `#6E9078` en clair : 3,47:1 sur `surface` et 3,27:1 sur `fond-haut`, au lieu de 1,63:1 et 1,54:1 avec `bordure`. Les cartes et les filets des listes gardent `bordure`. Le sombre ne change pas.
+
 ## Échecs connus, non traités à ce jour
 
 Thème clair :
 
-- `bordure` sur `surface` : 1,63:1.
 - Boîte contre voile : 2,69:1, avec une ombre. Ce point n'est pas exigé par WCAG.
 
 Thème sombre : aucun.
