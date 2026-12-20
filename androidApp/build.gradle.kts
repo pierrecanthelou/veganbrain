@@ -13,7 +13,7 @@ android {
     }
 
     defaultConfig {
-        // Identifiant provisoire, à confirmer avant le premier envoi sur Google Play.
+        // Identifiant définitif (docs/distribution.md) : Google Play ne permet plus d'en changer après le premier envoi.
         applicationId = "app.veganbrain"
         minSdk = 26
         targetSdk = 36
