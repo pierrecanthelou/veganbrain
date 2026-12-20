@@ -317,6 +317,15 @@ struct BoiteConfirmation: View {
 
     private var suppression: Bool { boite.type == .suppression }
 
+    /// Opaque sur demande d'AccessibiliteUITests, dans le seul build de debug : à travers le voile, l'audit
+    /// signale les textes de la fiche, masqués exprès, sans dire lesquels.
+    private var voile: Color {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-voileOpaque") { return palette.fond }
+        #endif
+        return palette.voile
+    }
+
     var body: some View {
         // Aussi haute que son contenu, et défilante s'il dépasse l'écran. Pas de `ViewThatFits` : il change de
         // vue quand le texte grandit, et l'audit signale alors des textes qui ne suivent pas Dynamic Type.
@@ -330,7 +339,7 @@ struct BoiteConfirmation: View {
         .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(apparence == .dark ? palette.bordure : .clear, lineWidth: 1))
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(palette.voile.ignoresSafeArea())
+        .background(voile.ignoresSafeArea())
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .onAppear { surLeTitre = true }

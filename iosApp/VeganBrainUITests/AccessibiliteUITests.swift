@@ -15,11 +15,11 @@ import XCTest
 /// rend ensuite `true`, le problème étant déjà compté ; la page Apple ne dit pas ce que veut dire la
 /// valeur rendue. Constaté au run 50606581943 : `true` écarte le problème, XCTest n'en compte aucun lui-même.
 ///
-/// Une exception, sur la boîte seulement : les textes de la fiche se voient à travers le voile, mais sont
-/// retirés exprès de l'arbre d'accessibilité. L'audit les signale alors comme texte inaccessible, sans
-/// désigner d'élément (run 50606581943 ; même signalement derrière une feuille SwiftUI :
-/// https://developer.apple.com/forums/thread/854036, lu le 2026-12-20). Le test vérifie lui-même que le titre
-/// et le texte de la boîte sont lus.
+/// Aucun signalement n'est écarté. Sous la boîte, les textes de la fiche se voient à travers le voile, mais
+/// sont retirés exprès de l'arbre d'accessibilité : l'audit signalait des textes inaccessibles sans désigner
+/// d'élément (run 50606581943 ; même signalement derrière une feuille SwiftUI :
+/// https://developer.apple.com/forums/thread/854036, lu le 2026-12-20). Les fiches et la boîte s'auditent donc
+/// avec `-voileOpaque` (BoiteConfirmation, build de debug) : seule change la couleur du voile de la boîte.
 ///
 /// Le défaut volontaire de la tâche 16 (un bouton sans nom accessible) est posé par le témoin
 /// `a11y-bouton-sans-nom-ios` de scripts/ci/temoins-ios.sh, qui exige un échec de cette classe portant
@@ -45,6 +45,7 @@ final class AccessibiliteUITests: XCTestCase {
     @MainActor
     func testLesFichesEtLaBoitePassentLAudit() throws {
         let app = XCUIApplication()
+        app.launchArguments += ["-voileOpaque"]
         app.launch()
         for (onglet, section) in [("onglets.produits", "produits"), ("onglets.recettes", "recettes")] {
             let bouton = app.buttons[onglet]
@@ -67,15 +68,14 @@ final class AccessibiliteUITests: XCTestCase {
             for texte in ["Abandonner les modifications ?", "Ce que vous avez changé sur cette fiche ne sera pas enregistré."] {
                 XCTAssertTrue(app.staticTexts[texte].exists, "A11-07 : « \(texte) » doit être lu")
             }
-            try auditer(app, ecran: "boîte d'abandon de \(section)", sousUnVoile: true)
+            try auditer(app, ecran: "boîte d'abandon de \(section)")
             abandonner.tap()
         }
     }
 
     @MainActor
-    private func auditer(_ app: XCUIApplication, ecran: String, sousUnVoile: Bool = false) throws {
+    private func auditer(_ app: XCUIApplication, ecran: String) throws {
         try app.performAccessibilityAudit(for: .all) { probleme in
-            if sousUnVoile, probleme.auditType == .elementDetection, probleme.element == nil { return true }
             let element = probleme.element.map { "« \($0.label) » (\($0.identifier))" } ?? "aucun élément"
             XCTFail("AUDIT-PROBLEME \(ecran) : type \(probleme.auditType.rawValue) sur \(element) : \(probleme.compactDescription) ; \(probleme.detailedDescription)")
             return true
