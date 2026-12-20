@@ -22,7 +22,8 @@ fun ouvrirCarnet(): CarnetPresenter {
     val portee = MainScope()
     val depot = Depot(NativeSqliteDriver(BaseCarnet.Schema, BASE), Dispatchers.Default)
     exclureLaBaseDesSauvegardes()
-    val version = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String
+    // Le numéro de build : lui seul change à chaque envoi, et lève un arrêt dû à une erreur de l'app (ERR-03).
+    val version = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleVersion") as? String
     val telephone =
         Telephone(Darwin.create(), depot, CoffreIos(), Serveur.ADRESSE, version.orEmpty(), Dispatchers.Default, portee)
     return CarnetPresenter(depot, portee, telephone).also { lancerLaSynchroSeule(it, portee) }

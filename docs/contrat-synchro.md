@@ -23,7 +23,7 @@ Relie un téléphone (SYN-18). Seule route sans jeton. Code : `worker/src/liaiso
 - 403 sans corps, sans dire pourquoi : code inconnu, périmé (10 minutes), déjà utilisé ou annulé par 20 essais faux, ou téléphone déjà lié à une autre personne.
 - 400 sans corps : corps illisible, code ou identifiant mal formé. Il ne compte pas comme un essai.
 - Le code s'efface dans la transaction qui écrit l'appareil. Si la réponse se perd, le code a servi : il en faut un autre.
-- Un code faux ne désigne aucune liaison : il compte contre toutes celles en cours. Quelqu'un qui connaît l'adresse du serveur peut donc annuler un code en cours ; il suffit d'en créer un autre.
+- Un code faux ne désigne aucune liaison : il compte contre toutes celles en cours. Quelqu'un qui connaît l'adresse du serveur peut donc annuler un code en cours et, en recommençant sans cesse, empêcher toute liaison. Il n'obtient aucun jeton, et les téléphones déjà liés n'y perdent rien.
 
 ## `POST /sync/push`
 

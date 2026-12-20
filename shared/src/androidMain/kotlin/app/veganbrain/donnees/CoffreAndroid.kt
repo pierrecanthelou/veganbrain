@@ -29,12 +29,20 @@ internal class CoffreAndroid(contexte: Context) : Coffre {
         chiffre.doFinal(octets, TAILLE_IV, octets.size - TAILLE_IV).decodeToString()
     }
 
-    override fun ranger(secret: String): Boolean = essayer {
+    // Une clé présente mais inutilisable est remplacée : sinon, le téléphone ne pourrait plus jamais se relier.
+    override fun ranger(secret: String): Boolean = essayer { ecrire(secret) }
+        ?: essayer {
+            KeyStore.getInstance(MAGASIN).apply { load(null) }.deleteEntry(ALIAS)
+            ecrire(secret)
+        }
+        ?: false
+
+    private fun ecrire(secret: String): Boolean {
         val chiffre = Cipher.getInstance(TRANSFORMATION)
         chiffre.init(Cipher.ENCRYPT_MODE, cle() ?: nouvelleCle())
         fichier.writeBytes(chiffre.iv + chiffre.doFinal(secret.encodeToByteArray()))
-        true
-    } ?: false
+        return true
+    }
 
     private fun cle(): SecretKey? =
         KeyStore.getInstance(MAGASIN).apply { load(null) }.getKey(ALIAS, null) as SecretKey?

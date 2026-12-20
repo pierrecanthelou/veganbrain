@@ -2,6 +2,8 @@ package app.veganbrain.android
 
 import android.content.Context
 import android.content.ContextWrapper
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
@@ -11,10 +13,12 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.security.KeyStore
+import javax.crypto.KeyGenerator
 
 /**
  * SYN-18 (niveau N) : le jeton se relit avec la vraie clé d'Android Keystore, et n'est pas en clair dans le fichier.
- * Le coffre est interne à `shared`, d'où la réflexion ; son dossier est remplacé, pour ne pas délier le téléphone.
+ * Le coffre est interne à `shared`, d'où la réflexion.
  */
 @RunWith(AndroidJUnit4::class)
 class CoffreTest {
@@ -43,6 +47,18 @@ class CoffreTest {
         assertEquals(true, ranger("un secret de test"))
         assertEquals("un secret de test", lire())
         assertFalse("secret en clair", fichier.readBytes().decodeToString().contains("secret"))
+    }
+
+    /** Une clé du même nom qui ne sait pas chiffrer en GCM : elle est remplacée, et le téléphone se relie. */
+    @Test
+    fun cleInutilisable() {
+        KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry("liaison")
+        KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
+            init(KeyGenParameterSpec.Builder("liaison", KeyProperties.PURPOSE_DECRYPT).setBlockModes(KeyProperties.BLOCK_MODE_CBC).build())
+            generateKey()
+        }
+        assertEquals(true, ranger("un secret de test"))
+        assertEquals("un secret de test", lire())
     }
 
     @Test

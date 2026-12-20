@@ -77,7 +77,8 @@ ranger_propriete() {
     motif_cle="^[[:space:]]*${cle//./\\.}([[:space:]]|[=:])"
     if [ -f "$cible" ]; then
         # -U : garde les fins de ligne CRLF des autres lignes telles quelles (grep de Git Bash).
-        grep -U -v -E "$motif_cle" "$cible" > "$temporaire" || true
+        grep -U -v -E "$motif_cle" "$cible" > "$temporaire" || [ $? -eq 1 ] ||
+            echouer "$cible illisible : rien n'est changé."
         # Ajoute un saut de ligne final s'il manquait, pour ne pas coller la nouvelle ligne.
         if [ -s "$temporaire" ] && [ -n "$(tail -c 1 "$temporaire")" ]; then
             printf '\n' >> "$temporaire"

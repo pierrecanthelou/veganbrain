@@ -12,6 +12,7 @@
 # Options relevées dans wrangler 4.92.0 et https://developers.cloudflare.com/d1/wrangler-commands/ (2026-12-08).
 
 set -euo pipefail
+script="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 cd "$(dirname "$0")/../worker"
 
 base="veganbrain"
@@ -50,7 +51,7 @@ configurer() {
         fs.writeFileSync(sortie, texte);' "$id" "$config"
 }
 
-sql() { wrangler d1 execute "$base" --remote --yes --config "$config" --command "$1"; }
+sql() { wrangler d1 execute "$base" --remote --yes --config "$config" --command "$@"; }
 
 publier() {
     [ -z "$(git status --porcelain -- .)" ] || echouer "worker/ a des modifications non commitées."
@@ -64,6 +65,9 @@ publier() {
     fi
     configurer "$id"
     wrangler d1 migrations apply "$base" --remote --config "$config"
+    # Répondre non à wrangler n'est pas une erreur pour lui : sans ce contrôle, le Worker partirait sur l'ancien schéma.
+    [[ "$(wrangler d1 migrations list "$base" --remote --config "$config")" == *"No migrations to apply"* ]] ||
+        echouer "des migrations restent à appliquer : le serveur n'est pas mis en ligne."
     wrangler deploy --config "$config"
     dire ""
     dire "L'adresse en https:// ci-dessus est celle du serveur : donne-la à scripts/installer-secrets.sh."
@@ -97,7 +101,9 @@ case "${1:-}" in
     revoquer)
         [[ "${2:-}" =~ ^[A-Za-z0-9_-]{1,64}$ ]] || echouer "identifiant de téléphone attendu (voir « appareils »)."
         configurer "$(identifiant)"
-        sql "DELETE FROM appareils WHERE id = '$2';"
+        [[ "$(sql "DELETE FROM appareils WHERE id = '$2' RETURNING id;" --json)" == *"\"$2\""* ]] ||
+            echouer "aucun téléphone « $2 » (voir « appareils »)."
+        dire "Révoqué."
         ;;
-    *) sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+    *) sed -n '2,6p' "$script" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
 esac
