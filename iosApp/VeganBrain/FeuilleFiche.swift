@@ -7,11 +7,15 @@ import SwiftUI
 struct FeuilleFiche: View {
     let feuille: Feuille
     let palette: Palette
+    /// La saisie telle que le présentateur la tient à l'instant, absente une fois la fiche fermée.
+    let saisieActuelle: () -> Saisie?
     let envoyer: (CarnetIntention) -> Void
     /// De combien le contenu est tiré sous son début ; 0 tant qu'il défile normalement.
     @State private var tirage: CGFloat = 0
 
-    /// Sous une boîte ouverte, la fiche sort de l'arbre d'accessibilité.
+    /// Sous une boîte ouverte, la fiche sort de l'arbre d'accessibilité. Posé aussi sur chaque bouton hors du
+    /// défilement : posé sur le seul conteneur `.contain`, il ne les atteint pas, et `.ignore` non plus (arbres
+    /// relevés par XCUITest, runs 50527752146 et 50606581943).
     private var cachee: Bool { feuille.boite != nil }
 
     var body: some View {
@@ -45,6 +49,7 @@ struct FeuilleFiche: View {
                 actif: feuille.valide
             ) { envoyer(CarnetIntentionValider.shared) }
                 .accessibilityIdentifier("fiche.valider")
+                .accessibilityHidden(cachee)
                 .padding(.horizontal, Jetons.Espacements.space4)
                 .padding(.vertical, Jetons.Espacements.space2)
                 // Prioritaire : un glissement commencé sur le bouton n'enregistre pas la fiche.
@@ -57,9 +62,7 @@ struct FeuilleFiche: View {
         }
         .padding(.top, 72)
         .background(palette.voileFiche.ignoresSafeArea())
-        // `.ignore` et non un simple accessibilityHidden posé autour : il n'atteint pas les enfants d'un
-        // conteneur `.contain` (arbre relevé par XCUITest, run 50527752146).
-        .accessibilityElement(children: cachee ? .ignore : .contain)
+        .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .accessibilityHidden(cachee)
     }
@@ -77,6 +80,7 @@ struct FeuilleFiche: View {
                         .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("fiche.supprimer")
+                .accessibilityHidden(cachee)
             }
             Spacer()
             Button {
@@ -90,6 +94,7 @@ struct FeuilleFiche: View {
             }
             .accessibilityLabel("Fermer")
             .accessibilityIdentifier("fiche.fermer")
+            .accessibilityHidden(cachee)
         }
         .buttonStyle(.plain)
         .padding(.horizontal, Jetons.Espacements.space3)
@@ -115,17 +120,17 @@ struct FeuilleFiche: View {
 
     @ViewBuilder private var champsProduit: some View {
         Champ(libelle: "Nom du produit", aide: "Ce qui est écrit sur l'emballage", identifiant: "fiche.nom", palette: palette,
-              texte: lier(feuille.saisie.nom) { CarnetIntentionChangerNom(texte: $0) })
+              texte: lier({ $0.nom }) { CarnetIntentionChangerNom(texte: $0) })
         Champ(libelle: "Marque", aide: "Marque", identifiant: "fiche.marque", palette: palette,
-              texte: lier(feuille.saisie.marque) { CarnetIntentionChangerMarque(texte: $0) })
+              texte: lier({ $0.marque }) { CarnetIntentionChangerMarque(texte: $0) })
         choixNote
         Champ(libelle: "Notre avis", aide: "Goût, texture, à racheter ou non…", identifiant: "fiche.avis", palette: palette,
-              long: true, texte: lier(feuille.saisie.avis) { CarnetIntentionChangerAvis(texte: $0) })
+              long: true, texte: lier({ $0.avis }) { CarnetIntentionChangerAvis(texte: $0) })
     }
 
     @ViewBuilder private var champsRecette: some View {
         Champ(libelle: "Nom de la recette", aide: "Nom de la recette", identifiant: "fiche.nom", palette: palette,
-              texte: lier(feuille.saisie.nom) { CarnetIntentionChangerNom(texte: $0) })
+              texte: lier({ $0.nom }) { CarnetIntentionChangerNom(texte: $0) })
         GroupeDeChoix(titre: "D'où vient-elle ?", palette: palette) {
             ForEach([TypeSource.insta, .livre, .adaptee], id: \.code) { type in
                 Option(libelle: type.libelle, symbole: nil, choisie: feuille.saisie.source?.type == type,
@@ -135,7 +140,7 @@ struct FeuilleFiche: View {
         }
         Champ(libelle: "Nos ajustements", aide: "Ce qu'on a remplacé ou changé", identifiant: "fiche.ajustements",
               palette: palette, long: true,
-              texte: lier(feuille.saisie.ajustements) { CarnetIntentionChangerAjustements(texte: $0) })
+              texte: lier({ $0.ajustements }) { CarnetIntentionChangerAjustements(texte: $0) })
         choixNote
     }
 
@@ -149,8 +154,13 @@ struct FeuilleFiche: View {
         }
     }
 
-    private func lier(_ valeur: String, _ intention: @escaping @Sendable (String) -> CarnetIntention) -> Binding<String> {
-        Binding(get: { valeur }, set: { envoyer(intention($0)) })
+    /// Lit la saisie du présentateur, et non celle du dernier rendu : quand la frappe va plus vite que les
+    /// rendus, « Retour » remettait dans le champ ce texte périmé, sans les dernières lettres tapées.
+    private func lier(
+        _ lire: @escaping @Sendable (Saisie) -> String,
+        _ intention: @escaping @Sendable (String) -> CarnetIntention
+    ) -> Binding<String> {
+        Binding(get: { lire(saisieActuelle() ?? feuille.saisie) }, set: { envoyer(intention($0)) })
     }
 }
 
@@ -301,16 +311,20 @@ struct BoiteConfirmation: View {
     let boite: Boite
     let palette: Palette
     let envoyer: (CarnetIntention) -> Void
+    @State private var hauteur: CGFloat = 0
     @AccessibilityFocusState private var surLeTitre: Bool
     @Environment(\.colorScheme) private var apparence
 
     private var suppression: Bool { boite.type == .suppression }
 
     var body: some View {
-        ViewThatFits(in: .vertical) {
-            contenu
-            ScrollView { contenu }
+        // Aussi haute que son contenu, et défilante s'il dépasse l'écran. Pas de `ViewThatFits` : il change de
+        // vue quand le texte grandit, et l'audit signale alors des textes qui ne suivent pas Dynamic Type.
+        ScrollView {
+            contenu.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { hauteur = $0 }
         }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxHeight: hauteur)
         .background(palette.surface, in: RoundedRectangle(cornerRadius: 24))
         // En sombre seulement : l'ombre ne se voit plus sur le voile (README, Danger).
         .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(apparence == .dark ? palette.bordure : .clear, lineWidth: 1))

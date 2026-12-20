@@ -148,11 +148,14 @@ final class CoeurUITests: XCTestCase {
         app.descendants(matching: .any)[identifiant].firstMatch
     }
 
-    /// « \n » ferme le clavier, qui couvrirait la suite du formulaire.
+    /// « \n » ferme le clavier, qui couvrirait la suite du formulaire. Le champ, vide au départ, doit garder
+    /// toutes les lettres : il en perdait jusqu'à six sur un simulateur lent (runs 50538695738 et 50606581943).
     @MainActor
-    private func saisir(_ texte: String, dans identifiant: String, _ app: XCUIApplication) {
+    private func saisir(_ texte: String, dans identifiant: String, _ app: XCUIApplication, ligne: UInt = #line) {
         let cible = champ(identifiant, app)
         toucher(cible)
         cible.typeText(texte)
+        let attendu = texte.trimmingCharacters(in: .newlines)
+        XCTAssertEqual(champ(identifiant, app).value as? String, attendu, "\(identifiant) a perdu des lettres", line: ligne)
     }
 }

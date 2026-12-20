@@ -1,6 +1,6 @@
 # Suivi du travail
 
-Dernière mise à jour : 2026-12-19
+Dernière mise à jour : 2026-12-20
 
 ## En cours
 
@@ -15,6 +15,11 @@ Dernière mise à jour : 2026-12-19
 - Tâche 27 close : ordre des six tranches de la phase 3 fixé par toi le 2026-12-19 (voir Fait).
 - Tâche 28, tranche 1, en deux lots (choix annoncé), branche `tache-28-tranche-coeur` :
    - Lot 1, écrit : recettes, suppressions et validation côté serveur ; base du téléphone, file d'envoi et synchro dans le module partagé ; écrans des deux apps. Prouvé en local : tests du module partagé et tests Android sur émulateur. Verts en CI le 2026-12-19 sur 493c1d2 (run 50527752164) : jobs « Worker » et « Tests JVM, build Android, émulateur ». Job macOS (run 50527752146) : l'app iOS compile et `CoeurUITests` passe, l'audit d'accessibilité des fiches échouait ; corrigé, attend un nouveau run, comme le flux Maestro `coeur` sur iOS et les témoins iOS, non lancés après cet échec.
+   - Job macOS en échec sur main (runs 50538695738 et 50606581943) : `CoeurUITests` et `AccessibiliteUITests` échouent, donc Maestro et les témoins iOS sont sautés, d'où les « Suites exigées absentes ». Corrigé le 2026-12-20, branche `demande-2612201534`, non compilé en local, attend le job macOS :
+      - une vraie perte de saisie sur iOS : touche « Retour » après une frappe rapide, le champ perdait ses dernières lettres (« E-CF5ED70C » enregistré « E-CF »). Cause déduite du code et des arbres relevés, à confirmer par le run : le champ relisait la saisie du dernier rendu. Il lit maintenant celle du présentateur, et `CoeurUITests` vérifie chaque champ après la frappe ;
+      - les boutons de la barre d'onglets sous une fiche, et ceux de la fiche sous une boîte, restaient dans l'arbre d'accessibilité : ils en sont retirés un par un ;
+      - les textes de la boîte ne suivaient pas Dynamic Type pour l'audit : `ViewThatFits` remplacé par un défilement à la hauteur du contenu ;
+      - exception d'audit, sur la boîte seulement : les textes de la fiche vus à travers le voile, signalés sans élément désigné, ne comptent pas.
    - Pas encore branché : la synchro. Elle est écrite et testée, mais l'app n'a ni jeton ni serveur : tout ce qui est saisi reste sur le téléphone, marqué « Non synchronisé ».
    - Lot 2, après tes réponses : jeton d'appareil et son rangement, création du carnet, mise en ligne, déclencheurs de SYN-11, TestFlight et test interne.
    - À régler avec le lot 2 : la sauvegarde automatique d'Android prend par défaut les bases de l'app (https://developer.android.com/identity/data/autobackup, lue le 2026-12-19). Restaurée sur un autre téléphone, `carnet.db` y apporterait le même identifiant d'appareil, que SYN-05 suppose unique : l'exclure, ou retirer l'identifiant à la restauration. Même question pour la sauvegarde d'iOS.
