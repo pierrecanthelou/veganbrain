@@ -1,7 +1,7 @@
 import XCTest
 
 /// Parcours de la tranche 1 (docs/suivi.md, tâche 28) : ajouter, modifier, abandonner et supprimer un
-/// produit et une recette. LIS-07, LIS-10, FPR-06, FPR-08, FPR-11, RCT-01, RCT-02, SUP-02 à SUP-06.
+/// produit et une recette. LIS-07, LIS-10, FPR-06, FPR-08, FPR-11, RCT-01, RCT-02, SUP-02 à SUP-06, RCT-05.
 ///
 /// La base reste sur le simulateur d'un test à l'autre : chaque test range une fiche au nom unique, la
 /// cherche par ce nom et la supprime lui-même.
@@ -14,6 +14,7 @@ final class CoeurUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         let nom = nomUnique()
+        let avis = nomUnique()
 
         toucher(app.buttons["produits.ajouter"])
         let valider = app.buttons["fiche.valider"]
@@ -22,6 +23,7 @@ final class CoeurUITests: XCTestCase {
         XCTAssertFalse(app.buttons["fiche.supprimer"].exists, "SUP-06 : pas de « Supprimer » sur une fiche nouvelle")
         saisir(nom + "\n", dans: "fiche.nom", app)
         toucher(app.buttons["fiche.note-super"])
+        saisir(avis, dans: "fiche.avis", app)
         toucher(valider)
         let ligne = app.buttons["\(nom), Super"]
         XCTAssertTrue(ligne.waitForExistence(timeout: delai), "FPR-08 : le produit ajouté n'est pas dans la liste")
@@ -30,6 +32,7 @@ final class CoeurUITests: XCTestCase {
         app.terminate()
         app.launch()
         toucher(ligne)
+        verifier("fiche.avis", contient: avis, app)
         saisir("Marque", dans: "fiche.marque", app)
         XCTAssertFalse(ligne.exists, "Sous la fiche, la liste ne doit plus être lue")
         toucher(app.buttons["fiche.fermer"])
@@ -54,6 +57,7 @@ final class CoeurUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         let nom = nomUnique()
+        let ajustements = nomUnique()
 
         toucher(app.buttons["onglets.recettes"])
         toucher(app.buttons["recettes.ajouter"])
@@ -66,11 +70,13 @@ final class CoeurUITests: XCTestCase {
         toucher(app.buttons["fiche.source-livre"])
         XCTAssertFalse(valider.isEnabled, "RCT-02 : sans note, « Ajouter au carnet » est désactivé")
         toucher(app.buttons["fiche.note-bon"])
+        saisir(ajustements, dans: "fiche.ajustements", app)
         toucher(valider)
         let ligne = app.buttons["\(nom), Livre, Bon"]
         XCTAssertTrue(ligne.waitForExistence(timeout: delai), "La recette ajoutée n'est pas dans la liste")
 
         toucher(ligne)
+        verifier("fiche.ajustements", contient: ajustements, app)
         toucher(app.buttons["fiche.supprimer"])
         toucher(app.buttons["confirmation.supprimer"])
         XCTAssertTrue(ligne.waitForNonExistence(timeout: delai), "SUP-05 : la recette supprimée est encore dans la liste")
@@ -148,8 +154,9 @@ final class CoeurUITests: XCTestCase {
         app.descendants(matching: .any)[identifiant].firstMatch
     }
 
-    /// « \n » ferme le clavier, qui couvrirait la suite du formulaire. Le champ, vide au départ, doit garder
-    /// toutes les lettres : il en perdait jusqu'à six sur un simulateur lent (runs 50538695738 et 50606581943).
+    /// « \n » ferme le clavier, qui couvrirait la suite du formulaire ; pas dans « Notre avis » ni « Nos
+    /// ajustements », longs de plusieurs lignes. Le champ, vide au départ, doit garder toutes les lettres : il en
+    /// perdait jusqu'à six sur un simulateur lent (runs 50538695738 et 50606581943).
     @MainActor
     private func saisir(_ texte: String, dans identifiant: String, _ app: XCUIApplication, ligne: UInt = #line) {
         let cible = champ(identifiant, app)
@@ -157,5 +164,13 @@ final class CoeurUITests: XCTestCase {
         cible.typeText(texte)
         let attendu = texte.trimmingCharacters(in: .newlines)
         XCTAssertEqual(champ(identifiant, app).value as? String, attendu, "\(identifiant) a perdu des lettres", line: ligne)
+    }
+
+    /// Le texte enregistré, relu dans la fiche rouverte : FPR-08, RCT-05.
+    @MainActor
+    private func verifier(_ identifiant: String, contient texte: String, _ app: XCUIApplication, ligne: UInt = #line) {
+        let cible = champ(identifiant, app)
+        XCTAssertTrue(cible.waitForExistence(timeout: delai), "\(identifiant) introuvable", line: ligne)
+        XCTAssertEqual(cible.value as? String, texte, "\(identifiant) : le texte enregistré n'est pas relu", line: ligne)
     }
 }
