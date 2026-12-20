@@ -41,7 +41,8 @@ struct EcranPrincipal: View {
             .accessibilityHidden(cachee)
 
             if let feuille = etat.feuille {
-                FeuilleFiche(feuille: feuille, palette: palette, envoyer: envoyer)
+                FeuilleFiche(feuille: feuille, palette: palette,
+                             saisieActuelle: { carnet.etat.value.feuille?.saisie }, envoyer: envoyer)
                     .transition(.move(edge: .bottom))
                 if let boite = feuille.boite {
                     BoiteConfirmation(boite: boite, palette: palette, envoyer: envoyer)
@@ -101,8 +102,9 @@ private struct BarreOnglets: View {
                     .offset(x: surProduits ? 0 : cadre.size.width - largeur, y: 6)
             }
         }
-        // `.ignore` : accessibilityHidden, posé autour, n'atteint pas les enfants d'un conteneur `.contain`.
-        .accessibilityElement(children: cachee ? .ignore : .contain)
+        // accessibilityHidden est aussi posé sur chaque bouton : il n'atteint pas les enfants d'un conteneur
+        // `.contain`, et `.ignore` ne les retire pas (arbres relevés par XCUITest, runs 50527752146 et 50606581943).
+        .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isTabBar)
         .accessibilityHidden(cachee)
     }
@@ -130,6 +132,7 @@ private struct BarreOnglets: View {
         // trait « sélectionné », lu par VoiceOver et par XCUITest (isSelected) : LIS-08.
         .accessibilityIdentifier(onglet.identifiant)
         .accessibilityAddTraits(courant ? .isSelected : [])
+        .accessibilityHidden(cachee)
     }
 
     /// LIS-09 (provisoire : ouvre « Nouveau produit », et non le scan) et LIS-10.
@@ -144,6 +147,7 @@ private struct BarreOnglets: View {
         .buttonStyle(.plain)
         .accessibilityLabel(surProduits ? "Ajouter un produit" : "Ajouter une recette")
         .accessibilityIdentifier(surProduits ? "produits.ajouter" : "recettes.ajouter")
+        .accessibilityHidden(cachee)
     }
 }
 
