@@ -6,6 +6,12 @@ But : installer VeganBrain sur iPhone par TestFlight et sur Android par le test 
 
 **Ce fichier est public.** N'y écris ni adresse e-mail, ni identifiant d'équipe, ni identifiant de clé.
 
+## Prérequis : les deux comptes développeur
+
+Tu les as déjà (ta demande du 2026-12-20) : rien à créer ici. Tarifs et conditions : docs/cadrage.md, « Comptes développeur ». Avant de commencer, vérifie que chacun est actif :
+- Apple : l'adhésion à l'Apple Developer Program est payée et confirmée. Sans confirmation 24 heures après l'achat, Apple demande de le contacter (https://developer.apple.com/help/account/membership/program-enrollment/).
+- Google : les frais sont payés et ton identité vérifiée, si la Play Console te le demande (https://support.google.com/googleplay/android-developer/answer/6112435). Un nouveau compte personnel doit aussi prouver l'accès à un téléphone Android, avec l'app mobile Play Console, avant de mettre une app à disposition sur Google Play (https://support.google.com/googleplay/android-developer/answer/14316361). Non vérifié : que le test interne l'exige. Fais-le si la console l'affiche.
+
 ## Qui fait quoi
 
 | Étape | Qui | Quand |
