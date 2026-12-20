@@ -90,6 +90,7 @@ PROFILS = {
             "CarnetPresenterTest": "listes, fiches et boîtes",
             "LiaisonTest": "liaison et déclencheurs (SYN-18, SYN-11)",
             "lancement": "app SwiftUI lancée",
+            "numero-de-build": "numéro de build transmis à l'app, 1 refusé en Release (ERR-03)",
             "JetonsTests": "jetons Swift = tokens.json",
             "OngletsUITests": "LIS-08, XCUITest",
             "CoeurUITests": "parcours de la tranche 1, XCUITest",
