@@ -26,7 +26,7 @@ les flux Maestro « onglets » et « coeur » sur simulateur (scripts/ci/maestro
 et leurs témoins (scripts/ci/temoins-ios.sh), qui doivent tous avoir fait échouer leur test.
 
 Profil worker (tâches 19, 22 et 28) : les suites Vitest du Worker « syn14 » (SYN-14, niveau W), « syn06 »
-(SYN-06, niveau C), « syn13 » (SYN-13, niveau W) et « push-refus » (refus 400 et 422 du push, tâche 26), « pagination » (SYN-04), « syn08 », « syn15 », « syn17 »
+(SYN-06, niveau C), « syn13 » (SYN-13, niveau W) et « push-refus » (refus 400 et 422 du push, tâche 26), « pagination » (SYN-04), « syn08 », « syn15 », « syn17 », « syn18 » (code de liaison)
 et « fusion » (docs/cas-fusion.json, tâche 28), et leurs témoins (scripts/ci/tests-worker.sh), qui
 doivent tous avoir fait échouer leur test.
 """
@@ -129,6 +129,10 @@ PROFILS = {
             "syn17-sans-validation": "témoin de syn17 (valeurs non validées)",
             "syn17-fiche-sans-creation": "témoin de syn17 (fiche créée sans sa création)",
             "syn17-autre-entite": "témoin de syn17 (entité de la fiche non contrôlée)",
+            "syn18": "SYN-18, code de liaison",
+            "syn18-code-reutilisable": "témoin de syn18 (code non effacé)",
+            "syn18-sans-expiration": "témoin de syn18 (code périmé accepté)",
+            "syn18-sans-limite-d-essais": "témoin de syn18 (codes faux non comptés)",
         },
     },
 }

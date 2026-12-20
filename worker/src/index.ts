@@ -1,8 +1,10 @@
 // Worker de veganbrain : toute requête passe d'abord par l'authentification ; sans jeton d'appareil valide,
-// refus 401 sans corps (SYN-14), quelle que soit la route.
+// refus 401 sans corps (SYN-14), quelle que soit la route. Seule exception : POST /appareils, qui échange un code
+// de liaison contre ce jeton (SYN-18).
 // Routes : GET /moi (tâche 19), qui renvoie l'appareil authentifié et son utilisateur ; POST /sync/push et
 // GET /sync/pull (tâche 22, docs/contrat-synchro.md).
 import { authentifier } from "./authentification";
+import { lier } from "./liaison";
 import { pousser, tirer } from "./synchro";
 
 export interface Env {
@@ -15,10 +17,12 @@ function refus(): Response {
 
 export default {
   async fetch(requete: Request, env: Env): Promise<Response> {
+    const { pathname } = new URL(requete.url);
+    if (requete.method === "POST" && pathname === "/appareils") return lier(requete, env.DB);
+
     const appareil = await authentifier(requete, env.DB);
     if (appareil === null) return refus();
 
-    const { pathname } = new URL(requete.url);
     if (requete.method === "GET" && pathname === "/moi") return Response.json(appareil);
     if (requete.method === "POST" && pathname === "/sync/push") return pousser(requete, env.DB, appareil);
     if (requete.method === "GET" && pathname === "/sync/pull") return tirer(requete, env.DB, appareil);
