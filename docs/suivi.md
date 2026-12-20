@@ -1,6 +1,6 @@
 # Suivi du travail
 
-Dernière mise à jour : 2026-12-19
+Dernière mise à jour : 2026-12-20
 
 ## En cours
 
@@ -42,7 +42,9 @@ Phase 3, l'app tranche par tranche, dans l'ordre que tu as fixé le 2026-12-19 :
     - Lignes : LIS-02, LIS-03, LIS-07, LIS-10, FPR-02, FPR-03, RCT-07, et, par ta réponse du 2026-12-19, SYN-02, SYN-04, SYN-11, SYN-15 et ERR-04. Part des lignes comptées plus tard, à livrer et à tester dès ici, pour les seuls champs de cette tranche. Lister : LIS-01 et LIS-05 (nom, marque, type de source, pastille), LIS-06 (ordre, sur un seul téléphone). Ajouter et modifier un produit : FPR-04, FPR-05 (produit sans note enregistré, « À noter » dans la liste), FPR-06, FPR-08 (retour à la liste, seuls les champs modifiés sont écrits), FPR-11, FPR-12 (fiche ouverte depuis la liste). Ajouter et modifier une recette : RCT-01 (sans la section des produits liés), RCT-02, RCT-03 (choix du type, un seul à la fois), RCT-05 (« Nos ajustements » enregistré puis relu), RCT-06 (fiche ouverte depuis la liste), FPR-11. Supprimer un produit ou une recette : SUP-02, SUP-04 et SUP-05 depuis la fiche, SUP-03 (la boîte nomme l'élément visé), SUP-06. Serveur : un produit et une recette ajoutés, modifiés puis supprimés par l'app se retrouvent dans cet état dans D1, une fiche supprimée ne réapparaît pas (part de SYN-08), et une valeur hors règle est refusée sans rien écrire (part de SYN-17).
     - Provisoire, jusqu'à la tranche nommée : le « + » des produits ouvre « Nouveau produit » et non le scan, et « Fermer » y ramène à la liste (LIS-09, FPR-12 ; tranche 2) ; la liste vide ne parle pas de code-barres (LIS-11 ; tranche 2) ; la boîte de suppression ne parle ni de photo ni de liens (SUP-03 ; tranches 3 et 4).
     - Tranché le 2026-12-19 : base sur le téléphone et routes de synchro (voir Fait). L'app écrit donc en local, hors réseau compris (FPR-08), et la part d'ERR-03 hors photos et liens est due ici, bien que la ligne soit comptée à la tranche 4.
-    - À trancher (questions posées le 2026-12-19) : façon dont le téléphone reçoit son jeton, qu'aucune ligne de docs/criteres.md ne décrit ; envoi signé vers TestFlight, qui demande des secrets en CI ; identifiants définitifs des deux apps (androidApp/build.gradle.kts:17, iosApp/project.yml:57) ; contour `bordure` (point 13 d'À trancher), puisque les premiers champs apparaissent ici.
+    - Tranché le 2026-12-19, identifiants définitifs des deux apps : `app.veganbrain` sur Android (androidApp/build.gradle.kts:17) et `app.veganbrain.ios` sur iOS (iosApp/project.yml:59), déjà dans le code (voir Fait).
+    - Réponses reçues le 2026-12-19, à appliquer avec le lot 2 : jeton du téléphone, « Code à usage unique (Recommandé) », à décrire dans docs/criteres.md ; envoi signé vers TestFlight, « Clé d'API et certificat géré par Apple (Recommandé) » ; contour `bordure` (point 13 d'À trancher), « Plus foncé, sur les champs seulement (Recommandé) ».
+    - À trancher (questions posées le 2026-12-20) : qui écrit le workflow d'envoi vers TestFlight ; build Android envoyé par toi ou par GitHub.
     - Fini quand ses lignes et la part listée ci-dessus passent, et que tu as ajouté, modifié et supprimé un produit et une recette sur iPhone par TestFlight et sur Android par le test interne, avec les données retrouvées sur le serveur.
 29. **Tranche 2, en magasin** : scan ou saisie du code-barres, « Déjà dans le carnet », fiche préremplie par Open Food Facts, catégorie et lieu d'achat. Sans réseau, la fiche se complète au retour du réseau.
     - Vient de la phase 2 : adresse de contact (tâche 7) et nom « VeganBrain » du User-Agent (OFF-02), faux serveur Open Food Facts et scanner simulé du build de test (docs/criteres.md:32 et :34), correspondance des champs d'OFF-03, focus du lien ODbL (point 17 d'À trancher).
@@ -387,6 +389,7 @@ Phase 3, l'app tranche par tranche, dans l'ordre que tu as fixé le 2026-12-19 :
 - 2026-12-19 : façon dont la tranche 1 parle au serveur : **base sur le téléphone et synchro**. Preuve : ta réponse « Base sur le téléphone et synchro (Recommandé) ». La tâche 28 reste ouverte.
    - Lignes SYN-02, SYN-04, SYN-11, SYN-15 et ERR-04 placées en tâche 28, retirées de la tâche 29. La part d'ERR-03 hors photos et liens est due en tâche 28.
    - Versions ajoutées, relevées sur Maven Central le 2026-12-19 : SQLDelight 2.4.1, Ktor 3.6.3, kotlinx.serialization 1.13.0 (gradle/libs.versions.toml).
+- 2026-12-20 : identifiants définitifs des deux apps : `app.veganbrain` sur Android, `app.veganbrain.ios` sur iOS. Preuve : ta réponse « Garder les deux actuels (Recommandé) » du 2026-12-19. Ils étaient déjà dans le code ; seul le commentaire « provisoire » d'androidApp/build.gradle.kts:16 change. La tâche 28 reste ouverte.
 
 ## À trancher
 
