@@ -90,7 +90,7 @@ Le lien d'installation ne servira qu'après le premier envoi.
 Écrit le 2026-12-20 (tâche 28, lot 2) :
 - `scripts/serveur.sh` : met le serveur en ligne, crée le carnet, relie et révoque un téléphone.
 - `scripts/installer-secrets.sh` : range l'adresse du serveur et crée la clé d'envoi Android. Ses valeurs restent sur ton PC, et l'agent ne les voit pas.
-- `scripts/construire-android.sh` : construit l'App Bundle signé (`.aab`). Le numéro de version vient de l'heure du lancement : il augmente à chaque build, même si tu reconstruis le même commit, car Google refuse un numéro déjà envoyé (https://developer.android.com/studio/publish/versioning). Le script affiche aussi le commit construit.
+- `scripts/construire-android.sh` : construit l'App Bundle signé (`.aab`). Le numéro de version vient de l'heure du lancement : il augmente à chaque build, même si tu reconstruis le même commit, car Google refuse un numéro déjà envoyé (https://developer.android.com/studio/publish/versioning). Les numéros déjà pris sont gardés dans `~/.veganbrain/versions-android` : si l'horloge du PC recule, le script continue après le plus grand. Il ne connaît que les builds faits sur ce PC. Le script affiche aussi le commit construit.
 
 Reste à faire :
 1. **Icône des deux apps**, selon ta réponse. Il n'y en a aucune aujourd'hui. Non vérifié : qu'Apple refuse un build sans icône.
