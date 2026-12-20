@@ -3,8 +3,9 @@
 #   bash scripts/construire-android.sh
 # puis à déposer dans la Play Console (docs/distribution.md, §4).
 #
-# Construit le dernier commit de main, et rien d'autre. Le numéro de version est le nombre de commits : il augmente
-# à chaque fusion, comme Google Play l'exige (https://developer.android.com/studio/publish/versioning).
+# Construit le dernier commit de main, et rien d'autre. Google Play refuse un numéro de version déjà envoyé, et au-delà
+# de 2100000000 (https://developer.android.com/studio/publish/versioning). Le même commit peut être renvoyé, par exemple
+# avec une autre adresse de serveur ou une autre clé : le numéro vient donc de l'heure du lancement, pas du commit.
 # La mutation passe avant chaque version (docs/cadrage.md:411).
 
 set -euo pipefail
@@ -15,11 +16,11 @@ echouer() { printf 'Erreur : %s\n' "$*" >&2; exit 1; }
 [ -z "$(git status --porcelain)" ] || echouer "des fichiers ne sont pas commités."
 git fetch --quiet origin main
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || echouer "ce n'est pas le dernier commit de main."
-[ "$(git rev-parse --is-shallow-repository)" = "false" ] || echouer "historique incomplet : le numéro serait faux."
 
-version="$(git rev-list --count HEAD)"
+# Secondes depuis le 1er janvier 2026, 0 h UTC.
+version="$(($(date +%s) - 1767225600))"
 ./gradlew :shared:jvmTest :shared:pitest :androidApp:bundleRelease "-Pveganbrain.version=$version"
 
 paquet="androidApp/build/outputs/bundle/release/androidApp-release.aab"
 [ -f "$paquet" ] || echouer "$paquet n'a pas été produit."
-printf '\nVersion %s, à déposer dans la Play Console :\n%s\n' "$version" "$paquet"
+printf '\nVersion %s, commit %s, à déposer dans la Play Console :\n%s\n' "$version" "$(git rev-parse --short HEAD)" "$paquet"
