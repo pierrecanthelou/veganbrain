@@ -22,7 +22,8 @@ Dernière mise à jour : 2026-12-20
       - la base sort des sauvegardes d'Android et d'iOS : restaurée ailleurs, elle doublerait l'identifiant d'appareil (SYN-05). Le carnet revient du serveur ; une saisie jamais envoyée est perdue avec le téléphone (choix annoncé) ;
       - l'avance d'une horloge prise avant la première synchro est admise et dite dans SYN-05 ; la borne côté serveur se décide à la tranche 6 ;
       - mise en ligne, secrets et build Android : scripts/serveur.sh, scripts/installer-secrets.sh, scripts/construire-android.sh, à lancer par toi (docs/distribution.md, §4).
-   - Prouvé en local le 2026-12-20 : 134 tests du Worker et les trois témoins de SYN-18 ; tests du module partagé ; 19 tests Android sur émulateur, dont quatre échouent quand on casse le code qu'ils vérifient ; App Bundle signé avec une clé jetable, numéro de version 128.
+   - Prouvé en local le 2026-12-20 : 134 tests du Worker et les trois témoins de SYN-18 ; tests du module partagé ; 20 tests Android sur émulateur, dont cinq ont été vus en échec quand on casse le code qu'ils vérifient ; App Bundle signé avec une clé jetable, numéro de version 128.
+   - Relu par un sous-agent sans ma conclusion : sept défauts, tous corrigés. Le plus grave : après une erreur de l'app, la synchro ne serait jamais repartie, même avec un nouveau build (ERR-03). L'app compare maintenant le numéro de build. Aucun test ne vérifie ce numéro sur les vraies apps : ceux du module partagé l'injectent.
    - Attend la CI : jobs Linux, Worker et macOS. Le Swift, le Keychain et `BGAppRefreshTask` n'ont jamais tourné.
    - Pas essayé : le vrai serveur, et scripts/installer-secrets.sh, que l'agent n'a pas le droit de lancer.
    - Reste avant de finir la tranche : icône et chiffrement (questions posées le 2026-12-20), envoi vers TestFlight (docs/distribution.md, §5), puis tes essais sur les deux téléphones.
