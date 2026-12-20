@@ -29,10 +29,12 @@ struct EcranPrincipal: View {
         ZStack {
             VStack(spacing: 0) {
                 EcranListe(etat: etat, entite: entiteCourante, palette: palette, cachee: cachee, envoyer: envoyer)
-                BarreOnglets(etat: etatOnglets, palette: palette, cachee: cachee) { onglet in
-                    onglets.envoyer(intention: OngletsIntentionChoisir(onglet: onglet))
-                } ajouter: {
-                    envoyer(CarnetIntentionAjouter(entite: entiteCourante))
+                ZoneMasquable(masquee: cachee) {
+                    BarreOnglets(etat: etatOnglets, palette: palette) { onglet in
+                        onglets.envoyer(intention: OngletsIntentionChoisir(onglet: onglet))
+                    } ajouter: {
+                        envoyer(CarnetIntentionAjouter(entite: entiteCourante))
+                    }
                 }
                 .padding(.horizontal, Jetons.Espacements.space4)
                 .padding(.vertical, Jetons.Espacements.space2)
@@ -80,7 +82,6 @@ struct EcranPrincipal: View {
 private struct BarreOnglets: View {
     let etat: OngletsEtat
     let palette: Palette
-    let cachee: Bool
     let choisir: (Onglet) -> Void
     let ajouter: () -> Void
 
@@ -102,11 +103,8 @@ private struct BarreOnglets: View {
                     .offset(x: surProduits ? 0 : cadre.size.width - largeur, y: 6)
             }
         }
-        // accessibilityHidden est aussi posé sur chaque bouton : il n'atteint pas les enfants d'un conteneur
-        // `.contain`, et `.ignore` ne les retire pas (arbres relevés par XCUITest, runs 50527752146 et 50606581943).
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isTabBar)
-        .accessibilityHidden(cachee)
     }
 
     private var surProduits: Bool { etat.courant == .produits }
@@ -132,7 +130,6 @@ private struct BarreOnglets: View {
         // trait « sélectionné », lu par VoiceOver et par XCUITest (isSelected) : LIS-08.
         .accessibilityIdentifier(onglet.identifiant)
         .accessibilityAddTraits(courant ? .isSelected : [])
-        .accessibilityHidden(cachee)
     }
 
     /// LIS-09 (provisoire : ouvre « Nouveau produit », et non le scan) et LIS-10.
@@ -147,7 +144,6 @@ private struct BarreOnglets: View {
         .buttonStyle(.plain)
         .accessibilityLabel(surProduits ? "Ajouter un produit" : "Ajouter une recette")
         .accessibilityIdentifier(surProduits ? "produits.ajouter" : "recettes.ajouter")
-        .accessibilityHidden(cachee)
     }
 }
 

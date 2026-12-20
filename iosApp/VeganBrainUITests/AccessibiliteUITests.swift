@@ -65,6 +65,7 @@ final class AccessibiliteUITests: XCTestCase {
             let abandonner = app.buttons["abandon.abandonner"]
             XCTAssertTrue(abandonner.waitForExistence(timeout: 5), "La boîte d'abandon ne s'ouvre pas")
             XCTAssertFalse(fermer.exists, "Sous la boîte, la fiche ne doit plus être lue")
+            XCTAssertFalse(app.buttons["fiche.valider"].exists, "Sous la boîte, le bouton du bas ne doit plus être lu")
             // Dans le défilement, sans masquage propre : celui de la fiche doit l'atteindre.
             XCTAssertFalse(note.exists, "Sous la boîte, les boutons de note ne doivent plus être lus")
             for texte in ["Abandonner les modifications ?", "Ce que vous avez changé sur cette fiche ne sera pas enregistré."] {
@@ -106,6 +107,7 @@ final class AccessibiliteUITests: XCTestCase {
             let confirmer = app.buttons["confirmation.supprimer"]
             XCTAssertTrue(confirmer.waitForExistence(timeout: 10), "La boîte de suppression ne s'ouvre pas")
             XCTAssertFalse(supprimer.exists, "Sous la boîte, la fiche ne doit plus être lue")
+            XCTAssertFalse(app.buttons["fiche.valider"].exists, "Sous la boîte, le bouton du bas ne doit plus être lu")
             for lu in [titre, "\(nom). \(texte)"] {
                 XCTAssertTrue(app.staticTexts[lu].exists, "A11-07 : « \(lu) » doit être lu")
             }
