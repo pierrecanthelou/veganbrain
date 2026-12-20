@@ -13,14 +13,13 @@ struct FeuilleFiche: View {
     /// De combien le contenu est tiré sous son début ; 0 tant qu'il défile normalement.
     @State private var tirage: CGFloat = 0
 
-    /// Sous une boîte ouverte, la fiche sort de l'arbre d'accessibilité. Posé aussi sur chaque bouton hors du
-    /// défilement : posé sur le seul conteneur `.contain`, il ne les atteint pas, et `.ignore` non plus (arbres
-    /// relevés par XCUITest, runs 50527752146 et 50606581943).
+    /// Sous une boîte ouverte, la fiche sort de l'arbre d'accessibilité : le masquage du conteneur atteint ce qui
+    /// défile, et `ZoneMasquable` retire la barre et le bouton du bas, qu'il n'atteint pas.
     private var cachee: Bool { feuille.boite != nil }
 
     var body: some View {
         VStack(spacing: 0) {
-            barre
+            ZoneMasquable(masquee: cachee) { barre }
             ScrollView {
                 VStack(alignment: .leading, spacing: Jetons.Espacements.space3) {
                     Text(verbatim: feuille.titre)
@@ -41,19 +40,20 @@ struct FeuilleFiche: View {
             // Le contenu défile sous le même geste : il ne ferme que tiré au-delà de son début, jamais en
             // remontant dans la fiche ou dans un avis long.
             .simultaneousGesture(glissement { tirage > 40 })
-            BoutonPlein(
-                libelle: feuille.bouton,
-                fond: feuille.entite == .produit ? palette.potiron : palette.violette,
-                texte: palette.encreSurCouleur,
-                palette: palette,
-                actif: feuille.valide
-            ) { envoyer(CarnetIntentionValider.shared) }
-                .accessibilityIdentifier("fiche.valider")
-                .accessibilityHidden(cachee)
-                .padding(.horizontal, Jetons.Espacements.space4)
-                .padding(.vertical, Jetons.Espacements.space2)
-                // Prioritaire : un glissement commencé sur le bouton n'enregistre pas la fiche.
-                .highPriorityGesture(glissement())
+            ZoneMasquable(masquee: cachee) {
+                BoutonPlein(
+                    libelle: feuille.bouton,
+                    fond: feuille.entite == .produit ? palette.potiron : palette.violette,
+                    texte: palette.encreSurCouleur,
+                    palette: palette,
+                    actif: feuille.valide
+                ) { envoyer(CarnetIntentionValider.shared) }
+                    .accessibilityIdentifier("fiche.valider")
+                    .padding(.horizontal, Jetons.Espacements.space4)
+                    .padding(.vertical, Jetons.Espacements.space2)
+                    // Prioritaire : un glissement commencé sur le bouton n'enregistre pas la fiche.
+                    .highPriorityGesture(glissement())
+            }
         }
         .background {
             UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28)
@@ -80,7 +80,6 @@ struct FeuilleFiche: View {
                         .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("fiche.supprimer")
-                .accessibilityHidden(cachee)
             }
             Spacer()
             Button {
@@ -94,7 +93,6 @@ struct FeuilleFiche: View {
             }
             .accessibilityLabel("Fermer")
             .accessibilityIdentifier("fiche.fermer")
-            .accessibilityHidden(cachee)
         }
         .buttonStyle(.plain)
         .padding(.horizontal, Jetons.Espacements.space3)

@@ -53,10 +53,11 @@ final class AccessibiliteUITests: XCTestCase {
             bouton.tap()
             let ajouter = app.buttons["\(section).ajouter"]
             XCTAssertTrue(ajouter.waitForExistence(timeout: 5), "\(section).ajouter introuvable")
+            verifierBarre(app, section: section, lue: true)
             ajouter.tap()
             let note = app.buttons["fiche.note-bon"]
             XCTAssertTrue(note.waitForExistence(timeout: 5), "La fiche de \(section) ne s'ouvre pas")
-            XCTAssertFalse(bouton.exists, "Sous la fiche, la barre d'onglets ne doit plus être lue")
+            verifierBarre(app, section: section, lue: false)
             let fermer = app.buttons["fiche.fermer"]
             XCTAssertLessThan(fermer.frame.width, 60, "Le cadre de « Fermer » doit être celui de la croix")
             try auditer(app, ecran: "fiche de \(section)")
@@ -65,6 +66,7 @@ final class AccessibiliteUITests: XCTestCase {
             let abandonner = app.buttons["abandon.abandonner"]
             XCTAssertTrue(abandonner.waitForExistence(timeout: 5), "La boîte d'abandon ne s'ouvre pas")
             XCTAssertFalse(fermer.exists, "Sous la boîte, la fiche ne doit plus être lue")
+            XCTAssertFalse(app.buttons["fiche.valider"].exists, "Sous la boîte, le bouton du bas ne doit plus être lu")
             // Dans le défilement, sans masquage propre : celui de la fiche doit l'atteindre.
             XCTAssertFalse(note.exists, "Sous la boîte, les boutons de note ne doivent plus être lus")
             for texte in ["Abandonner les modifications ?", "Ce que vous avez changé sur cette fiche ne sera pas enregistré."] {
@@ -102,16 +104,32 @@ final class AccessibiliteUITests: XCTestCase {
             let ligne = app.buttons["\(nom), \(suite)"]
             toucher(ligne)
             let supprimer = app.buttons["fiche.supprimer"]
-            toucher(supprimer)
+            XCTAssertTrue(supprimer.waitForExistence(timeout: 10), "La fiche enregistrée de \(section) ne s'ouvre pas")
+            verifierBarre(app, section: section, lue: false)
+            supprimer.tap()
             let confirmer = app.buttons["confirmation.supprimer"]
             XCTAssertTrue(confirmer.waitForExistence(timeout: 10), "La boîte de suppression ne s'ouvre pas")
             XCTAssertFalse(supprimer.exists, "Sous la boîte, la fiche ne doit plus être lue")
+            XCTAssertFalse(app.buttons["fiche.valider"].exists, "Sous la boîte, le bouton du bas ne doit plus être lu")
             for lu in [titre, "\(nom). \(texte)"] {
                 XCTAssertTrue(app.staticTexts[lu].exists, "A11-07 : « \(lu) » doit être lu")
             }
             try auditer(app, ecran: "boîte de suppression de \(section)")
             confirmer.tap()
             XCTAssertTrue(ligne.waitForNonExistence(timeout: 10), "La fiche ajoutée pour l'audit est encore dans la liste")
+        }
+    }
+
+    /// Les trois boutons de la barre d'onglets : lus sur la liste, absents de l'arbre sous une fiche. La
+    /// présence se vérifie aussi, sinon un identifiant renommé ferait passer l'absence sans rien prouver.
+    @MainActor
+    private func verifierBarre(_ app: XCUIApplication, section: String, lue: Bool, ligne: UInt = #line) {
+        for identifiant in ["onglets.produits", "onglets.recettes", "\(section).ajouter"] {
+            XCTAssertEqual(
+                app.buttons[identifiant].exists, lue,
+                lue ? "\(identifiant) introuvable sur la liste" : "Sous la fiche, \(identifiant) ne doit plus être lu",
+                line: ligne
+            )
         }
     }
 
