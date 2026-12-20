@@ -1,7 +1,7 @@
 import XCTest
 
 /// Accessibilité automatisée (niveau A, docs/criteres.md:26), tâche 16 : audit d'accessibilité de XCUITest
-/// sur les deux onglets, les deux fiches et la boîte d'abandon, toutes catégories (`.all` : description des éléments, zone de
+/// sur les deux onglets, les deux fiches et les deux boîtes (abandon, suppression), toutes catégories (`.all` : description des éléments, zone de
 /// toucher, contraste, Dynamic Type, texte coupé…).
 ///
 /// `performAccessibilityAudit(for:_:)` : iOS 17 et plus (iosApp/project.yml), apparu avec Xcode 15
@@ -18,8 +18,8 @@ import XCTest
 /// Aucun signalement n'est écarté. Sous la boîte, les textes de la fiche se voient à travers le voile, mais
 /// sont retirés exprès de l'arbre d'accessibilité : l'audit signalait des textes inaccessibles sans désigner
 /// d'élément (run 50606581943 ; même signalement derrière une feuille SwiftUI :
-/// https://developer.apple.com/forums/thread/854036, lu le 2026-12-20). Les fiches et la boîte s'auditent donc
-/// avec `-voileOpaque` (BoiteConfirmation, build de debug) : seule change la couleur du voile de la boîte.
+/// https://developer.apple.com/forums/thread/854036, lu le 2026-12-20). Les fiches et les boîtes s'auditent donc
+/// avec `-voileOpaque` (BoiteConfirmation, build de debug) : seule change la couleur du voile des boîtes.
 ///
 /// Le défaut volontaire de la tâche 16 (un bouton sans nom accessible) est posé par le témoin
 /// `a11y-bouton-sans-nom-ios` de scripts/ci/temoins-ios.sh, qui exige un échec de cette classe portant
@@ -73,6 +73,52 @@ final class AccessibiliteUITests: XCTestCase {
             try auditer(app, ecran: "boîte d'abandon de \(section)")
             abandonner.tap()
         }
+    }
+
+    /// A11-07 : la boîte de suppression n'existe que sur une fiche enregistrée. Le test en ajoute une, au nom
+    /// unique, et la supprime après l'audit : la liste redevient ce qu'elle était.
+    @MainActor
+    func testLesBoitesDeSuppressionPassentLAudit() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-voileOpaque"]
+        app.launch()
+        let cas: [(section: String, source: String?, suite: String, titre: String, texte: String)] = [
+            (section: "produits", source: nil, suite: "Bon", titre: "Supprimer ce produit ?",
+             texte: "Sa note et votre avis seront effacés du carnet. Cette action est définitive."),
+            (section: "recettes", source: "fiche.source-livre", suite: "Livre, Bon", titre: "Supprimer cette recette ?",
+             texte: "Sa source, vos ajustements et sa note seront effacés du carnet. Cette action est définitive."),
+        ]
+        for (section, source, suite, titre, texte) in cas {
+            let nom = "E-\(UUID().uuidString.prefix(8))"
+            toucher(app.buttons["onglets.\(section)"])
+            toucher(app.buttons["\(section).ajouter"])
+            let champ = app.descendants(matching: .any)["fiche.nom"].firstMatch
+            toucher(champ)
+            champ.typeText(nom + "\n")
+            if let source { toucher(app.buttons[source]) }
+            toucher(app.buttons["fiche.note-bon"])
+            toucher(app.buttons["fiche.valider"])
+
+            let ligne = app.buttons["\(nom), \(suite)"]
+            toucher(ligne)
+            let supprimer = app.buttons["fiche.supprimer"]
+            toucher(supprimer)
+            let confirmer = app.buttons["confirmation.supprimer"]
+            XCTAssertTrue(confirmer.waitForExistence(timeout: 10), "La boîte de suppression ne s'ouvre pas")
+            XCTAssertFalse(supprimer.exists, "Sous la boîte, la fiche ne doit plus être lue")
+            for lu in [titre, "\(nom). \(texte)"] {
+                XCTAssertTrue(app.staticTexts[lu].exists, "A11-07 : « \(lu) » doit être lu")
+            }
+            try auditer(app, ecran: "boîte de suppression de \(section)")
+            confirmer.tap()
+            XCTAssertTrue(ligne.waitForNonExistence(timeout: 10), "La fiche ajoutée pour l'audit est encore dans la liste")
+        }
+    }
+
+    @MainActor
+    private func toucher(_ element: XCUIElement, ligne: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: 10), "\(element) introuvable", line: ligne)
+        element.tap()
     }
 
     @MainActor
