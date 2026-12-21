@@ -1,7 +1,9 @@
 import XCTest
 
-/// Parcours de la tranche 1 (docs/suivi.md, tâche 28) : ajouter, modifier, abandonner et supprimer un
-/// produit et une recette. LIS-07, LIS-10, FPR-06, FPR-08, FPR-11, RCT-01, RCT-02, SUP-02 à SUP-06, RCT-05.
+/// Parcours de la tranche 1 (docs/suivi.md, tâche 28) : ajouter un produit, le relire après un
+/// redémarrage, abandonner une modification et le supprimer ; ajouter, rouvrir et supprimer une recette. Aucune modification
+/// n'est enregistrée, malgré le nom du premier test : de FPR-08, seul l'ajout est couvert ici.
+/// LIS-07, LIS-10, FPR-06, FPR-08 (part ajout), FPR-11, RCT-01, RCT-02, SUP-02 à SUP-06, RCT-05.
 ///
 /// La base reste sur le simulateur d'un test à l'autre : chaque test range une fiche au nom unique, la
 /// cherche par ce nom et la supprime lui-même.

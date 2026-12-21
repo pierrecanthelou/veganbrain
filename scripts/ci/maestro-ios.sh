@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Maestro sur simulateur iOS (tâche 14, spike Maestro volet iOS, spikes/maestro/README.md), dans le job
-# macOS, après les tests de l'app (scripts/ci/tester-app-ios.sh) et avant les témoins, qui reconstruisent
-# l'app avec une ligne cassée.
+# macOS, après les tests de l'app (scripts/ci/tester-app-ios.sh), même s'ils ont échoué, et avant les
+# témoins, qui reconstruisent l'app avec une ligne cassée.
 #
-# 1. L'app est réinstallée depuis le build des tests, puis le flux technique du squelette
+# 1. L'app est réinstallée depuis build/ios/derived (le build des tests, ou celui du lancement si
+#    celui des tests a échoué), puis le flux technique du squelette
 #    (spikes/maestro/flows/onglets.yaml, le même fichier que sous Android, APP_ID=app.veganbrain.ios)
 #    et le parcours de la tranche 1 (coeur.yaml, tâche 28) tournent une fois. Leur rapport (build/ios/maestro/rapport.xml) est exigé par
 #    scripts/ci/resume-tests.py ios. La hiérarchie vue par Maestro est gardée (hierarchie-app.json) :
