@@ -37,7 +37,8 @@ export async function lier(requete: Request, db: D1Database): Promise<Response> 
 
   // Une seule transaction : l'appareil est écrit si le code vaut, puis le code est effacé si l'appareil est
   // écrit ; sinon l'essai est compté, ici aussi pour que des essais simultanés ne passent pas la limite.
-  // Un téléphone déjà lié garde son identifiant et change de jeton, sauf s'il est à quelqu'un d'autre.
+  // Un téléphone déjà lié garde son identifiant et change de jeton, sauf s'il est à quelqu'un d'autre : le code,
+  // valable, n'est alors ni effacé ni compté comme un essai faux (revue Codex du 2026-12-20).
   const jeton = nouveauJeton();
   const [empreinteCode, empreinteJeton] = await Promise.all([empreinte(code), empreinte(jeton)]);
   const [, efface] = await db.batch<{ carnet: string }>([
@@ -58,9 +59,10 @@ export async function lier(requete: Request, db: D1Database): Promise<Response> 
     db
       .prepare(
         `UPDATE liaisons SET essais = essais + 1
-         WHERE expire_le > ?1 AND NOT EXISTS (SELECT 1 FROM appareils WHERE empreinte = ?2)`,
+         WHERE expire_le > ?1 AND NOT EXISTS (SELECT 1 FROM appareils WHERE empreinte = ?2)
+           AND NOT EXISTS (SELECT 1 FROM liaisons WHERE empreinte = ?3 AND expire_le > ?1 AND essais < ?4)`,
       )
-      .bind(maintenant, empreinteJeton),
+      .bind(maintenant, empreinteJeton, empreinteCode, MAX_ESSAIS),
   ]);
   if (efface.results.length === 0) return new Response(null, { status: 403 });
   return Response.json({ jeton, carnet: efface.results[0].carnet }, { headers: { "Cache-Control": "no-store" } });

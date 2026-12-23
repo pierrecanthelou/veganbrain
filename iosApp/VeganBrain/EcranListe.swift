@@ -95,7 +95,9 @@ struct EcranListe: View {
                             .foregroundStyle(palette.encreDouce)
                     }
                 }
-                .lineLimit(1)
+                // Sans limite de lignes : en grande taille de texte, un nom coupé n'est plus lisible en entier
+                // (audit d'accessibilité, « Text clipped », run 51281351754).
+                .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 PastilleNote(note: ligne.note, palette: palette)
             }

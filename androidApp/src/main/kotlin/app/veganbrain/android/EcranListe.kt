@@ -32,7 +32,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.veganbrain.android.theme.Theme
 import app.veganbrain.android.theme.compose
@@ -153,21 +152,18 @@ private fun Ligne(ligne: LigneListe, entite: Entite, ouvrir: () -> Unit) {
                 palette.encreDouce.compose,
             )
         }
+        // Sans limite de lignes, comme sur iOS : en grande taille de texte, un nom coupé n'est plus lisible en entier.
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 ligne.nom,
                 style = Jetons.Textes.corpsFort.compose,
                 color = palette.encre.compose,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             ligne.sousTitre?.let {
                 Text(
                     it,
                     style = Jetons.Textes.secondaire.compose,
                     color = palette.encreDouce.compose,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
