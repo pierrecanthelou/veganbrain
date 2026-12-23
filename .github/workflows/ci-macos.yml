@@ -85,22 +85,32 @@ jobs:
         run: xcodegen generate --spec iosApp/project.yml
 
       - name: Build et lancement de l'app sur simulateur
+        id: lancement
         run: bash scripts/ci/lancer-app-ios.sh
 
       - name: Tests de l'app (jetons Swift, XCUITest, audit d'accessibilité)
         run: bash scripts/ci/tester-app-ios.sh
 
       # Maestro 2.12.1, même version et même empreinte que la CI Linux. Java 17 vient de setup-java.
+      # Maestro et son installation tournent dès que l'app est construite, même si ses tests ont échoué :
+      # sans cela, un seul test en échec sautait le flux coeur, jamais joué sur iOS au 2026-12-20.
+      # Le job reste rouge : l'étape des tests a échoué, et le résumé exige toujours toutes les suites.
+      # `!cancelled()` retire le `success()` implicite, et `outcome` vaut `success` seulement si l'étape
+      # a tourné sans échec (https://docs.github.com/en/actions/reference/workflows-and-actions/expressions,
+      # « Status check functions », et .../contexts, « steps context »).
       - name: Installation de Maestro
+        id: installation-maestro
+        if: ${{ !cancelled() && steps.lancement.outcome == 'success' }}
         run: bash scripts/ci/installer-maestro.sh
 
       # Avant les témoins, qui reconstruisent l'app avec une ligne cassée. `continue-on-error` : un
-      # incident de Maestro ne doit pas masquer les témoins ; le flux onglets reste exigé par le résumé.
+      # incident de Maestro ne doit pas masquer les témoins ; les flux onglets et coeur restent exigés par le résumé.
       # Les flux du spike ne tournent que sur les PR et à la main, pas la nuit ni sur main.
       # 50 min au plus, pour laisser au job (90 min) le temps des témoins et des rapports. Le script
       # s'arrête de lui-même avant (BUDGET_SPIKE, 40 min) : au-delà du délai, GitHub marque l'étape en
       # échec mais laisse Maestro tourner en tâche de fond, pendant les témoins (run 47557929770).
       - name: Maestro sur simulateur (flux onglets et coeur, spike iOS)
+        if: ${{ !cancelled() && steps.installation-maestro.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 50
         env:

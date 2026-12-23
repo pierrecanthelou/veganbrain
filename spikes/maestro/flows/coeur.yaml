@@ -1,6 +1,10 @@
-# Parcours de la tranche 1 (tâche 28), le même sur les deux plateformes : ajouter, rouvrir, abandonner
-# et supprimer un produit, puis ajouter une recette. LIS-07, LIS-10, FPR-06, FPR-08, FPR-11, FPR-12, RCT-01,
-# RCT-02, RCT-06, SUP-02 à SUP-05, sur les parts de la tranche 1.
+# Parcours de la tranche 1 (tâche 28), le même sur les deux plateformes : ajoute un produit, abandonne
+# une modification, le supprime, puis ajoute une recette et la rouvre. Il n'enregistre aucune
+# modification : la recette rouverte est validée sans changement. De FPR-08, il ne couvre donc que
+# l'ajout (« Ajouter au carnet » ramène à la liste). L'enregistrement d'une modification est testé par
+# CarnetPresenterTest (shared/src/commonTest/, joué aussi sur simulateur iOS) et, à l'écran, sur
+# Android seulement, par FicheTest (androidApp/src/androidTest/). LIS-07, LIS-10, FPR-06, FPR-08 (part
+# ajout), FPR-11, FPR-12, RCT-01, RCT-02, RCT-06, SUP-02 à SUP-05, sur les parts de la tranche 1.
 # Les choix se touchent avant la saisie d'un texte : le clavier ouvert les masquerait. Pas de
 # `hideKeyboard`, qui envoie un retour sous Android et ouvrirait la boîte de FPR-11.
 appId: ${APP_ID}
