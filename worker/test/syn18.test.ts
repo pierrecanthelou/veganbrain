@@ -125,6 +125,16 @@ describe("SYN-18 : code de liaison à usage unique", () => {
     expect((await lier({ code, appareil: crypto.randomUUID() })).status).toBe(200);
   });
 
+  // Revue Codex du 2026-12-20 : seul un code faux compte un essai (docs/contrat-synchro.md, « essais faux »).
+  it("ne compte pas d'essai pour un bon code refusé parce que le téléphone est à une autre personne", async () => {
+    const appareil = crypto.randomUUID();
+    await lier({ code: await inviter(utilisateur, carnet), appareil });
+    const autre = suffixe("utilisateur");
+    const code = await inviter(autre, await creerCarnet("carnet", [autre]));
+    for (let i = 0; i < 20; i++) await attendreRefus(await lier({ code, appareil }));
+    expect((await lier({ code, appareil: crypto.randomUUID() })).status, "SYN-18 : bon code encore valable").toBe(200);
+  });
+
   it.each([
     ["corps illisible", "{"],
     ["corps vide", {}],

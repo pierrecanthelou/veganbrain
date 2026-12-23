@@ -130,9 +130,13 @@ final class AccessibiliteUITests: XCTestCase {
             for lu in [titre, "\(nom). \(texte)"] {
                 XCTAssertTrue(app.staticTexts[lu].exists, "A11-07 : « \(lu) » doit être lu")
             }
-            try auditer(app, ecran: "boîte de suppression de \(section)")
+            // La fiche est supprimée même si l'audit échoue : restée dans la liste, elle fausserait l'audit des
+            // onglets (run 51281351754).
+            let erreurDAudit: Error?
+            do { try auditer(app, ecran: "boîte de suppression de \(section)"); erreurDAudit = nil } catch { erreurDAudit = error }
             confirmer.tap()
             XCTAssertTrue(ligne.waitForNonExistence(timeout: 10), "La fiche ajoutée pour l'audit est encore dans la liste")
+            if let erreurDAudit { throw erreurDAudit }
         }
     }
 
@@ -155,8 +159,20 @@ final class AccessibiliteUITests: XCTestCase {
         element.tap()
     }
 
+    /// Un audit qui dépasse son délai (« Audit failed to complete in time », code -56) est relancé une fois : seul
+    /// cas vu, sur la boîte de suppression au run 51281351754, sans cause trouvée. Tout autre échec remonte tel quel.
     @MainActor
     private func auditer(_ app: XCUIApplication, ecran: String) throws {
+        do {
+            try auditerUneFois(app, ecran: ecran)
+        } catch let erreur as NSError where erreur.domain == "com.apple.xcode.xctest.accessibilityAudit" && erreur.code == -56 {
+            print("Audit de \(ecran) hors délai, relancé une fois")
+            try auditerUneFois(app, ecran: ecran)
+        }
+    }
+
+    @MainActor
+    private func auditerUneFois(_ app: XCUIApplication, ecran: String) throws {
         try app.performAccessibilityAudit(for: .all) { probleme in
             let element = probleme.element.map { "« \($0.label) » (\($0.identifier))" } ?? "aucun élément"
             XCTFail("AUDIT-PROBLEME \(ecran) : type \(probleme.auditType.rawValue) sur \(element) : \(probleme.compactDescription) ; \(probleme.detailedDescription)")

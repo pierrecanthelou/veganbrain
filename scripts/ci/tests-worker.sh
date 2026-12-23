@@ -244,6 +244,14 @@ temoin "syn18-sans-limite-d-essais" \
     "SET essais = essais + 1" \
     "SET essais = essais"
 
+# SYN-18 : un bon code refusé parce que le téléphone est à une autre personne compte comme un code faux.
+temoin "syn18-bon-code-compte-faux" \
+    "worker/src/liaison.ts" \
+    "syn18" \
+    "SYN-18 : bon code encore valable" \
+    "FROM liaisons WHERE empreinte = ?3 AND expire_le > ?1" \
+    "FROM liaisons WHERE empreinte = ?3 AND 0 AND expire_le > ?1"
+
 {
     echo '<?xml version="1.0" encoding="UTF-8"?>'
     echo "<testsuite name=\"temoins\" tests=\"$total\" failures=\"$((total - mordus))\" errors=\"0\" skipped=\"0\">"
