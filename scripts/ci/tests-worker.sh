@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Tests C et W du Worker (tâches 19, 22, 26 et 28, docs/suivi.md ; SYN-06, SYN-08, SYN-13 à SYN-15, SYN-17, fusion, refus du push), lancés
+# Tests C et W du Worker (tâches 19, 22, 26 et 28, docs/suivi.md ; SYN-06, SYN-08, SYN-13 à SYN-15, SYN-17, SYN-18, fusion, refus du push), lancés
 # par le job « Worker » de .github/workflows/ci-linux.yml : `npm ci` sur le lockfile versionné, puis les témoins, puis les vrais tests.
 #
 # Témoins, sur le modèle de scripts/ci/temoins-android.sh : chacun pose un défaut dans le code du Worker, relance
 # Vitest et exige qu'au moins un cas de la suite visée échoue avec le motif attendu. Un échec de lancement
 # (aucun cas en échec dans le rapport) ne compte pas. Le fichier est rétabli ensuite, même en cas d'erreur.
-# Ils remplacent l'essai d'échec local : sur le poste de développement, Smart App Control empêche workerd de
-# démarrer (docs/suivi.md, tâche 19).
+# Sur le poste de développement, Smart App Control a empêché workerd de démarrer (docs/suivi.md, tâche 19) ; il y
+# démarre depuis le 2026-12-20, et un témoin s'y essaie donc aussi.
 #
 # Rapports : worker/build/test-results/junit.xml (vrais tests) et build/worker/temoins.xml (témoins), lus par
 # `scripts/ci/resume-tests.py worker`.
@@ -214,6 +214,35 @@ temoin "syn17-autre-entite" \
     "SYN-17 : statut d'une autre entité" \
     "if (fiche.entite !== m.entite) return Response.json({ refusee: m.id }, { status: 422 });" \
     ""
+
+# SYN-18 : le code de liaison n'est plus effacé une fois échangé ; un second téléphone se lie avec.
+temoin "syn18-code-reutilisable" \
+    "worker/src/liaison.ts" \
+    "syn18" \
+    "SYN-18 : statut du refus" \
+    "DELETE FROM liaisons WHERE empreinte = ?1 AND" \
+    "SELECT carnet FROM liaisons WHERE empreinte = ?1 AND" \
+    "
+         RETURNING carnet" \
+    ""
+
+# SYN-18 : un code périmé s'échange encore.
+temoin "syn18-sans-expiration" \
+    "worker/src/liaison.ts" \
+    "syn18" \
+    "SYN-18 : statut du refus" \
+    "WHERE expire_le > ? AND essais < ? LIMIT 1" \
+    "WHERE ? > 0 AND essais < ? LIMIT 1" \
+    "AND expire_le > ?5 AND essais < ?6" \
+    "AND ?5 > 0 AND essais < ?6"
+
+# SYN-18 : les codes faux ne sont plus comptés.
+temoin "syn18-sans-limite-d-essais" \
+    "worker/src/liaison.ts" \
+    "syn18" \
+    "SYN-18 : statut du refus" \
+    "SET essais = essais + 1" \
+    "SET essais = essais"
 
 {
     echo '<?xml version="1.0" encoding="UTF-8"?>'

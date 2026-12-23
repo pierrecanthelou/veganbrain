@@ -32,6 +32,11 @@ class MainActivity : ComponentActivity() {
             AppVegan(app.onglets, app.carnet)
         }
     }
+
+    override fun onStart() {
+        super.onStart()
+        (application as VeganBrainApp).declencheurs().premierPlan()
+    }
 }
 
 /** Racine de l'app, thème compris : c'est elle que vérifient les tests d'écran. */
@@ -47,13 +52,14 @@ private fun EcranPrincipal(onglets: OngletsPresenter, carnet: CarnetPresenter) {
     val etatOnglets by onglets.etat.collectAsState()
     val etat by carnet.etat.collectAsState()
     val feuille = etat.feuille
+    val liaison = etat.liaison
 
     // Expose les `testTag` en `resource-id`, que lisent Maestro (sélecteur `id:`) et UiAutomator :
     // https://docs.maestro.dev/reference/selectors/core-selectors (« Android Compose »), spikes/maestro/README.md.
     Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
         Scaffold(
             // Sous une feuille ouverte, la liste reste visible mais sort de l'arbre d'accessibilité.
-            modifier = if (feuille == null) Modifier else Modifier.clearAndSetSemantics {},
+            modifier = if (feuille == null && liaison == null) Modifier else Modifier.clearAndSetSemantics {},
             // `fond` est le repli du dégradé fond-haut → fond-bas et des halos (README, Couleurs), pas encore dessinés.
             containerColor = Theme.palette.fond.compose,
             bottomBar = {
@@ -69,5 +75,6 @@ private fun EcranPrincipal(onglets: OngletsPresenter, carnet: CarnetPresenter) {
             }
         }
         if (feuille != null) FeuilleFiche(feuille, carnet::envoyer)
+        if (liaison != null) FeuilleRelier(liaison, carnet::envoyer)
     }
 }

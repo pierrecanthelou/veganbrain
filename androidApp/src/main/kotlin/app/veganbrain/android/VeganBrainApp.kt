@@ -1,7 +1,9 @@
 package app.veganbrain.android
 
 import android.app.Application
+import androidx.annotation.VisibleForTesting
 import app.veganbrain.presentation.CarnetPresenter
+import app.veganbrain.presentation.Declencheurs
 import app.veganbrain.presentation.OngletsPresenter
 import app.veganbrain.presentation.ouvrirCarnet
 import kotlinx.coroutines.MainScope
@@ -13,4 +15,14 @@ import kotlinx.coroutines.MainScope
 class VeganBrainApp : Application() {
     val onglets = OngletsPresenter()
     val carnet: CarnetPresenter by lazy { ouvrirCarnet(this, MainScope()) }
+
+    /** Remplacé par DeclencheursTest. */
+    @VisibleForTesting
+    internal var declencheurs: () -> Declencheurs = { carnet }
+
+    override fun onCreate() {
+        super.onCreate()
+        suivreLeReseau { declencheurs().reseauRevenu() }
+        programmerLaSynchro()
+    }
 }

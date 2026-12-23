@@ -7,8 +7,11 @@ import app.veganbrain.domaine.Recette
 import app.veganbrain.domaine.Source
 import app.veganbrain.domaine.TexteSaisi
 import app.veganbrain.donnees.Arret
+import app.veganbrain.donnees.CodeLiaison
 import app.veganbrain.donnees.Depot
 import app.veganbrain.donnees.EtatSynchro
+import app.veganbrain.donnees.IssueLiaison
+import app.veganbrain.donnees.Telephone
 import app.veganbrain.donnees.enJson
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,7 +27,11 @@ import kotlinx.serialization.json.JsonPrimitive
  * Listes, fiche ouverte et boîtes de confirmation, communes aux deux plateformes. Les vues affichent
  * [etat] et envoient des intentions, depuis le fil principal.
  */
-class CarnetPresenter internal constructor(private val depot: Depot, private val portee: CoroutineScope) {
+class CarnetPresenter internal constructor(
+    private val depot: Depot,
+    private val portee: CoroutineScope,
+    private val telephone: Telephone? = null,
+) : Declencheurs {
     private val _etat = MutableStateFlow(CarnetEtat())
     val etat: StateFlow<CarnetEtat> = _etat.asStateFlow()
 
@@ -46,9 +53,24 @@ class CarnetPresenter internal constructor(private val depot: Depot, private val
         }
         portee.launch {
             depot.etatSynchro.collect { synchro ->
-                _etat.update { it.copy(nonSynchronise = synchro.enAttente, messages = messages(synchro)) }
+                val aRelier = telephone != null && (synchro.arret == Arret.NonAutorise || !telephone.estRelie())
+                _etat.update {
+                    it.copy(nonSynchronise = synchro.enAttente, messages = messages(synchro), aRelier = aRelier)
+                }
             }
         }
+    }
+
+    override fun premierPlan() {
+        telephone?.toutDeSuite()
+    }
+
+    override fun reseauRevenu() {
+        telephone?.toutDeSuite()
+    }
+
+    override suspend fun tachePeriodique() {
+        telephone?.synchroniser()
     }
 
     fun envoyer(intention: CarnetIntention) {
@@ -67,8 +89,36 @@ class CarnetPresenter internal constructor(private val depot: Depot, private val
             CarnetIntention.Supprimer -> changerFeuille { if (it.peutSupprimer) it.copy(boite = boiteSuppression(it)) else it }
             CarnetIntention.FermerBoite -> changerFeuille { it.copy(boite = null) }
             CarnetIntention.Confirmer -> confirmer()
+            CarnetIntention.OuvrirLiaison -> _etat.update { it.copy(liaison = FeuilleLiaison()) }
+            is CarnetIntention.ChangerCode -> changerLiaison {
+                if (it.enCours) it else FeuilleLiaison(intention.texte.take(CODE_MAX))
+            }
+            CarnetIntention.Relier -> relier()
+            CarnetIntention.FermerLiaison -> _etat.update { if (it.liaison?.enCours == true) it else it.copy(liaison = null) }
         }
     }
+
+    private fun relier() {
+        val feuille = _etat.value.liaison ?: return
+        val code = CodeLiaison.lire(feuille.saisie) ?: return
+        if (telephone == null || feuille.enCours) return
+        changerLiaison { it.copy(message = null, enCours = true) }
+        portee.launch {
+            val message = when (telephone.lier(code)) {
+                IssueLiaison.Reussie -> {
+                    _etat.update { it.copy(liaison = null, aRelier = false) }
+                    return@launch
+                }
+                IssueLiaison.CodeRefuse -> "Ce code n'est pas valable : il a pu expirer ou déjà servir. Demandez-en un nouveau."
+                IssueLiaison.Injoignable -> "Le serveur n'a pas répondu. Vérifiez la connexion, puis réessayez."
+                IssueLiaison.NonRangee -> "Ce téléphone n'a pas pu garder son accès. Demandez un nouveau code, puis réessayez."
+            }
+            changerLiaison { it.copy(message = message, enCours = false) }
+        }
+    }
+
+    private fun changerLiaison(changement: (FeuilleLiaison) -> FeuilleLiaison) =
+        _etat.update { etat -> etat.copy(liaison = etat.liaison?.let(changement)) }
 
     private fun ouvrir(entite: Entite, id: String?, saisie: Saisie) =
         _etat.update { it.copy(feuille = Feuille(entite, id, ouverture = saisie, saisie = saisie)) }
@@ -116,6 +166,7 @@ class CarnetPresenter internal constructor(private val depot: Depot, private val
         changerFeuille { it.copy(ecritureEnCours = true) }
         portee.launch {
             ecriture()
+            telephone?.apresEcriture()
             _etat.update { it.copy(feuille = null) }
         }
     }
@@ -168,6 +219,9 @@ class CarnetPresenter internal constructor(private val depot: Depot, private val
     }
 
     private companion object {
+        // Huit signes, et de la place pour un tiret et des espaces.
+        const val CODE_MAX = 16
+
         val ABANDON = Boite(
             type = TypeBoite.Abandon,
             titre = "Abandonner les modifications ?",

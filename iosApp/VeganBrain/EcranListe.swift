@@ -56,6 +56,22 @@ struct EcranListe: View {
                     .foregroundStyle(palette.encre)
                     .onAppear { AccessibilityNotification.Announcement(message).post() }
             }
+            // SYN-18 : absent dès que le téléphone a son accès au serveur.
+            if etat.aRelier {
+                Button {
+                    envoyer(CarnetIntentionOuvrirLiaison.shared)
+                } label: {
+                    Text(verbatim: etat.libelleRelier)
+                        .font(.subheadline.weight(.semibold))
+                        .underline()
+                        .foregroundStyle(palette.encre)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("liste.relier")
+                .accessibilityHidden(cachee)
+            }
         }
         .padding(.bottom, Jetons.Espacements.space4)
     }

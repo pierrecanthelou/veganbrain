@@ -80,9 +80,43 @@ private const val GRANDE_POLICE = 1.3f
 @Composable
 fun FeuilleFiche(feuille: Feuille, envoyer: (CarnetIntention) -> Unit) {
     val palette = Theme.palette
+    CadreFeuille(
+        titre = feuille.titre,
+        prefixe = "fiche",
+        fermer = { envoyer(CarnetIntention.Fermer) },
+        supprimer = if (feuille.peutSupprimer) ({ envoyer(CarnetIntention.Supprimer) }) else null,
+        bas = { modifier ->
+            Bouton(
+                feuille.bouton,
+                fond = (if (feuille.entite == Entite.Produit) palette.potiron else palette.violette).compose,
+                texte = palette.encreSurCouleur,
+                actif = feuille.valide,
+                modifier = modifier.testTag("fiche.valider"),
+            ) { envoyer(CarnetIntention.Valider) }
+        },
+    ) {
+        when (feuille.entite) {
+            Entite.Produit -> ChampsProduit(feuille, envoyer)
+            Entite.Recette -> ChampsRecette(feuille, envoyer)
+        }
+    }
+    feuille.boite?.let { BoiteConfirmation(it, envoyer) }
+}
+
+/** La feuille elle-même : barre, titre, contenu qui défile, bouton du bas. `prefixe` : celui des identifiants de test. */
+@Composable
+internal fun CadreFeuille(
+    titre: String,
+    prefixe: String,
+    fermer: () -> Unit,
+    supprimer: (() -> Unit)? = null,
+    bas: @Composable (Modifier) -> Unit,
+    contenu: @Composable () -> Unit,
+) {
+    val palette = Theme.palette
     val rayon = (Jetons.Rayons.radiusFeuille as Rayon.Px).px.dp
     val forme = RoundedCornerShape(topStart = rayon, topEnd = rayon)
-    BackHandler { envoyer(CarnetIntention.Fermer) }
+    BackHandler(onBack = fermer)
     Box(
         Modifier
             .fillMaxSize()
@@ -97,9 +131,9 @@ fun FeuilleFiche(feuille: Feuille, envoyer: (CarnetIntention) -> Unit) {
                 .background(palette.fond.compose)
                 // Sans le haut : la feuille commence sous la barre d'état.
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-                .semantics { paneTitle = feuille.titre },
+                .semantics { paneTitle = titre },
         ) {
-            BarreFeuille(feuille, envoyer)
+            BarreFeuille(prefixe, fermer, supprimer)
             Column(
                 Modifier
                     .weight(1f)
@@ -108,33 +142,24 @@ fun FeuilleFiche(feuille: Feuille, envoyer: (CarnetIntention) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(Jetons.Espacements.space3.dp),
             ) {
                 Text(
-                    feuille.titre,
+                    titre,
                     Modifier.semantics { heading() },
                     style = Jetons.Textes.titreBarre.compose,
                     color = palette.encre.compose,
                 )
-                when (feuille.entite) {
-                    Entite.Produit -> ChampsProduit(feuille, envoyer)
-                    Entite.Recette -> ChampsRecette(feuille, envoyer)
-                }
+                contenu()
             }
-            Bouton(
-                feuille.bouton,
-                fond = (if (feuille.entite == Entite.Produit) palette.potiron else palette.violette).compose,
-                texte = palette.encreSurCouleur,
-                actif = feuille.valide,
-                modifier = Modifier
+            bas(
+                Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = Jetons.Espacements.space4.dp, vertical = Jetons.Espacements.space2.dp)
-                    .testTag("fiche.valider"),
-            ) { envoyer(CarnetIntention.Valider) }
+                    .padding(horizontal = Jetons.Espacements.space4.dp, vertical = Jetons.Espacements.space2.dp),
+            )
         }
     }
-    feuille.boite?.let { BoiteConfirmation(it, envoyer) }
 }
 
 @Composable
-private fun BarreFeuille(feuille: Feuille, envoyer: (CarnetIntention) -> Unit) {
+private fun BarreFeuille(prefixe: String, fermer: () -> Unit, supprimer: (() -> Unit)?) {
     val palette = Theme.palette
     Box(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = Jetons.Espacements.space2.dp)) {
         Box(
@@ -144,13 +169,13 @@ private fun BarreFeuille(feuille: Feuille, envoyer: (CarnetIntention) -> Unit) {
                 .size(36.dp, 5.dp)
                 .background(palette.poignee.compose, Jetons.Rayons.radiusPill.forme),
         )
-        if (feuille.peutSupprimer) {
+        if (supprimer != null) {
             Row(
                 Modifier
                     .align(Alignment.CenterStart)
                     .clip(Jetons.Rayons.radiusMd.forme)
-                    .clickable(role = Role.Button) { envoyer(CarnetIntention.Supprimer) }
-                    .testTag("fiche.supprimer")
+                    .clickable(role = Role.Button, onClick = supprimer)
+                    .testTag("$prefixe.supprimer")
                     .heightIn(min = 48.dp)
                     .padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -160,15 +185,15 @@ private fun BarreFeuille(feuille: Feuille, envoyer: (CarnetIntention) -> Unit) {
                 Text(stringResource(R.string.supprimer), style = Jetons.Textes.corpsFort.compose, color = palette.danger.compose)
             }
         }
-        val fermer = stringResource(R.string.fermer)
+        val nomFermer = stringResource(R.string.fermer)
         Box(
             Modifier
                 .align(Alignment.CenterEnd)
                 .size(48.dp)
                 .clip(Jetons.Rayons.radiusPill.forme)
-                .clickable(role = Role.Button) { envoyer(CarnetIntention.Fermer) }
-                .semantics { contentDescription = fermer }
-                .testTag("fiche.fermer"),
+                .clickable(role = Role.Button, onClick = fermer)
+                .semantics { contentDescription = nomFermer }
+                .testTag("$prefixe.fermer"),
             contentAlignment = Alignment.Center,
         ) {
             Icone(Icones.croix, Modifier.size(24.dp), palette.encre.compose)
@@ -179,14 +204,14 @@ private fun BarreFeuille(feuille: Feuille, envoyer: (CarnetIntention) -> Unit) {
 @Composable
 private fun ChampsProduit(feuille: Feuille, envoyer: (CarnetIntention) -> Unit) {
     val saisie = feuille.saisie
-    Champ(feuille, R.string.nom_produit, R.string.aide_nom_produit, saisie.nom, "fiche.nom") {
+    Champ(feuille.entite to feuille.id, R.string.nom_produit, R.string.aide_nom_produit, saisie.nom, "fiche.nom") {
         envoyer(CarnetIntention.ChangerNom(it))
     }
-    Champ(feuille, R.string.marque, R.string.marque, saisie.marque, "fiche.marque") {
+    Champ(feuille.entite to feuille.id, R.string.marque, R.string.marque, saisie.marque, "fiche.marque") {
         envoyer(CarnetIntention.ChangerMarque(it))
     }
     ChoixNote(saisie.note, envoyer)
-    Champ(feuille, R.string.avis, R.string.aide_avis, saisie.avis, "fiche.avis", lignes = 3) {
+    Champ(feuille.entite to feuille.id, R.string.avis, R.string.aide_avis, saisie.avis, "fiche.avis", lignes = 3) {
         envoyer(CarnetIntention.ChangerAvis(it))
     }
 }
@@ -194,23 +219,32 @@ private fun ChampsProduit(feuille: Feuille, envoyer: (CarnetIntention) -> Unit) 
 @Composable
 private fun ChampsRecette(feuille: Feuille, envoyer: (CarnetIntention) -> Unit) {
     val saisie = feuille.saisie
-    Champ(feuille, R.string.nom_recette, R.string.nom_recette, saisie.nom, "fiche.nom") {
+    Champ(feuille.entite to feuille.id, R.string.nom_recette, R.string.nom_recette, saisie.nom, "fiche.nom") {
         envoyer(CarnetIntention.ChangerNom(it))
     }
     ChoixSource(saisie.source?.type, envoyer)
-    Champ(feuille, R.string.ajustements, R.string.aide_ajustements, saisie.ajustements, "fiche.ajustements", lignes = 3) {
+    Champ(feuille.entite to feuille.id, R.string.ajustements, R.string.aide_ajustements, saisie.ajustements, "fiche.ajustements", lignes = 3) {
         envoyer(CarnetIntention.ChangerAjustements(it))
     }
     ChoixNote(saisie.note, envoyer)
 }
 
-/** Le libellé fait partie du champ : un lecteur d'écran lit les deux ensemble. */
+/** Le libellé fait partie du champ : un lecteur d'écran lit les deux ensemble. `cle` : ce qui est ouvert. */
 @Composable
-private fun Champ(feuille: Feuille, libelle: Int, aide: Int, valeur: String, identifiant: String, lignes: Int = 1, changer: (String) -> Unit) {
+internal fun Champ(
+    cle: Any?,
+    libelle: Int,
+    aide: Int,
+    valeur: String,
+    identifiant: String,
+    lignes: Int = 1,
+    clavier: KeyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+    changer: (String) -> Unit,
+) {
     val palette = Theme.palette
     // Texte tenu ici pendant la frappe : l'état du présentateur revient une image plus tard, ce qui ferait
     // sauter le curseur. Reparti de `valeur` à chaque ouverture de fiche.
-    var texte by remember(feuille.entite, feuille.id) { mutableStateOf(valeur) }
+    var texte by remember(cle) { mutableStateOf(valeur) }
     val interactions = remember { MutableInteractionSource() }
     val focus by interactions.collectIsFocusedAsState()
     BasicTextField(
@@ -223,7 +257,7 @@ private fun Champ(feuille: Feuille, libelle: Int, aide: Int, valeur: String, ide
         textStyle = Jetons.Textes.corps.compose.copy(color = palette.encre.compose),
         singleLine = lignes == 1,
         minLines = lignes,
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        keyboardOptions = clavier,
         interactionSource = interactions,
         cursorBrush = SolidColor(palette.encre.compose),
     ) { interieur ->
@@ -237,7 +271,7 @@ private fun Champ(feuille: Feuille, libelle: Int, aide: Int, valeur: String, ide
                     .padding(4.dp) // contour de focus de 2 px, détaché de 2 px (A11-04)
                     .heightIn(min = 48.dp)
                     .background(palette.surface.compose, forme)
-                    .border(1.dp, palette.bordure.compose, forme)
+                    .border(1.dp, palette.contourChamp.compose, forme)
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 contentAlignment = if (lignes == 1) Alignment.CenterStart else Alignment.TopStart,
             ) {
@@ -374,7 +408,7 @@ private fun BoiteConfirmation(boite: Boite, envoyer: (CarnetIntention) -> Unit) 
 
 /** Grisé (FPR-06, RCT-02) : fond `repos`, texte `encre-douce`, annoncé comme désactivé. */
 @Composable
-private fun Bouton(libelle: String, fond: Color, texte: Couleur, modifier: Modifier = Modifier, actif: Boolean = true, action: () -> Unit) {
+internal fun Bouton(libelle: String, fond: Color, texte: Couleur, modifier: Modifier = Modifier, actif: Boolean = true, action: () -> Unit) {
     val palette = Theme.palette
     Box(
         modifier

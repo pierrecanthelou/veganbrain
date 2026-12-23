@@ -5,8 +5,7 @@
 # Déclencheurs : la nuit (docs/cadrage.md:411), plus deux écarts annoncés, comme pour la CI macOS :
 # - workflow_dispatch, pour lancer à la main (fichier présent sur la branche par défaut exigé) ;
 # - les PR qui touchent le module partagé ou ce job, pour voir le score avant la fusion.
-# « Avant chaque version » (docs/cadrage.md:411) : il n'y a pas encore de version ; à brancher avec la
-# distribution (tâche 28).
+# « Avant chaque version » (docs/cadrage.md:411) : scripts/construire-android.sh lance aussi Pitest.
 #
 # Aucun secret, `pull_request` et jamais `pull_request_target`, actions épinglées par empreinte de commit :
 # mêmes règles et mêmes versions que .github/workflows/ci-linux.yml.

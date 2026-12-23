@@ -1,18 +1,29 @@
 # Contrat de synchro
 
-Écrit à la tâche 22 pour SYN-06 et SYN-13, complété à la tâche 28 (docs/suivi.md) : recettes, suppressions, validation des champs, heure du serveur. Le modèle est celui de docs/cadrage.md:188-245. Viennent avec leurs tranches : liens (LIE-07, SYN-09, SYN-10), photos (SYN-12, SYN-16), code-barres, compteurs d'OFF-04 (une ligne par appareil et par mois, que seul cet appareil écrit ; le serveur garde la plus grande valeur reçue de chaque compteur), création des carnets et des membres, enrôlement d'un téléphone.
+Écrit à la tâche 22 pour SYN-06 et SYN-13, complété à la tâche 28 (docs/suivi.md) : recettes, suppressions, validation des champs, heure du serveur. Le modèle est celui de docs/cadrage.md:188-245. Viennent avec leurs tranches : liens (LIE-07, SYN-09, SYN-10), photos (SYN-12, SYN-16), code-barres, compteurs d'OFF-04 (une ligne par appareil et par mois, que seul cet appareil écrit ; le serveur garde la plus grande valeur reçue de chaque compteur). Les carnets et leurs membres se créent par `scripts/serveur.sh`.
 
 Code : `worker/src/synchro.ts`, `worker/src/validation.ts`, schéma `worker/migrations/0002_synchro.sql`. Tests : `worker/test/`, avec le client simulé `worker/test/client-simule.ts`. La fusion est écrite deux fois, ici et dans le module partagé : les deux versions rejouent les mêmes cas, `docs/cas-fusion.json`.
 
 ## Commun
 
-- Toute requête porte `Authorization: Bearer <jeton d'appareil>` ; sinon 401 sans corps (SYN-14). L'utilisateur est celui de l'appareil.
+- Toute requête porte `Authorization: Bearer <jeton d'appareil>` ; sinon 401 sans corps (SYN-14). Seule exception : `POST /appareils`. L'utilisateur est celui de l'appareil.
 - Un carnet a des membres (des utilisateurs). Une fiche appartient à un seul carnet et garde une seule entité, fixés à sa création : ni l'un ni l'autre ne change.
 - Une fiche est rangée champ par champ : chaque champ garde sa valeur (JSON) et l'HLC de la modification qui l'a posée. C'est ce qui garde deux modifications de champs différents (SYN-06).
 - Identifiants : carnet et mutation de 1 à 64 caractères `A-Z a-z 0-9 _ -` ; fiche en UUID minuscule (SYN-01).
 - Deux champs sont posés une seule fois et ne valent que `true` ; ce qui compte est leur HLC. `creation` accompagne la première mutation d'une fiche : son HLC est la date d'ajout, qui ordonne les listes (LIS-06). `supprimee` est la pierre tombale (le `deleted_at` de SUP-05) : son HLC est la date de suppression.
 - Une fiche supprimée n'a plus que son champ `supprimee` : ses autres champs sont effacés, et une modification qui arrive ensuite est acceptée sans rien écrire, quelle que soit son HLC (SYN-08). Le téléphone applique la même règle.
-- HLC : chaîne `<instant en ms sur 15 chiffres>-<compteur sur 5 chiffres>-<identifiant d'appareil>`, par exemple `001797148800000-00001-appareil-a`. L'identifiant d'appareil fait de 1 à 64 caractères `A-Z a-z 0-9 _ -` et doit être celui de l'appareil authentifié : un appareil ne peut pas se faire passer pour un autre au départage. Le téléphone tire lui-même cet identifiant (un UUID) et s'en sert dès sa première fiche, avant toute liaison : l'enrôlement doit l'enregistrer tel quel. À largeur fixe, l'ordre des chaînes est celui de (instant, compteur, appareil) : la plus grande gagne, et l'identifiant d'appareil départage deux HLC égales par ailleurs (SYN-05, règle du 2026-12-05). Vient avec sa tranche : une borne de l'instant par l'heure du serveur (SYN-05) ; d'ici là, une HLC posée très loin dans le futur fige son champ.
+- HLC : chaîne `<instant en ms sur 15 chiffres>-<compteur sur 5 chiffres>-<identifiant d'appareil>`, par exemple `001797148800000-00001-appareil-a`. L'identifiant d'appareil fait de 1 à 64 caractères `A-Z a-z 0-9 _ -` et doit être celui de l'appareil authentifié : un appareil ne peut pas se faire passer pour un autre au départage. Le téléphone tire lui-même cet identifiant (un UUID) et s'en sert dès sa première fiche, avant toute liaison : `POST /appareils` l'enregistre tel quel. À largeur fixe, l'ordre des chaînes est celui de (instant, compteur, appareil) : la plus grande gagne, et l'identifiant d'appareil départage deux HLC égales par ailleurs (SYN-05, règle du 2026-12-05). Vient avec sa tranche : une borne de l'instant par l'heure du serveur (SYN-05) ; d'ici là, une HLC posée très loin dans le futur fige son champ.
+
+## `POST /appareils`
+
+Relie un téléphone (SYN-18). Seule route sans jeton. Code : `worker/src/liaison.ts`, `worker/migrations/0003_liaisons.sql`.
+
+- Corps : `{ "code": "ABCD2345", "appareil": "<identifiant tiré par le téléphone>" }`. Le code fait 8 signes de la base 32 de Crockford (ni I, ni L, ni O, ni U), en majuscules et sans tiret : c'est l'app qui met la saisie sous cette forme.
+- Réponse 200 : `{ "jeton": "<jeton d'appareil>", "carnet": "<carnet>" }`, avec `Cache-Control: no-store`. Le jeton fait 256 bits ; D1 n'en garde que l'empreinte SHA-256, comme du code.
+- 403 sans corps, sans dire pourquoi : code inconnu, périmé (10 minutes), déjà utilisé ou annulé par 20 essais faux, ou téléphone déjà lié à une autre personne.
+- 400 sans corps : corps illisible, code ou identifiant mal formé. Il ne compte pas comme un essai.
+- Le code s'efface dans la transaction qui écrit l'appareil. Si la réponse se perd, le code a servi : il en faut un autre.
+- Un code faux ne désigne aucune liaison : il compte contre toutes celles en cours. Quelqu'un qui connaît l'adresse du serveur peut donc annuler un code en cours et, en recommençant sans cesse, empêcher toute liaison. Il n'obtient aucun jeton, et les téléphones déjà liés n'y perdent rien.
 
 ## `POST /sync/push`
 

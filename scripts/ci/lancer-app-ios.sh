@@ -6,6 +6,8 @@
 # 2. Build Debug pour ce simulateur, installation, lancement.
 # 3. Preuve du lancement : le processus rendu par `simctl launch` vit encore 10 s plus tard
 #    (les apps du simulateur sont des processus de l'hôte), et une capture d'écran est gardée.
+# 4. Numéro de build, dont dépend la reprise après une erreur de l'app (ERR-03) : celui passé à
+#    xcodebuild arrive dans l'app, et un build Release qui garde le numéro 1 est refusé.
 #    Le résultat est écrit en JUnit (build/ios/lancement.xml) pour scripts/ci/resume-tests.py.
 
 set -euo pipefail
@@ -21,13 +23,21 @@ echo "Simulateur : $nom ($runtime), $udid"
 xcrun simctl boot "$udid" 2>/dev/null || true # déjà démarré : pas une erreur
 xcrun simctl bootstatus "$udid" -b
 
-xcodebuild \
-    -project iosApp/VeganBrain.xcodeproj \
-    -scheme VeganBrain \
-    -configuration Debug \
-    -destination "id=$udid" \
-    -derivedDataPath "$sortie/derived" \
-    build
+# construire <configuration> [réglages passés à xcodebuild…]
+construire() {
+    local configuration="$1"
+    shift
+    xcodebuild \
+        -project iosApp/VeganBrain.xcodeproj \
+        -scheme VeganBrain \
+        -configuration "$configuration" \
+        -destination "id=$udid" \
+        -derivedDataPath "$sortie/derived" \
+        "$@" \
+        build
+}
+
+construire Debug
 
 app="$sortie/derived/Build/Products/Debug-iphonesimulator/VeganBrain.app"
 xcrun simctl install "$udid" "$app"
@@ -42,10 +52,29 @@ if ! ps -p "$pid" -o comm= | grep -q VeganBrain; then
 fi
 xcrun simctl io "$udid" screenshot "$sortie/lancement.png"
 
+# Construite après le lancement et jamais installée : l'app du simulateur garde le numéro 1 des tests.
+numero=4242
+construire Debug "CURRENT_PROJECT_VERSION=$numero"
+lu="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist")"
+if [ "$lu" != "$numero" ]; then
+    echo "::error::Numéro de build $numero passé à xcodebuild, CFBundleVersion vaut « $lu »"
+    exit 1
+fi
+if construire Release > "$sortie/release-sans-numero.log" 2>&1; then
+    echo "::error::Un build Release sans numéro de build a été accepté"
+    exit 1
+fi
+if ! grep -q "numéro de build resté à 1" "$sortie/release-sans-numero.log"; then
+    tail -n 40 "$sortie/release-sans-numero.log"
+    echo "::error::Le build Release a échoué pour une autre raison que son numéro"
+    exit 1
+fi
+
 cat > "$sortie/lancement.xml" <<XML
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="lancement" tests="1" failures="0" errors="0" skipped="0">
+<testsuite name="lancement" tests="2" failures="0" errors="0" skipped="0">
   <testcase classname="lancement" name="app SwiftUI lancée sur ${nom//_/ } (${runtime}), PID ${pid} vivant après 10 s"/>
+  <testcase classname="lancement" name="numero-de-build"/>
 </testsuite>
 XML
 echo "App lancée, PID $pid vivant après 10 s"

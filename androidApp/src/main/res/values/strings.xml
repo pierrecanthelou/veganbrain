@@ -20,4 +20,6 @@
     <string name="source">D\'où vient-elle ?</string>
     <string name="ajustements">Nos ajustements</string>
     <string name="aide_ajustements">Ce qu\'on a remplacé ou changé</string>
+    <string name="code">Code</string>
+    <string name="aide_code">8 lettres et chiffres</string>
 </resources>

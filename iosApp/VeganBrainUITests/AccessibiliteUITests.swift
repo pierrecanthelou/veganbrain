@@ -1,7 +1,7 @@
 import XCTest
 
 /// Accessibilité automatisée (niveau A, docs/criteres.md:26), tâche 16 : audit d'accessibilité de XCUITest
-/// sur les deux onglets, les deux fiches et les deux boîtes (abandon, suppression), toutes catégories (`.all` : description des éléments, zone de
+/// sur les deux onglets, les deux fiches, la feuille de liaison et les deux boîtes (abandon, suppression), toutes catégories (`.all` : description des éléments, zone de
 /// toucher, contraste, Dynamic Type, texte coupé…).
 ///
 /// `performAccessibilityAudit(for:_:)` : iOS 17 et plus (iosApp/project.yml), apparu avec Xcode 15
@@ -75,6 +75,22 @@ final class AccessibiliteUITests: XCTestCase {
             try auditer(app, ecran: "boîte d'abandon de \(section)")
             abandonner.tap()
         }
+    }
+
+    /// SYN-18 : le simulateur n'est jamais relié, le lien « Relier ce téléphone » y est donc toujours.
+    @MainActor
+    func testLaFeuilleDeLiaisonPasseLAudit() throws {
+        let app = XCUIApplication()
+        app.launch()
+        let relier = app.buttons["liste.relier"]
+        toucher(relier)
+        let fermer = app.buttons["liaison.fermer"]
+        XCTAssertTrue(fermer.waitForExistence(timeout: 10), "La feuille de liaison ne s'ouvre pas")
+        verifierBarre(app, section: "produits", lue: false)
+        XCTAssertFalse(app.buttons["liaison.valider"].isEnabled, "Sans code, « Relier » doit être grisé")
+        try auditer(app, ecran: "feuille de liaison")
+        fermer.tap()
+        XCTAssertTrue(relier.waitForExistence(timeout: 10), "La liste ne revient pas")
     }
 
     /// A11-07 : la boîte de suppression n'existe que sur une fiche enregistrée. Le test en ajoute une, au nom

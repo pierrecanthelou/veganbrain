@@ -110,4 +110,20 @@ class FicheTest {
         toucher("fiche.fermer")
         regle.onNodeWithTag("fiche.nom").assertDoesNotExist()
     }
+
+    /** SYN-18 : l'adresse du serveur d'un build de test ne mène nulle part, la demande part et échoue. */
+    @Test
+    fun relierSansServeur() {
+        toucher("liste.relier")
+        regle.onNodeWithTag("liaison.valider").assertIsNotEnabled()
+        regle.onNodeWithTag("liaison.code").saisir("abcd-234")
+        regle.onNodeWithTag("liaison.valider").assertIsNotEnabled()
+        regle.onNodeWithTag("liaison.code").saisir("abcd-2345")
+        toucher("liaison.valider")
+        regle.waitUntil(30_000) { regle.onAllNodesWithTag("liaison.message").fetchSemanticsNodes().isNotEmpty() }
+        regle.onNodeWithText("Le serveur n'a pas répondu", substring = true).assertExists()
+        toucher("liaison.fermer")
+        regle.onNodeWithTag("liaison.code").assertDoesNotExist()
+        regle.onNodeWithTag("liste.relier").assertExists()
+    }
 }

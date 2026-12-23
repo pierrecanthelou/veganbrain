@@ -19,7 +19,7 @@ function nouveauJeton(): string {
 }
 
 // SHA-256 du jeton en UTF-8, en hexadécimal, calculée ici indépendamment du code du Worker.
-async function empreinte(jeton: string): Promise<string> {
+export async function empreinte(jeton: string): Promise<string> {
   const condensat = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(jeton));
   return [...new Uint8Array(condensat)].map((o) => o.toString(16).padStart(2, "0")).join("");
 }

@@ -14,10 +14,9 @@ import kotlin.test.assertTrue
  * Méthode de contrastes.md:7-17 : formule WCAG 2.2, seuils 4,5:1 (texte) et 3:1 (focus) sans arrondi,
  * mélanges alpha arrondis à 8 bits par canal, fond réellement rendu (halos à leur point le plus intense).
  *
- * Paires retenues : les 33 lignes « Texte (1.4.3) » (contrastes.md:25-57), les 2 lignes « Contour ou état
- * (1.4.11) » du contour de la pastille choisie (63-64) et les 15 lignes « Retenu (focus) » (68-82).
- * Écartées, comme le dit A11-01 : les lignes « ancien » (58-60), les repères visuels non exigés (65-67),
- * et `bordure` (61-62), en attente du point 13 d'À trancher (docs/suivi.md).
+ * Paires retenues : les 33 lignes « Texte (1.4.3) » (contrastes.md:25-57), les 4 lignes « Contour ou état
+ * (1.4.11) » du contour des champs (61-62) et de la pastille choisie (63-64), et les 15 lignes « Retenu (focus) »
+ * (68-82). Écartées, comme le dit A11-01 : les lignes « ancien » (58-60) et les repères visuels non exigés (65-67).
  */
 class ContrastesTest {
 
@@ -77,6 +76,9 @@ class ContrastesTest {
         Paire(56, Critere.Texte, { encreSurCouleur }, { encre }, { fondHaut + encartScan }, "9,15", "8,62"),
         // Même encart sous le halo menthe de la feuille (ScanInconnu.dc.html:36, point 17 d'À trancher).
         Paire(57, Critere.Texte, { encreSurCouleur }, { encre }, { fondHaut + haloMenthe + encartScan }, "8,22", "5,71"),
+        // Contour des champs (point 13 d'À trancher).
+        Paire(61, Critere.Contour, { contourChamp }, { contourChamp }, { surface }, "3,47", "3,10"),
+        Paire(62, Critere.Contour, { contourChamp }, { contourChamp }, { fondHaut }, "3,27", "3,38"),
         // Contour collé de 2 px `encre` de la pastille choisie (point 14 d'À trancher), sur le verre de l'en-tête.
         Paire(63, Critere.Contour, { encre }, { encre }, { fondHaut + verre }, "11,82", "13,29"),
         Paire(64, Critere.Contour, { encre }, { encre }, { fondHaut + haloMenthe + verre }, "10,82", "10,98"),
@@ -110,7 +112,7 @@ class ContrastesTest {
     @Test
     fun lesPairesExigeesSontToutesLa() {
         assertEquals(33, paires.count { it.critere == Critere.Texte })
-        assertEquals(2, paires.count { it.critere == Critere.Contour })
+        assertEquals(4, paires.count { it.critere == Critere.Contour })
         assertEquals(15, paires.count { it.critere == Critere.Focus })
         assertEquals(paires.size, paires.map { it.ligne }.toSet().size, "ligne de contrastes.md en double")
     }

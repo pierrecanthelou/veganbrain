@@ -41,7 +41,12 @@ targets:
       - name: Module partagé et jetons (Gradle)
         # Le modèle KMP-App-Template, plus la génération des jetons. OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED
         # saute Gradle quand le framework est déjà construit (témoins, scripts/ci/temoins-ios.sh).
+        # Release, la configuration des versions distribuées : le numéro 1, jamais changé, est refusé (ERR-03).
         script: |
+          if [ "$CONFIGURATION" = "Release" ] && [ "$CURRENT_PROJECT_VERSION" = "1" ]; then
+            echo "error: numéro de build resté à 1 : passer CURRENT_PROJECT_VERSION à xcodebuild (docs/distribution.md, §5)"
+            exit 1
+          fi
           if [ "YES" = "$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED" ]; then
             echo "Gradle sauté : OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED vaut YES"
             exit 0
@@ -60,8 +65,11 @@ targets:
         PRODUCT_NAME: VeganBrain
         SWIFT_VERSION: "6.0"
         MARKETING_VERSION: "0.1"
+        # Valeur des builds de test. L'envoi vers TestFlight en passe une qui augmente : CFBundleVersion la reprend.
         CURRENT_PROJECT_VERSION: "1"
         GENERATE_INFOPLIST_FILE: YES
+        # Tâche périodique de synchro (SYN-11) : deux listes, fusionnées par Xcode avec le fichier généré.
+        INFOPLIST_FILE: Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: VeganBrain
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES

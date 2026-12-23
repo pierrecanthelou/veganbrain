@@ -11,8 +11,8 @@ Suites exigées (docs/suivi.md, tâche 11) :
 - RechercheTest : CHR-04, CodeBarresTest : clé de contrôle de SCN-16 (jvmTest, tâche 17)
 - ThemeSystemeTest : A11-08 (connectedDebugAndroidTest)
 - AccessibiliteTest : A11-03 et A11-06, contrôles ATF, taille des zones de toucher et police à 200 % (connectedDebugAndroidTest, tâche 16)
-- DepotTest, SynchroTest, RepriseTest, FusionTest et CarnetPresenterTest (jvmTest), FicheTest
-  (connectedDebugAndroidTest) : tranche 1, tâche 28
+- DepotTest, SynchroTest, RepriseTest, FusionTest, CarnetPresenterTest et LiaisonTest (jvmTest), FicheTest,
+  DeclencheursTest et CoffreTest (connectedDebugAndroidTest) : tranche 1, tâche 28
 - flux Maestro « onglets » et « coeur » (spikes/maestro/flows/)
 - témoins a11y-bouton-sans-nom, a11y-libelle-coupe, a11y-cibles-trop-petites et a11y-cibles-trop-petites-atf (scripts/ci/temoins-android.sh, tâche 16), qui doivent avoir fait échouer leur test
 
@@ -26,7 +26,7 @@ les flux Maestro « onglets » et « coeur » sur simulateur (scripts/ci/maestro
 et leurs témoins (scripts/ci/temoins-ios.sh), qui doivent tous avoir fait échouer leur test.
 
 Profil worker (tâches 19, 22 et 28) : les suites Vitest du Worker « syn14 » (SYN-14, niveau W), « syn06 »
-(SYN-06, niveau C), « syn13 » (SYN-13, niveau W) et « push-refus » (refus 400 et 422 du push, tâche 26), « pagination » (SYN-04), « syn08 », « syn15 », « syn17 »
+(SYN-06, niveau C), « syn13 » (SYN-13, niveau W) et « push-refus » (refus 400 et 422 du push, tâche 26), « pagination » (SYN-04), « syn08 », « syn15 », « syn17 », « syn18 » (code de liaison)
 et « fusion » (docs/cas-fusion.json, tâche 28), et leurs témoins (scripts/ci/tests-worker.sh), qui
 doivent tous avoir fait échouer leur test.
 """
@@ -55,9 +55,12 @@ PROFILS = {
             "RepriseTest": "délais de reprise (ERR-04)",
             "FusionTest": "cas de fusion communs (docs/cas-fusion.json)",
             "CarnetPresenterTest": "listes, fiches et boîtes",
+            "LiaisonTest": "liaison et déclencheurs (SYN-18, SYN-11)",
             "ThemeSystemeTest": "A11-08",
             "AccessibiliteTest": "A11-03, A11-06",
             "FicheTest": "parcours de la tranche 1",
+            "DeclencheursTest": "SYN-11 sur Android",
+            "CoffreTest": "jeton chiffré (SYN-18)",
             "onglets": "flux Maestro",
             "coeur": "flux Maestro, parcours de la tranche 1",
             "a11y-bouton-sans-nom": "témoin d'AccessibiliteTest (nom accessible)",
@@ -85,7 +88,9 @@ PROFILS = {
             "RepriseTest": "délais de reprise (ERR-04)",
             "FusionTest": "cas de fusion communs (docs/cas-fusion.json)",
             "CarnetPresenterTest": "listes, fiches et boîtes",
+            "LiaisonTest": "liaison et déclencheurs (SYN-18, SYN-11)",
             "lancement": "app SwiftUI lancée",
+            "numero-de-build": "numéro de build transmis à l'app, 1 refusé en Release (ERR-03)",
             "JetonsTests": "jetons Swift = tokens.json",
             "OngletsUITests": "LIS-08, XCUITest",
             "CoeurUITests": "parcours de la tranche 1, XCUITest",
@@ -129,6 +134,10 @@ PROFILS = {
             "syn17-sans-validation": "témoin de syn17 (valeurs non validées)",
             "syn17-fiche-sans-creation": "témoin de syn17 (fiche créée sans sa création)",
             "syn17-autre-entite": "témoin de syn17 (entité de la fiche non contrôlée)",
+            "syn18": "SYN-18, code de liaison",
+            "syn18-code-reutilisable": "témoin de syn18 (code non effacé)",
+            "syn18-sans-expiration": "témoin de syn18 (code périmé accepté)",
+            "syn18-sans-limite-d-essais": "témoin de syn18 (codes faux non comptés)",
         },
     },
 }
