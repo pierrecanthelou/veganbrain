@@ -1,0 +1,62 @@
+# Envoi de l'app iOS vers TestFlight (tâche 28, docs/distribution.md, §5).
+#
+# Écart annoncé aux règles des autres workflows : celui-ci lit des secrets, sans quoi Apple ne signe ni ne reçoit
+# rien. Ils ne sont rangés que dans l'environnement GitHub « testflight » (scripts/installer-secrets.sh), pas dans
+# le dépôt : seul ce job y accède. L'environnement n'accepte que main et attend ton approbation avant chaque lancement
+# (Settings, Environments). Mêmes règles pour le reste : lancé à la main seulement, jamais par une PR,
+# `contents: read`, actions épinglées par empreinte de commit, mêmes versions que .github/workflows/ci-macos.yml.
+#
+# Numéro de build : « numéro du lancement.essai », qui augmente à chaque lancement et à chaque relance, et ne vaut
+# jamais 1 (refusé en Release, iosApp/project.yml). CFBundleVersion admet un à trois entiers séparés par des points
+# (https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleversion, lu le
+# 2026-12-20).
+
+name: Envoi TestFlight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+jobs:
+  envoi:
+    name: Build signé par Apple, envoi vers TestFlight
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-26 # arm64, Xcode 26.6 par défaut, comme le job macOS de la CI
+    timeout-minutes: 60
+    environment: testflight
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Sans cache : un build destiné aux téléphones ne reprend rien d'un autre passage.
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
+
+      - name: Installation de XcodeGen
+        run: bash scripts/ci/installer-xcodegen.sh
+
+      - name: Génération du projet Xcode
+        run: xcodegen generate --spec iosApp/project.yml
+
+      - name: Archive, signature par Apple et envoi
+        env:
+          ASC_CLE: ${{ secrets.ASC_CLE }}
+          ASC_CLE_ID: ${{ secrets.ASC_CLE_ID }}
+          ASC_EMETTEUR: ${{ secrets.ASC_EMETTEUR }}
+          APPLE_EQUIPE: ${{ secrets.APPLE_EQUIPE }}
+          SERVEUR: ${{ secrets.SERVEUR }}
+          NUMERO_BUILD: ${{ github.run_number }}.${{ github.run_attempt }}
+        run: bash scripts/ci/envoyer-testflight.sh
