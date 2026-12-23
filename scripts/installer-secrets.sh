@@ -10,6 +10,15 @@
 #   veganbrain.cleEnvoi        chemin de la clé d'envoi Android (~/.veganbrain/envoi.p12), créée ici ;
 #   veganbrain.cleEnvoiSecret  son mot de passe, tiré au hasard, jamais affiché.
 #
+# Et chez GitHub, dans les secrets de l'environnement « testflight » (docs/distribution.md, §5), lus par
+# .github/workflows/testflight.yml et par lui seul :
+#   ASC_CLE       contenu du fichier .p8 de la clé d'API d'App Store Connect, lu là où tu l'as téléchargé ;
+#   ASC_CLE_ID    identifiant de cette clé ;
+#   ASC_EMETTEUR  identifiant d'émetteur (« Issuer ID ») ;
+#   APPLE_EQUIPE  identifiant d'équipe Apple (« Team ID ») ;
+#   SERVEUR       adresse du serveur, reprise de veganbrain.serveur ci-dessus.
+# Les valeurs passent à `gh secret set` par son entrée standard, jamais en argument ; gh les chiffre avant l'envoi.
+#
 # Garanties :
 #   - saisie masquée (sauf l'adresse du serveur), jamais écrite dans un journal ni passée en argument de commande ;
 #   - refus d'écrire dans un fichier suivi par Git (un fichier ignoré ou hors dépôt est accepté) ;
@@ -173,8 +182,70 @@ installer_cle_envoi() {
     dire "Créée."
 }
 
+racine="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+environnement="testflight"
+
+# Range la valeur lue sur l'entrée standard dans le secret $1 de l'environnement GitHub.
+ranger_chez_github() {
+    (cd "$racine" && gh secret set "$1" --env "$environnement" > /dev/null) ||
+        echouer "gh n'a pas pu ranger $1 : rien d'autre n'est envoyé."
+}
+
+# Valeur de la propriété $1 de $cible, vide si elle manque.
+lire_propriete() {
+    [ -f "$cible" ] || return 0
+    grep -E "^[[:space:]]*${1//./\\.}[[:space:]]*[=:]" "$cible" | tail -n 1 | sed -E 's/^[^=:]*[=:][[:space:]]*//' | tr -d '\r'
+}
+
+installer_testflight() {
+    local chemin contenu identifiant emetteur equipe serveur
+    dire ""
+    dire "Envoi vers TestFlight : clé d'API d'App Store Connect et adresse du serveur, rangées chez GitHub,"
+    dire "dans l'environnement « $environnement » (docs/distribution.md, §5)."
+    demander "Les ranger maintenant ?" || { dire "Passées."; return 0; }
+    command -v gh > /dev/null || echouer "gh introuvable : installe GitHub CLI, puis « gh auth login »."
+    (cd "$racine" && gh auth status > /dev/null 2>&1) || echouer "gh n'est pas connecté : lance « gh auth login »."
+    (cd "$racine" && gh api "repos/{owner}/{repo}/environments/$environnement" > /dev/null 2>&1) ||
+        echouer "l'environnement « $environnement » n'existe pas chez GitHub : docs/distribution.md, §5."
+
+    serveur="$(lire_propriete veganbrain.serveur)"
+    [[ "$serveur" =~ ^https://[a-z0-9.-]+$ ]] ||
+        echouer "range d'abord l'adresse du serveur (étape précédente de ce script)."
+
+    while true; do
+        IFS= read -r -p "Chemin du fichier .p8 téléchargé (AuthKey_….p8) : " chemin || echouer "saisie interrompue."
+        chemin="${chemin%$'\r'}"
+        if command -v cygpath > /dev/null; then chemin="$(cygpath -u "$chemin")"; fi
+        if [ ! -f "$chemin" ]; then
+            dire "Fichier introuvable, on recommence."
+        elif git -C "$(dirname "$chemin")" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
+            echouer "$chemin est dans un dépôt Git : range-le ailleurs (docs/distribution.md, §5)."
+        elif ! grep -q -- '-----BEGIN PRIVATE KEY-----' "$chemin"; then
+            dire "Ce fichier n'est pas une clé .p8, on recommence."
+        else
+            break
+        fi
+        [ -t 0 ] || echouer "saisie invalide et entrée non interactive."
+    done
+
+    lire_secret identifiant "Identifiant de la clé (Key ID)" '^[A-Z0-9]{10}$'
+    lire_secret emetteur "Identifiant d'émetteur (Issuer ID)" '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+    lire_secret equipe "Identifiant d'équipe Apple (Team ID)" '^[A-Z0-9]{10}$'
+
+    # Tout est lu avant le premier envoi : une saisie refusée ne laisse pas un environnement à moitié rempli.
+    contenu="$(tr -d '\r' < "$chemin")"
+    printf '%s\n' "$contenu" | ranger_chez_github ASC_CLE
+    printf '%s' "$identifiant" | ranger_chez_github ASC_CLE_ID
+    printf '%s' "$emetteur" | ranger_chez_github ASC_EMETTEUR
+    printf '%s' "$equipe" | ranger_chez_github APPLE_EQUIPE
+    printf '%s' "$serveur" | ranger_chez_github SERVEUR
+    unset contenu identifiant emetteur equipe
+    dire "Rangés. Le fichier .p8 reste où il est : garde-le en lieu sûr, hors du dépôt."
+}
+
 installer_contact_off
 installer_serveur
 installer_cle_envoi
+installer_testflight
 dire ""
 dire "Terminé. Vérification sans afficher de valeur : git status doit rester propre."

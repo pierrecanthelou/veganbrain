@@ -22,7 +22,8 @@ Tu les as déjà (ta demande du 2026-12-20) : rien à créer ici. Tarifs et cond
 | Scripts du serveur, des secrets et du build Android | L'agent (§3) | Écrits le 2026-12-20 |
 | Choisir l'icône, valider la réponse sur le chiffrement | Toi | Questions posées dans la page de pilotage |
 | Mettre le serveur en ligne, construire et déposer l'app Android, relier le téléphone | Toi (§4) | Une fois ce lot fusionné |
-| Créer la clé d'API, écrire et lancer l'envoi vers TestFlight | Toi, avec Claude, dans une session où tu es présent (§5) | Ensuite |
+| Créer l'environnement GitHub, écrire le rangement et l'envoi vers TestFlight | Claude, dans une session où tu étais présent (§5) | Fait le 2026-12-20 |
+| Créer la clé d'API, lancer le rangement puis l'envoi vers TestFlight | Toi (§5) | Une fois l'envoi fusionné |
 
 Tu n'as ni certificat, ni profil, ni Mac à prévoir, si l'essai de signature par Apple réussit (§5).
 
@@ -95,7 +96,7 @@ Le lien d'installation ne servira qu'après le premier envoi.
 Reste à faire :
 1. **Icône des deux apps**, selon ta réponse. Il n'y en a aucune aujourd'hui. Non vérifié : qu'Apple refuse un build sans icône.
 2. **Chiffrement** : Apple interroge sur celui de l'app à l'envoi (https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance/). La réponse proposée est dans la page de pilotage ; la déclaration t'engage, tu la valides.
-3. **Envoi vers TestFlight** (§5), que l'agent n'écrit pas seul : ta réponse du 2026-12-20, « Dans une session Claude où tu es présent (Recommandé) ».
+3. **Envoi vers TestFlight** (§5) : écrit le 2026-12-20 dans une session Claude où tu étais présent, ta réponse du même jour.
 
 ## 4. Toi : serveur et Android
 
@@ -123,11 +124,11 @@ Dans Git Bash, à la racine du dépôt, sur main à jour.
 
 1. Crée la clé : « Users and Access », « Integrations », « Team Keys », « Generate API Key ». Rôle prévu : Admin, qui gère les certificats gardés par Apple (https://developer.apple.com/help/account/access/roles/). Une clé d'équipe donne accès à toutes tes apps.
 2. Télécharge le fichier `.p8` hors du dépôt et garde-le en lieu sûr. En cas de fuite ou de perte, révoque la clé au même endroit et crée-en une autre.
-3. Crée l'environnement GitHub du dépôt, avec toi comme relecteur obligatoire et main pour seule branche : « Settings », « Environments » (https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments). Nom proposé : `testflight`. Ne coche pas « Prevent self-review » : tu ne pourrais plus approuver tes propres lancements.
-4. Ouvre une session Claude dans le dépôt et demande-lui deux choses :
-   - dans `scripts/installer-secrets.sh`, le rangement chez GitHub de la clé `.p8`, de ses deux identifiants, de l'identifiant d'équipe et de l'adresse du serveur ;
-   - le workflow d'envoi : lancé à la main, sur main seulement, avec cet environnement. Il passe l'adresse à Gradle (`-Pveganbrain.serveur=…`), et à Xcode un numéro de build qui augmente (`CURRENT_PROJECT_VERSION`, 1 aujourd'hui dans iosApp/project.yml). L'app s'en sert aussi pour reprendre une synchro arrêtée par une de ses erreurs (ERR-03) : un build Release qui garde le numéro 1 est refusé, mais c'est au workflow de donner un numéro plus grand à chaque envoi.
-5. Lance le script, puis l'envoi, et approuve-le. Non vérifié : que la signature par un certificat gardé par Apple marche en ligne de commande. Si ce premier envoi échoue, il faudra un certificat et un profil.
+3. L'environnement GitHub `testflight` existe : créé le 2026-12-20 par Claude, à ta demande, avec toi comme relecteur obligatoire et main pour seule branche (« Settings », « Environments », https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments). « Prevent self-review » reste décoché : sans quoi tu ne pourrais plus approuver tes propres lancements.
+4. Le rangement et l'envoi sont écrits (session Claude du 2026-12-20, ta demande) :
+   - `scripts/installer-secrets.sh` range chez GitHub, dans l'environnement `testflight`, le contenu du `.p8`, ses deux identifiants, l'identifiant d'équipe et l'adresse du serveur. Il lit le `.p8` là où tu l'as mis, et refuse un fichier placé dans un dépôt Git. Il faut GitHub CLI connecté (`gh auth login`).
+   - `.github/workflows/testflight.yml`, « Envoi TestFlight » : lancé à la main, sur main seulement, avec cet environnement. Il archive l'app sans la signer, puis la fait signer par Apple et l'envoie (`scripts/ci/envoyer-testflight.sh`). Le numéro de build vaut « numéro du lancement.essai », par exemple `7.1` : il augmente à chaque lancement et à chaque relance.
+5. Lance `bash scripts/installer-secrets.sh` (réponds « non » aux étapes déjà faites), puis, sur GitHub : « Actions », « Envoi TestFlight », « Run workflow » sur main. Approuve le lancement quand GitHub le demande. Le workflow n'existe dans « Actions » qu'une fois fusionné dans main. Non vérifié : que la signature par un certificat gardé par Apple marche en ligne de commande, et qu'Apple accepte un build sans icône. Si ce premier envoi échoue, le journal du workflow dit à quelle étape : il faudra peut-être un certificat et un profil.
 6. Quand Apple a traité le build : app VeganBrain, onglet « TestFlight », « + » à côté d'« Internal Testing », crée un groupe, ajoute-toi et ajoute le build (https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/).
 7. Sur l'iPhone, installe TestFlight et accepte l'invitation reçue par e-mail. Un build se teste pendant 90 jours. Relie ensuite l'iPhone comme au §4, D.
 
