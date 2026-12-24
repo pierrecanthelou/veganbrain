@@ -60,12 +60,22 @@ if [ "$lu" != "$numero" ]; then
     echo "::error::Numéro de build $numero passé à xcodebuild, CFBundleVersion vaut « $lu »"
     exit 1
 fi
-# Icône et chiffrement (docs/design/icone.svg, iosApp/Info.plist), relus dans l'app construite.
-icone="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "$app/Info.plist" 2>&1 || true)"
-if [ "$icone" != "AppIcon" ]; then
-    echo "::error::L'app construite n'a pas l'icône AppIcon (CFBundleIconName : « $icone »)"
-    exit 1
-fi
+# Icône, chiffrement et orientations, relus dans l'app construite : App Store Connect a refusé un envoi sans eux
+# (run 51578658855 : CFBundleIconName absent, icônes iPhone 120 px et iPad 152 px absentes, orientations iPad absentes).
+for cle in 'CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' 'CFBundleIcons~ipad:CFBundlePrimaryIcon:CFBundleIconName'; do
+    icone="$(/usr/libexec/PlistBuddy -c "Print :$cle" "$app/Info.plist" 2>&1 || true)"
+    if [ "$icone" != "AppIcon" ]; then
+        echo "::error::L'app construite n'a pas l'icône AppIcon ($cle : « $icone »)"
+        exit 1
+    fi
+done
+orientations="$(/usr/libexec/PlistBuddy -c 'Print :UISupportedInterfaceOrientations~ipad' "$app/Info.plist" 2>&1 || true)"
+for o in Portrait PortraitUpsideDown LandscapeLeft LandscapeRight; do
+    if ! printf '%s\n' "$orientations" | grep -qx "[[:space:]]*UIInterfaceOrientation$o"; then
+        echo "::error::Orientation UIInterfaceOrientation$o absente pour l'iPad : « $orientations »"
+        exit 1
+    fi
+done
 chiffrement="$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "$app/Info.plist" 2>&1 || true)"
 if [ "$chiffrement" != "false" ]; then
     echo "::error::ITSAppUsesNonExemptEncryption vaut « $chiffrement » au lieu de false"

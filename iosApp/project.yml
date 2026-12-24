@@ -73,6 +73,10 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: VeganBrain
         # Icône : VeganBrain/Assets.xcassets, dessinée d'après docs/design/icone.svg.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Orientations, exigées par App Store Connect pour le multitâche de l'iPad (envoi refusé sans elles, run 51578658855).
+        # Sur tablette, l'interface du téléphone s'étire en portrait comme en paysage (docs/design/README.md:76, A11-09).
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         # Gradle écrit hors des chemins déclarés au script (modèle KMP-App-Template).
