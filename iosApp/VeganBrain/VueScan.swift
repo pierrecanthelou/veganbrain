@@ -141,11 +141,15 @@ private struct VueCamera: View {
         }
     }
 
+    /// La caméra autorisée ; dans le build de test, le scanner simulé, qui ne la demande pas, tant qu'elle n'est pas refusée.
+    private var lecturePossible: Bool {
+        autorisation == .authorized || (BuildDeTest.actif && autorisation == .notDetermined)
+    }
+
     @ViewBuilder private var zoneDeLecture: some View {
-        switch autorisation {
-        case .denied, .restricted:
+        if autorisation == .denied || autorisation == .restricted {
             cameraRefusee
-        case .authorized, .notDetermined where BuildDeTest.actif:
+        } else if lecturePossible {
             Group {
                 if BuildDeTest.actif {
                     ScannerSimule(palette: palette, vus: vus)
@@ -158,7 +162,7 @@ private struct VueCamera: View {
             .clipShape(RoundedRectangle(cornerRadius: 16))
             // Cadre de capture : contour de 2 px `note-super` (README, Couleurs).
             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(palette.noteSuper, lineWidth: 2))
-        default:
+        } else {
             Color.clear.frame(height: 280)
         }
     }
