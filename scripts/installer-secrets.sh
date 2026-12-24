@@ -16,7 +16,9 @@
 #   ASC_CLE_ID    identifiant de cette clé ;
 #   ASC_EMETTEUR  identifiant d'émetteur (« Issuer ID ») ;
 #   APPLE_EQUIPE  identifiant d'équipe Apple (« Team ID ») ;
-#   SERVEUR       adresse du serveur, reprise de veganbrain.serveur ci-dessus.
+#   SERVEUR       adresse du serveur, reprise de veganbrain.serveur ci-dessus ;
+#   OFF_CONTACT   adresse de contact Open Food Facts, reprise de veganbrain.offContact ci-dessus (tâche 29) : sans
+#                 elle, l'app de TestFlight partirait avec l'adresse fictive. Étape à part, pour ne pas redonner la clé.
 # Les valeurs passent à `gh secret set` par son entrée standard, jamais en argument ; gh les chiffre avant l'envoi.
 #
 # Garanties :
@@ -197,16 +199,21 @@ lire_propriete() {
     grep -E "^[[:space:]]*${1//./\\.}[[:space:]]*[=:]" "$cible" | tail -n 1 | sed -E 's/^[^=:]*[=:][[:space:]]*//' | tr -d '\r'
 }
 
+# gh installé, connecté, et l'environnement GitHub présent.
+verifier_github() {
+    command -v gh > /dev/null || echouer "gh introuvable : installe GitHub CLI, puis « gh auth login »."
+    (cd "$racine" && gh auth status > /dev/null 2>&1) || echouer "gh n'est pas connecté : lance « gh auth login »."
+    (cd "$racine" && gh api "repos/{owner}/{repo}/environments/$environnement" > /dev/null 2>&1) ||
+        echouer "l'environnement « $environnement » n'existe pas chez GitHub : docs/distribution.md, §5."
+}
+
 installer_testflight() {
     local chemin contenu identifiant emetteur equipe serveur
     dire ""
     dire "Envoi vers TestFlight : clé d'API d'App Store Connect et adresse du serveur, rangées chez GitHub,"
     dire "dans l'environnement « $environnement » (docs/distribution.md, §5)."
     demander "Les ranger maintenant ?" || { dire "Passées."; return 0; }
-    command -v gh > /dev/null || echouer "gh introuvable : installe GitHub CLI, puis « gh auth login »."
-    (cd "$racine" && gh auth status > /dev/null 2>&1) || echouer "gh n'est pas connecté : lance « gh auth login »."
-    (cd "$racine" && gh api "repos/{owner}/{repo}/environments/$environnement" > /dev/null 2>&1) ||
-        echouer "l'environnement « $environnement » n'existe pas chez GitHub : docs/distribution.md, §5."
+    verifier_github
 
     serveur="$(lire_propriete veganbrain.serveur)"
     [[ "$serveur" =~ ^https://[a-z0-9.-]+$ ]] ||
@@ -243,9 +250,26 @@ installer_testflight() {
     dire "Rangés. Le fichier .p8 reste où il est : garde-le en lieu sûr, hors du dépôt."
 }
 
+# Le job de GitHub n'a pas ~/.gradle/gradle.properties : l'adresse de contact d'OFF y passe par un secret (tâche 29).
+installer_contact_testflight() {
+    local contact
+    dire ""
+    dire "Adresse de contact Open Food Facts du build TestFlight, reprise de veganbrain.offContact et rangée chez"
+    dire "GitHub, dans l'environnement « $environnement »."
+    demander "La ranger maintenant ?" || { dire "Passée."; return 0; }
+    verifier_github
+    contact="$(lire_propriete veganbrain.offContact)"
+    [[ "$contact" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]+$ ]] ||
+        echouer "range d'abord l'adresse de contact Open Food Facts (première étape de ce script)."
+    printf '%s' "$contact" | ranger_chez_github OFF_CONTACT
+    unset contact
+    dire "Rangée."
+}
+
 installer_contact_off
 installer_serveur
 installer_cle_envoi
 installer_testflight
+installer_contact_testflight
 dire ""
 dire "Terminé. Vérification sans afficher de valeur : git status doit rester propre."

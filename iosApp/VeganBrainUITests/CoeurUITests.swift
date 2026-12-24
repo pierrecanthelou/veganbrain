@@ -18,7 +18,7 @@ final class CoeurUITests: XCTestCase {
         let nom = nomUnique()
         let avis = nomUnique()
 
-        toucher(app.buttons["produits.ajouter"])
+        nouveauProduit(app)
         let valider = app.buttons["fiche.valider"]
         XCTAssertTrue(valider.waitForExistence(timeout: delai), "La fiche « Nouveau produit » ne s'ouvre pas")
         XCTAssertFalse(valider.isEnabled, "FPR-06 : sans nom, « Ajouter au carnet » est désactivé")
@@ -92,12 +92,12 @@ final class CoeurUITests: XCTestCase {
         app.launch()
         let note = app.buttons["fiche.note-bon"]
 
-        toucher(app.buttons["produits.ajouter"])
+        nouveauProduit(app)
         XCTAssertTrue(note.waitForExistence(timeout: delai), "La fiche « Nouveau produit » ne s'ouvre pas")
         glisser(depuis: centre(note), de: 300)
         XCTAssertTrue(note.waitForNonExistence(timeout: delai), "FPR-11 : sans modification, glisser le contenu ferme la fiche")
 
-        toucher(app.buttons["produits.ajouter"])
+        nouveauProduit(app)
         toucher(note)
         glisser(depuis: centre(note), de: 300)
         toucher(app.buttons["abandon.continuer"])
@@ -118,7 +118,7 @@ final class CoeurUITests: XCTestCase {
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
 
-        toucher(app.buttons["produits.ajouter"])
+        nouveauProduit(app)
         let nom = champ("fiche.nom", app)
         XCTAssertTrue(nom.waitForExistence(timeout: delai), "La fiche « Nouveau produit » ne s'ouvre pas")
         let depart = nom.frame.minY
@@ -128,6 +128,13 @@ final class CoeurUITests: XCTestCase {
         glisser(depuis: centre(app), de: 150)
         XCTAssertFalse(nom.waitForNonExistence(timeout: 2), "Remonter dans la fiche ne doit pas la fermer")
         XCTAssertGreaterThan(nom.frame.minY, defile, "La fiche doit défiler sous le doigt")
+    }
+
+    /// LIS-09 : le « + » des produits ouvre le scan ; « Saisir le nom à la main » ouvre « Nouveau produit » (SCN-11).
+    @MainActor
+    private func nouveauProduit(_ app: XCUIApplication) {
+        toucher(app.buttons["produits.ajouter"])
+        toucher(app.buttons["scan.saisir-nom"])
     }
 
     /// Sans espace ni mot : l'autocorrection du simulateur n'y touche pas.

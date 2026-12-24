@@ -71,6 +71,8 @@ targets:
         # Tâche périodique de synchro (SYN-11) : deux listes, fusionnées par Xcode avec le fichier généré.
         INFOPLIST_FILE: Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: VeganBrain
+        # Scan du code-barres (SCN-02) : la phrase de la boîte qui demande la caméra. Sans elle, iOS arrête l'app.
+        INFOPLIST_KEY_NSCameraUsageDescription: "La caméra lit le code-barres des produits que vous ajoutez au carnet."
         # Icône : VeganBrain/Assets.xcassets, dessinée d'après docs/design/icone.svg.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Orientations, exigées par App Store Connect pour le multitâche de l'iPad (envoi refusé sans elles, run 51578658855).

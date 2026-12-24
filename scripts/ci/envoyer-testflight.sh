@@ -7,10 +7,11 @@
 #   ASC_CLE_ID    identifiant de cette clé ;
 #   ASC_EMETTEUR  identifiant d'émetteur (« Issuer ID ») des clés de l'équipe ;
 #   APPLE_EQUIPE  identifiant d'équipe Apple (« Team ID ») ;
-#   SERVEUR       adresse du serveur, https://…, sans « / » final.
+#   SERVEUR       adresse du serveur, https://…, sans « / » final ;
+#   OFF_CONTACT   adresse de contact du User-Agent Open Food Facts (OFF-02, tâche 29).
 # NUMERO_BUILD est le numéro de build, fourni par le workflow.
 #
-# 1. L'adresse du serveur va dans gradle.properties, comme sur le PC : Xcode lance lui-même Gradle (iosApp/project.yml),
+# 1. L'adresse du serveur et celle du contact d'OFF vont dans gradle.properties, comme sur le PC : Xcode lance lui-même Gradle (iosApp/project.yml),
 #    on ne peut donc pas lui passer -Pveganbrain.serveur.
 # 2. Archive Release sans signature : signer à l'archivage ferait créer à Xcode un certificat de développement
 #    à chaque passage, sur un runner qui l'oublie aussitôt.
@@ -24,10 +25,12 @@ umask 077
 
 echouer() { echo "::error::$*"; exit 1; }
 
-for nom in ASC_CLE ASC_CLE_ID ASC_EMETTEUR APPLE_EQUIPE SERVEUR NUMERO_BUILD; do
+for nom in ASC_CLE ASC_CLE_ID ASC_EMETTEUR APPLE_EQUIPE SERVEUR OFF_CONTACT NUMERO_BUILD; do
     [ -n "${!nom:-}" ] || echouer "$nom manque : lance scripts/installer-secrets.sh (docs/distribution.md, §5)."
 done
 [[ "$SERVEUR" =~ ^https://[a-z0-9.-]+$ ]] || echouer "SERVEUR n'a pas la forme https://nom.domaine, sans « / » final."
+# Même forme que celle qu'exige shared/build.gradle.kts ; le message ne cite pas la valeur.
+[[ "$OFF_CONTACT" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]+$ ]] || echouer "OFF_CONTACT n'a pas la forme d'une adresse e-mail."
 # Un à trois entiers séparés par des points (CFBundleVersion, documentation Apple), et jamais 1, refusé en Release.
 [[ "$NUMERO_BUILD" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]] || echouer "numéro de build « $NUMERO_BUILD » mal formé."
 [ "$NUMERO_BUILD" != "1" ] || echouer "le numéro de build 1 est réservé aux builds de test."
@@ -40,10 +43,11 @@ trap 'rm -f "$cle"' EXIT
 printf '%s\n' "$ASC_CLE" > "$cle"
 grep -q -- '-----BEGIN PRIVATE KEY-----' "$cle" || echouer "ASC_CLE n'est pas le contenu d'un fichier .p8."
 
-# 1. Adresse du serveur pour Gradle.
+# 1. Adresses du serveur et du contact d'OFF pour Gradle.
 dossier_gradle="${GRADLE_USER_HOME:-$HOME/.gradle}"
 mkdir -p "$dossier_gradle"
 printf 'veganbrain.serveur=%s\n' "$SERVEUR" >> "$dossier_gradle/gradle.properties"
+printf 'veganbrain.offContact=%s\n' "$OFF_CONTACT" >> "$dossier_gradle/gradle.properties"
 
 # 2. Archive non signée.
 archive="$travail/VeganBrain.xcarchive"

@@ -1,0 +1,126 @@
+# Parcours du scan, tranche 2 (docs/suivi.md, tâche 29), sur iOS seulement pour l'instant : l'écran du scan
+# d'Android vient au lot suivant. Le build de test remplace la caméra par le scanner simulé et OFF par un faux
+# serveur (docs/criteres.md:32-34) : 2000000000008 y est trouvé, 2000000000022 reste sans réponse, tout autre
+# code est inconnu. LIS-04, LIS-09, SCN-04, SCN-05, SCN-07 à SCN-09, SCN-11 à SCN-13, SCN-15, SCN-16, ERR-01,
+# FPR-08, FPR-12, FPR-13.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+    permissions:
+      camera: allow
+
+# SCN-16 : saisie du code, puis code inconnu d'OFF (SCN-08, ERR-01), saisi à la main avec son code gardé.
+- tapOn:
+    id: produits.ajouter
+- tapOn:
+    id: scan.saisir-code
+- tapOn:
+    id: saisie-code.champ
+- inputText: "123"
+- assertVisible: "Un code-barres a 8 ou 13 chiffres."
+- assertVisible:
+    id: saisie-code.valider
+    enabled: false
+- tapOn:
+    id: saisie-code.annuler
+- tapOn:
+    id: scan.saisir-code
+- tapOn:
+    id: saisie-code.champ
+- inputText: "2000000000015"
+- tapOn:
+    id: saisie-code.valider
+- assertVisible: "Le produit n'a pas pu être identifié"
+- tapOn:
+    id: erreur.saisir
+- assertVisible: "Nouveau produit"
+- tapOn:
+    id: fiche.nom
+- inputText: Pois chiches
+- tapOn:
+    id: fiche.valider
+- assertVisible: ".*Pois chiches.*scanné en magasin.*"
+
+# SCN-07 : produit trouvé par OFF, prérempli, encart et lien ODbL ; « Ajouter au carnet » ramène à la liste.
+- tapOn:
+    id: produits.ajouter
+- tapOn:
+    id: scan.simule-code
+- inputText: "2000000000008"
+- tapOn:
+    id: scan.simule-lire
+- assertVisible: "Produit scanné"
+- assertVisible: "Trouvé dans Open Food Facts, vérifiez"
+- assertVisible:
+    id: fiche.odbl
+- tapOn:
+    id: fiche.note-super
+- tapOn:
+    id: fiche.valider
+- assertVisible: ".*Tofu fum.*Super.*"
+
+# SCN-04, SCN-05 : le même code retrouvé dans le carnet ; la fiche garde le lien (FPR-13), et sa fermeture
+# ramène à « Déjà dans le carnet » (FPR-12) ; « Fermer » ramène à la liste.
+- tapOn:
+    id: produits.scanner
+- tapOn:
+    id: scan.simule-code
+- inputText: "2000000000008"
+- tapOn:
+    id: scan.simule-lire
+- assertVisible: "Déjà dans le carnet"
+- assertVisible:
+    id: deja.note
+- tapOn:
+    id: deja.voir
+- assertVisible:
+    id: fiche.odbl
+- tapOn:
+    id: fiche.fermer
+- assertVisible:
+    id: deja.scanner
+- tapOn:
+    id: deja.fermer
+- assertVisible:
+    id: produits.ajouter
+
+# SCN-09 : OFF sans réponse ; le nom est facultatif, le produit s'affiche « Produit à compléter » (SCN-15).
+- tapOn:
+    id: produits.ajouter
+- tapOn:
+    id: scan.simule-code
+- inputText: "2000000000022"
+- tapOn:
+    id: scan.simule-lire
+- assertVisible: "Open Food Facts n'a pas pu être consulté.*"
+- tapOn:
+    id: fiche.valider
+- assertVisible: ".*Produit à compléter.*"
+
+# SCN-11 : création à la main depuis le scan ; fermée sans rien taper, elle ramène au scan (FPR-12), dont
+# « Fermer » ramène à la liste (SCN-13).
+- tapOn:
+    id: produits.ajouter
+- tapOn:
+    id: scan.saisir-nom
+- assertVisible: "Nouveau produit"
+- tapOn:
+    id: fiche.fermer
+- tapOn:
+    id: scan.fermer
+- assertVisible:
+    id: produits.ajouter
+
+# SCN-12 : caméra refusée, l'écran explique et garde la saisie du code.
+- launchApp:
+    permissions:
+      camera: deny
+- tapOn:
+    id: produits.ajouter
+- assertVisible:
+    id: scan.camera-refusee
+- assertVisible:
+    id: scan.reglages
+- assertVisible:
+    id: scan.saisir-code

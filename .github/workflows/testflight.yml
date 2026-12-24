@@ -58,5 +58,6 @@ jobs:
           ASC_EMETTEUR: ${{ secrets.ASC_EMETTEUR }}
           APPLE_EQUIPE: ${{ secrets.APPLE_EQUIPE }}
           SERVEUR: ${{ secrets.SERVEUR }}
+          OFF_CONTACT: ${{ secrets.OFF_CONTACT }}
           NUMERO_BUILD: ${{ github.run_number }}.${{ github.run_attempt }}
         run: bash scripts/ci/envoyer-testflight.sh

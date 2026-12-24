@@ -12,6 +12,7 @@ struct FeuilleFiche: View {
     let envoyer: (CarnetIntention) -> Void
     /// De combien le contenu est tiré sous son début ; 0 tant qu'il défile normalement.
     @State private var tirage: CGFloat = 0
+    @Environment(\.colorScheme) private var apparence
 
     /// Sous une boîte ouverte, la fiche sort de l'arbre d'accessibilité : le masquage du conteneur atteint ce qui
     /// défile. Il n'atteint pas la barre et le bouton du bas : leurs boutons y sont remplacés par leur dessin (`BoutonDeZone`).
@@ -113,14 +114,55 @@ struct FeuilleFiche: View {
         }
     }
 
+    /// FPR-01 : nom, marque et catégorie, note, avis, lieu d'achat (la photo vient à la tranche 3).
     @ViewBuilder private var champsProduit: some View {
+        if let encart = feuille.encart { encartScan(encart) }
         Champ(libelle: "Nom du produit", aide: "Ce qui est écrit sur l'emballage", identifiant: "fiche.nom", palette: palette,
               texte: lier({ $0.nom }) { CarnetIntentionChangerNom(texte: $0) })
         Champ(libelle: "Marque", aide: "Marque", identifiant: "fiche.marque", palette: palette,
               texte: lier({ $0.marque }) { CarnetIntentionChangerMarque(texte: $0) })
+        Champ(libelle: "Catégorie", aide: "Rayon ou type de produit", identifiant: "fiche.categorie", palette: palette,
+              texte: lier({ $0.categorie }) { CarnetIntentionChangerCategorie(texte: $0) })
         choixNote
         Champ(libelle: "Notre avis", aide: "Goût, texture, à racheter ou non…", identifiant: "fiche.avis", palette: palette,
               long: true, texte: lier({ $0.avis }) { CarnetIntentionChangerAvis(texte: $0) })
+        Champ(libelle: "Lieu d'achat", aide: "Magasin ou marché", identifiant: "fiche.lieu-achat", palette: palette,
+              texte: lier({ $0.lieuAchat }) { CarnetIntentionChangerLieuAchat(texte: $0) })
+        // FPR-13 : sur la fiche d'un produit prérempli, sans l'encart du scan, le lien seul.
+        if feuille.encart == nil, let lien = feuille.lienOdbl { lienOdbl(lien, couleur: palette.encre) }
+    }
+
+    /// SCN-07, SCN-09 : encart `encart-scan`, texte `encre-sur-couleur` en clair et `encre` en sombre (README, Couleurs).
+    private func encartScan(_ texte: String) -> some View {
+        VStack(alignment: .leading, spacing: Jetons.Espacements.space1) {
+            Text(verbatim: texte)
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("fiche.encart")
+            if let lien = feuille.lienOdbl { lienOdbl(lien, couleur: couleurEncart) }
+        }
+        .foregroundStyle(couleurEncart)
+        .padding(Jetons.Espacements.space3)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(palette.encartScan, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var couleurEncart: Color { apparence == .dark ? palette.encre : palette.encreSurCouleur }
+
+    /// FPR-13 : la page du produit sur Open Food Facts, en français. La couleur est posée sur le texte : celle d'un
+    /// `Link` serait la teinte d'accent.
+    @ViewBuilder private func lienOdbl(_ adresse: String, couleur: Color) -> some View {
+        if let url = URL(string: adresse) {
+            Link(destination: url) {
+                Text(verbatim: feuille.libelleOdbl)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(couleur)
+                    .underline()
+                    .frame(minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("fiche.odbl")
+        }
     }
 
     @ViewBuilder private var champsRecette: some View {

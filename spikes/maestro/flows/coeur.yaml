@@ -13,6 +13,13 @@ appId: ${APP_ID}
     clearState: true
 - tapOn:
     id: produits.ajouter
+# LIS-09, SCN-11 : sur iOS, le « + » des produits ouvre le scan (Android suit au lot suivant de la tâche 29).
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: scan.saisir-nom
 - assertVisible:
     id: fiche.valider
     enabled: false
