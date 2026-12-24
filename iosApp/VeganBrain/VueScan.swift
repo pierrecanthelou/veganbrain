@@ -152,13 +152,14 @@ private struct VueCamera: View {
         } else if lecturePossible {
             Group {
                 if BuildDeTest.actif {
-                    ScannerSimule(palette: palette, vus: vus)
+                    // Plus haut que 280 points en grande taille de texte : à hauteur fixe, son titre était coupé
+                    // (audit du run 51683568962).
+                    ScannerSimule(palette: palette, vus: vus).frame(minHeight: 280)
                 } else {
-                    ApercuCamera(vus: vus)
+                    ApercuCamera(vus: vus).frame(height: 280)
                 }
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 280)
             .clipShape(RoundedRectangle(cornerRadius: 16))
             // Cadre de capture : contour de 2 px `note-super` (README, Couleurs).
             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(palette.noteSuper, lineWidth: 2))
@@ -228,6 +229,7 @@ private struct ScannerSimule: View {
             Text(verbatim: "Scanner simulé (build de test)")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(palette.encre)
+                .fixedSize(horizontal: false, vertical: true)
             TextField("Code simulé", text: $code, prompt: Text(verbatim: "Code simulé"))
                 .keyboardType(.numberPad)
                 .padding(12)
@@ -253,12 +255,32 @@ private struct FeuilleSaisieCode: View {
     let codeActuel: () -> String?
     let envoyer: (CarnetIntention) -> Void
     @FocusState private var focus: Bool
+    @State private var hauteur: CGFloat = 0
 
+    /// Comme BoiteConfirmation : aussi haute que son contenu, et défilante s'il dépasse la place laissée par le
+    /// clavier. Sans défilement, le clavier comprimait la carte et l'audit signalait tous ses textes coupés
+    /// (run 51683568962).
     var body: some View {
+        ScrollView {
+            contenu.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { hauteur = $0 }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxHeight: hauteur)
+        .background(palette.surface, in: RoundedRectangle(cornerRadius: 24))
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(palette.voile.ignoresSafeArea())
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .onAppear { focus = true }
+    }
+
+    private var contenu: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(verbatim: "Saisir le code-barres")
                 .font(.title3.bold())
                 .foregroundStyle(palette.encre)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             TextField("Code-barres", text: texte, prompt: Text(verbatim: "8 ou 13 chiffres"))
                 .keyboardType(.numberPad)
@@ -277,7 +299,7 @@ private struct FeuilleSaisieCode: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("saisie-code.message")
             }
-            HStack(spacing: Jetons.Espacements.space2) {
+            CoteACoteOuEmpile {
                 BoutonPlein(libelle: "Annuler", fond: palette.repos, texte: palette.encre, palette: palette) {
                     envoyer(CarnetIntentionFermerSaisieCode.shared)
                 }
@@ -290,13 +312,6 @@ private struct FeuilleSaisieCode: View {
             }
         }
         .padding(Jetons.Espacements.space4)
-        .background(palette.surface, in: RoundedRectangle(cornerRadius: 24))
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(palette.voile.ignoresSafeArea())
-        .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(.isModal)
-        .onAppear { focus = true }
     }
 
     private var texte: Binding<String> {

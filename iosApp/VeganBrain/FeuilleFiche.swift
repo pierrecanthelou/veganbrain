@@ -256,10 +256,14 @@ struct Champ: View {
                         .allowsHitTesting(false)
                         .accessibilityHidden(true) // lue comme indication du champ
                 }
+                // Toujours sur l'axe vertical : sur une seule ligne, un nom rempli par Open Food Facts était coupé en
+                // grande taille de texte (audit du run 51683568962). Un champ court ne garde pas de retour à la
+                // ligne : Retour referme le clavier, comme avant.
                 marges(
-                    TextField(libelle, text: $texte, prompt: Text(verbatim: ""), axis: long ? .vertical : .horizontal)
-                        .lineLimit(long ? 3...10 : 1...1)
+                    TextField(libelle, text: saisie, prompt: Text(verbatim: ""), axis: .vertical)
+                        .lineLimit(long ? 3...10 : 1...5)
                         .focused($focus)
+                        .onSubmit { focus = false }
                 )
                 .foregroundStyle(palette.encre)
                 .contentShape(Rectangle())
@@ -277,6 +281,17 @@ struct Champ: View {
         }
     }
 
+    private var saisie: Binding<String> {
+        Binding(get: { texte }, set: { nouveau in
+            if !long && nouveau.contains("\n") {
+                texte = nouveau.replacingOccurrences(of: "\n", with: "")
+                focus = false
+            } else {
+                texte = nouveau
+            }
+        })
+    }
+
     /// Mêmes marges pour le texte et pour l'aide, qui se superposent.
     private func marges(_ contenu: some View) -> some View {
         contenu
@@ -287,7 +302,7 @@ struct Champ: View {
 }
 
 /// Côte à côte, ou l'un sous l'autre en grande taille de texte (A11-06).
-private struct CoteACoteOuEmpile<Contenu: View>: View {
+struct CoteACoteOuEmpile<Contenu: View>: View {
     @ViewBuilder let contenu: () -> Contenu
     @Environment(\.dynamicTypeSize) private var taille
 

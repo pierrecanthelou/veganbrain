@@ -78,6 +78,8 @@ final class AccessibiliteUITests: XCTestCase {
             }
             try auditer(app, ecran: "boîte d'abandon de \(section)")
             abandonner.tap()
+            // Ouverte depuis le scan, la fiche fermée ramène au scan, qu'on ferme pour retrouver la liste.
+            if section == "produits" { toucher(app.buttons["scan.fermer"]) }
         }
     }
 

@@ -97,7 +97,8 @@ final class CoeurUITests: XCTestCase {
         glisser(depuis: centre(note), de: 300)
         XCTAssertTrue(note.waitForNonExistence(timeout: delai), "FPR-11 : sans modification, glisser le contenu ferme la fiche")
 
-        nouveauProduit(app)
+        // Ouverte depuis le scan, la fiche fermée ramène au scan.
+        toucher(app.buttons["scan.saisir-nom"])
         toucher(note)
         glisser(depuis: centre(note), de: 300)
         toucher(app.buttons["abandon.continuer"])
