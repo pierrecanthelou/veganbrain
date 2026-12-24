@@ -1,6 +1,6 @@
 # Contrat de synchro
 
-Écrit à la tâche 22 pour SYN-06 et SYN-13, complété à la tâche 28 (docs/suivi.md) : recettes, suppressions, validation des champs, heure du serveur. Le modèle est celui de docs/cadrage.md:188-245. Viennent avec leurs tranches : liens (LIE-07, SYN-09, SYN-10), photos (SYN-12, SYN-16), code-barres, compteurs d'OFF-04 (une ligne par appareil et par mois, que seul cet appareil écrit ; le serveur garde la plus grande valeur reçue de chaque compteur). Les carnets et leurs membres se créent par `scripts/serveur.sh`.
+Écrit à la tâche 22 pour SYN-06 et SYN-13, complété à la tâche 28 (docs/suivi.md) : recettes, suppressions, validation des champs, heure du serveur ; puis à la tâche 29 : code-barres et marque des fiches préremplies par Open Food Facts. Le modèle est celui de docs/cadrage.md:188-245. Viennent avec leurs tranches : liens (LIE-07, SYN-09, SYN-10), photos (SYN-12, SYN-16), compteurs d'OFF-04 (une ligne par appareil et par mois, que seul cet appareil écrit ; le serveur garde la plus grande valeur reçue de chaque compteur). Les carnets et leurs membres se créent par `scripts/serveur.sh`.
 
 Code : `worker/src/synchro.ts`, `worker/src/validation.ts`, schéma `worker/migrations/0002_synchro.sql`. Tests : `worker/test/`, avec le client simulé `worker/test/client-simule.ts`. La fusion est écrite deux fois, ici et dans le module partagé : les deux versions rejouent les mêmes cas, `docs/cas-fusion.json`.
 
