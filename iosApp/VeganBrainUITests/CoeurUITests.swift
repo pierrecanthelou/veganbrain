@@ -158,13 +158,17 @@ final class CoeurUITests: XCTestCase {
 
     /// « \n » ferme le clavier, qui couvrirait la suite du formulaire ; pas dans « Notre avis » ni « Nos
     /// ajustements », longs de plusieurs lignes. Le champ, vide au départ, doit garder toutes les lettres : il en
-    /// perdait jusqu'à six sur un simulateur lent (runs 50538695738 et 50606581943).
+    /// perdait jusqu'à six sur un simulateur lent (runs 50538695738 et 50606581943). La valeur est attendue jusqu'à
+    /// 5 s, puis comparée : relue tout de suite après la frappe, elle pouvait manquer les dernières lettres
+    /// (« E-2B194 » au lieu de « E-2B194C7F », run 51579537014). Une lettre vraiment perdue fait toujours échouer.
     @MainActor
     private func saisir(_ texte: String, dans identifiant: String, _ app: XCUIApplication, ligne: UInt = #line) {
         let cible = champ(identifiant, app)
         toucher(cible)
         cible.typeText(texte)
         let attendu = texte.trimmingCharacters(in: .newlines)
+        let complet = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", attendu), object: champ(identifiant, app))
+        _ = XCTWaiter.wait(for: [complet], timeout: 5)
         XCTAssertEqual(champ(identifiant, app).value as? String, attendu, "\(identifiant) a perdu des lettres", line: ligne)
     }
 
