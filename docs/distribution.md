@@ -20,7 +20,7 @@ Tu les as déjà (ta demande du 2026-12-20) : rien à créer ici. Tarifs et cond
 | Demander l'accès à l'API d'App Store Connect | Toi (§1) | Maintenant : Apple examine la demande |
 | Créer l'app et la liste de testeurs chez Google | Toi (§2) | Maintenant |
 | Scripts du serveur, des secrets et du build Android | L'agent (§3) | Écrits le 2026-12-20 |
-| Choisir l'icône, valider la réponse sur le chiffrement | Toi | Questions posées dans la page de pilotage |
+| Choisir l'icône, valider la réponse sur le chiffrement | Toi | Répondu le 2026-12-20, posé dans les deux apps le 2026-12-24 |
 | Mettre le serveur en ligne, construire et déposer l'app Android, relier le téléphone | Toi (§4) | Une fois ce lot fusionné |
 | Créer l'environnement GitHub, écrire le rangement et l'envoi vers TestFlight | Claude, dans une session où tu étais présent (§5) | Fait le 2026-12-20 |
 | Créer la clé d'API, lancer le rangement puis l'envoi vers TestFlight | Toi (§5) | Une fois l'envoi fusionné |
@@ -93,9 +93,9 @@ Le lien d'installation ne servira qu'après le premier envoi.
 - `scripts/installer-secrets.sh` : range l'adresse du serveur et crée la clé d'envoi Android. Ses valeurs restent sur ton PC, et l'agent ne les voit pas.
 - `scripts/construire-android.sh` : construit l'App Bundle signé (`.aab`). Le numéro de version vient de l'heure du lancement : il augmente à chaque build, même si tu reconstruis le même commit, car Google refuse un numéro déjà envoyé (https://developer.android.com/studio/publish/versioning). Les numéros déjà pris sont gardés dans `~/.veganbrain/versions-android` : si l'horloge du PC recule, le script continue après le plus grand. Il ne connaît que les builds faits sur ce PC. Le script affiche aussi le commit construit.
 
-Reste à faire :
-1. **Icône des deux apps**, selon ta réponse. Il n'y en a aucune aujourd'hui. Non vérifié : qu'Apple refuse un build sans icône.
-2. **Chiffrement** : Apple interroge sur celui de l'app à l'envoi (https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance/). La réponse proposée est dans la page de pilotage ; la déclaration t'engage, tu la valides.
+Fait ensuite (ce qui reste à faire est en §4 et §5) :
+1. **Icône des deux apps** : posée le 2026-12-24 d'après ta réponse du 2026-12-20, ébauche validée par toi le 2026-12-24. Dessin source : `docs/design/icone.svg`. iOS : `iosApp/VeganBrain/Assets.xcassets`, une image de 1024 px sans transparence. Android : icône adaptative, `androidApp/src/main/res/mipmap-anydpi/ic_launcher.xml`. Pour la fiche Google Play, il faut une image de 512 px de côté, rendue depuis le même dessin.
+2. **Chiffrement** : Apple interroge sur celui de l'app à l'envoi (https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance/). Ta réponse du 2026-12-20 : déclarer l'exemption dans l'app. `ITSAppUsesNonExemptEncryption` vaut donc NO dans `iosApp/Info.plist`, et le job macOS le relit dans l'app construite.
 3. **Envoi vers TestFlight** (§5) : écrit le 2026-12-20 dans une session Claude où tu étais présent, ta réponse du même jour.
 
 ## 4. Toi : serveur et Android
@@ -128,7 +128,7 @@ Dans Git Bash, à la racine du dépôt, sur main à jour.
 4. Le rangement et l'envoi sont écrits (session Claude du 2026-12-20, ta demande) :
    - `scripts/installer-secrets.sh` range chez GitHub, dans l'environnement `testflight`, le contenu du `.p8`, ses deux identifiants, l'identifiant d'équipe et l'adresse du serveur. Il lit le `.p8` là où tu l'as mis, et refuse un fichier placé dans un dépôt Git. Il faut GitHub CLI connecté (`gh auth login`).
    - `.github/workflows/testflight.yml`, « Envoi TestFlight » : lancé à la main, sur main seulement, avec cet environnement. Il archive l'app sans la signer, puis la fait signer par Apple et l'envoie (`scripts/ci/envoyer-testflight.sh`). Le numéro de build vaut « numéro du lancement.essai », par exemple `7.1` : il augmente à chaque lancement et à chaque relance.
-5. Lance `bash scripts/installer-secrets.sh` (réponds « non » aux étapes déjà faites), puis, sur GitHub : « Actions », « Envoi TestFlight », « Run workflow » sur main. Approuve le lancement quand GitHub le demande. Le workflow n'existe dans « Actions » qu'une fois fusionné dans main. Non vérifié : que la signature par un certificat gardé par Apple marche en ligne de commande, et qu'Apple accepte un build sans icône. Si ce premier envoi échoue, le journal du workflow dit à quelle étape : il faudra peut-être un certificat et un profil.
+5. Lance `bash scripts/installer-secrets.sh` (réponds « non » aux étapes déjà faites), puis, sur GitHub : « Actions », « Envoi TestFlight », « Run workflow » sur main. Approuve le lancement quand GitHub le demande. Le workflow n'existe dans « Actions » qu'une fois fusionné dans main. Non vérifié : que la signature par un certificat gardé par Apple marche en ligne de commande. Si ce premier envoi échoue, le journal du workflow dit à quelle étape : il faudra peut-être un certificat et un profil.
 6. Quand Apple a traité le build : app VeganBrain, onglet « TestFlight », « + » à côté d'« Internal Testing », crée un groupe, ajoute-toi et ajoute le build (https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/).
 7. Sur l'iPhone, installe TestFlight et accepte l'invitation reçue par e-mail. Un build se teste pendant 90 jours. Relie ensuite l'iPhone comme au §4, D.
 

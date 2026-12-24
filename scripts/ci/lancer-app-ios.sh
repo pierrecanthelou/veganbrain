@@ -60,6 +60,17 @@ if [ "$lu" != "$numero" ]; then
     echo "::error::Numéro de build $numero passé à xcodebuild, CFBundleVersion vaut « $lu »"
     exit 1
 fi
+# Icône et chiffrement (docs/design/icone.svg, iosApp/Info.plist), relus dans l'app construite.
+icone="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "$app/Info.plist" 2>&1 || true)"
+if [ "$icone" != "AppIcon" ]; then
+    echo "::error::L'app construite n'a pas l'icône AppIcon (CFBundleIconName : « $icone »)"
+    exit 1
+fi
+chiffrement="$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "$app/Info.plist" 2>&1 || true)"
+if [ "$chiffrement" != "false" ]; then
+    echo "::error::ITSAppUsesNonExemptEncryption vaut « $chiffrement » au lieu de false"
+    exit 1
+fi
 if construire Release > "$sortie/release-sans-numero.log" 2>&1; then
     echo "::error::Un build Release sans numéro de build a été accepté"
     exit 1

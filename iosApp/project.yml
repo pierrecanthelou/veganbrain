@@ -71,6 +71,8 @@ targets:
         # Tâche périodique de synchro (SYN-11) : deux listes, fusionnées par Xcode avec le fichier généré.
         INFOPLIST_FILE: Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: VeganBrain
+        # Icône : VeganBrain/Assets.xcassets, dessinée d'après docs/design/icone.svg.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         # Gradle écrit hors des chemins déclarés au script (modèle KMP-App-Template).

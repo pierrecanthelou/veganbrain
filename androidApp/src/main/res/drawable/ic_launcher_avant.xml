@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Premier plan de l'icône adaptative : le dessin de docs/design/icone.svg sans son fond violet, réduit à 0,15
+     et centré, pour tenir dans le cercle de 66 dp que toutes les formes d'icône laissent visible. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="16.8"
+        android:translateY="15.6"
+        android:scaleX="0.15"
+        android:scaleY="0.15">
+        <path
+            android:fillColor="#FBFDFA"
+            android:strokeColor="#1F3A2B"
+            android:strokeWidth="16"
+            android:pathData="M156,80 H364 A28,28 0 0 1 392,108 V404 A28,28 0 0 1 364,432 H156 A28,28 0 0 1 128,404 V108 A28,28 0 0 1 156,80 Z" />
+        <path
+            android:strokeColor="#1F3A2B"
+            android:strokeWidth="14"
+            android:pathData="M176,80 V432" />
+        <path
+            android:strokeColor="#1F3A2B"
+            android:strokeWidth="16"
+            android:strokeLineCap="round"
+            android:pathData="M104,148 H150 M104,216 H150 M104,284 H150 M104,352 H150" />
+        <group
+            android:translateX="258"
+            android:translateY="205"
+            android:rotation="-22"
+            android:scaleX="0.42"
+            android:scaleY="0.42">
+            <path
+                android:fillColor="#A8D5B0"
+                android:strokeColor="#1F3A2B"
+                android:strokeWidth="34"
+                android:strokeLineJoin="round"
+                android:pathData="M0,110 C-95,60 -95,-60 0,-125 C95,-60 95,60 0,110 Z" />
+            <path
+                android:strokeColor="#1F3A2B"
+                android:strokeWidth="28"
+                android:strokeLineCap="round"
+                android:pathData="M0,150 V-60 M0,40 L42,0 M0,70 L-42,30" />
+        </group>
+        <group
+            android:translateX="318"
+            android:translateY="208"
+            android:rotation="22"
+            android:scaleX="0.42"
+            android:scaleY="0.42">
+            <path
+                android:fillColor="#EE9048"
+                android:strokeColor="#1F3A2B"
+                android:strokeWidth="34"
+                android:strokeLineJoin="round"
+                android:pathData="M0,110 C-95,60 -95,-60 0,-125 C95,-60 95,60 0,110 Z" />
+            <path
+                android:strokeColor="#1F3A2B"
+                android:strokeWidth="28"
+                android:strokeLineCap="round"
+                android:pathData="M0,150 V-60 M0,40 L42,0 M0,70 L-42,30" />
+        </group>
+        <path
+            android:fillColor="#FBFDFA"
+            android:strokeColor="#1F3A2B"
+            android:strokeWidth="14"
+            android:strokeLineJoin="round"
+            android:pathData="M196,268 H380 A92,92 0 0 1 196,268 Z" />
+        <path
+            android:strokeColor="#1F3A2B"
+            android:strokeWidth="14"
+            android:strokeLineCap="round"
+            android:pathData="M252,382 H324" />
+    </group>
+</vector>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône adaptative (Android 8, l'API 26 de minSdk) : fond violet, premier plan dans drawable/ic_launcher_avant.xml.
+     Dessin source : docs/design/icone.svg. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/icone_fond" />
+    <foreground android:drawable="@drawable/ic_launcher_avant" />
+</adaptive-icon>

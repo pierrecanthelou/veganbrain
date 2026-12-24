@@ -1,0 +1,13 @@
+<!-- Icône des deux apps (ta réponse du 2026-12-20 : « violet, carnet content un bol avec deux feuilles (verte, orange) »).
+     Couleurs de docs/design/tokens.json. Source des fichiers de l'app : iosApp/VeganBrain/Assets.xcassets/AppIcon.appiconset
+     (rendu 1024 px sans transparence) et androidApp/src/main/res/drawable/ic_launcher_avant.xml (même dessin, réduit). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<rect width="512" height="512" fill="#B197E6"/>
+<rect x="128" y="80" width="264" height="352" rx="28" fill="#FBFDFA" stroke="#1F3A2B" stroke-width="16"/>
+<path d="M176 80 V432" stroke="#1F3A2B" stroke-width="14"/>
+<path d="M104 148 H150 M104 216 H150 M104 284 H150 M104 352 H150" stroke="#1F3A2B" stroke-width="16" stroke-linecap="round"/>
+<g transform="translate(258 205) rotate(-22) scale(0.42)"><path d="M0 110 C-95 60 -95 -60 0 -125 C95 -60 95 60 0 110Z" fill="#A8D5B0" stroke="#1F3A2B" stroke-width="34" stroke-linejoin="round"/><path d="M0 150 V-60 M0 40 L42 0 M0 70 L-42 30" fill="none" stroke="#1F3A2B" stroke-width="28" stroke-linecap="round"/></g>
+<g transform="translate(318 208) rotate(22) scale(0.42)"><path d="M0 110 C-95 60 -95 -60 0 -125 C95 -60 95 60 0 110Z" fill="#EE9048" stroke="#1F3A2B" stroke-width="34" stroke-linejoin="round"/><path d="M0 150 V-60 M0 40 L42 0 M0 70 L-42 30" fill="none" stroke="#1F3A2B" stroke-width="28" stroke-linecap="round"/></g>
+<path d="M196 268 H380 A92 92 0 0 1 196 268Z" fill="#FBFDFA" stroke="#1F3A2B" stroke-width="14" stroke-linejoin="round"/>
+<path d="M252 382 H324" stroke="#1F3A2B" stroke-width="14" stroke-linecap="round"/>
+</svg>

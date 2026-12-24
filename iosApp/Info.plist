@@ -3,6 +3,9 @@
 <!-- Seulement ce que project.yml ne peut pas écrire en INFOPLIST_KEY_… ; Xcode y ajoute le reste. -->
 <plist version="1.0">
 <dict>
+	<!-- Chiffrement exempté (ta réponse du 2026-12-20) : l'app n'emploie que celui du système, HTTPS et Keychain. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>app.veganbrain.ios.synchro</string>
