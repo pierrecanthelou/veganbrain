@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -63,6 +64,10 @@ class LiaisonTest {
             val corps = requete.body.toByteArray().decodeToString()
             recues += Requete(requete.url.encodedPath, requete.headers["Authorization"], corps)
             when (requete.url.encodedPath) {
+                "/api/v3/product/2000000000008.json" -> respond(
+                    """{"code":"2000000000008","product":{"product_name_fr":"Steak de seitan grillé"},""" +
+                        """"result":{"id":"product_found"},"status":"success"}""",
+                )
                 "/appareils" -> repondreALaLiaison()
                 "/sync/push" -> {
                     val ids = Json.parseToJsonElement(corps).jsonObject.getValue("mutations").jsonArray
@@ -72,7 +77,9 @@ class LiaisonTest {
                 else -> respond("""{"changements":[],"curseur":0,"reste":false,"heure":0}""", statutSynchro)
             }
         }
-        val telephone = Telephone(MockEngine(config), depot, coffre, "https://api.veganbrain.invalid", "1", contexte, backgroundScope)
+        val moteur = MockEngine(config)
+        val off = OpenFoodFacts(moteur, "https://off.exemple.invalid", "1", "contact@exemple.invalid")
+        val telephone = Telephone(moteur, depot, coffre, "https://api.veganbrain.invalid", "1", contexte, backgroundScope, off)
         return CarnetPresenter(depot, backgroundScope, telephone)
     }
 
@@ -118,6 +125,20 @@ class LiaisonTest {
         val mutation = Json.parseToJsonElement(recues[1].corps).jsonObject.getValue("mutations").jsonArray.single().jsonObject
         assertEquals("commun", mutation.getValue("carnet").jsonPrimitive.content)
         assertTrue(mutation.getValue("hlc").jsonPrimitive.content.endsWith("-" + demande.getValue("appareil").jsonPrimitive.content))
+    }
+
+    /** SCN-14 : l'essai de préremplissage part après une réception de la synchro, pas avant. */
+    @Test
+    fun lePreremplissagePartApresUneReceptionDeLaSynchro() = essai {
+        val id = depot.creer(Entite.Produit, mapOf("code_barres" to JsonPrimitive("2000000000008")), preremplir = "2000000000008")
+        presenter.premierPlan()
+        laisserFaire()
+        assertEquals(emptyList(), chemins, "sans liaison, ni synchro ni OFF")
+        relier()
+        assertEquals(listOf("/appareils", "/sync/push", "/sync/pull", "/api/v3/product/2000000000008.json"), chemins.take(4))
+        assertEquals(JsonPrimitive("Steak de seitan grillé"), depot.champs(id)["nom"])
+        assertTrue(depot.fileDePreremplissage().isEmpty())
+        assertEquals("/sync/push", chemins.getOrNull(4), "le nom prérempli part au serveur")
     }
 
     /** SYN-11 : premier plan et retour du réseau, un push puis un pull ; après une écriture aussi. */

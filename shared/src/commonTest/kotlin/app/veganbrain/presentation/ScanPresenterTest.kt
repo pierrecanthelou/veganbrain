@@ -3,6 +3,7 @@ package app.veganbrain.presentation
 import app.veganbrain.domaine.Entite
 import app.veganbrain.domaine.Note
 import app.veganbrain.domaine.ProduitOff
+import app.veganbrain.donnees.CompteursOff
 import app.veganbrain.donnees.Depot
 import app.veganbrain.donnees.ReponseOff
 import app.veganbrain.donnees.SourceOff
@@ -44,7 +45,7 @@ class ScanPresenterTest {
                 return reponse
             }
         }
-        presenter = CarnetPresenter(depot, backgroundScope, off = off) { testScheduler.currentTime }
+        presenter = CarnetPresenter(depot, backgroundScope, off = off, mois = { "2026-12" }) { testScheduler.currentTime }
         laisserFaire()
         corps()
     }
@@ -182,6 +183,7 @@ class ScanPresenterTest {
         assertEquals(JsonPrimitive(code), enregistre["code_barres"], "SCN-07 : code gardé")
         assertEquals(JsonPrimitive(true), enregistre["off"])
         assertEquals(JsonPrimitive("Simili-carné"), enregistre["categorie"])
+        assertTrue(depot.fileDePreremplissage().isEmpty(), "trouvé par OFF : rien à compléter")
 
         faire(CarnetIntention.Ouvrir(Entite.Produit, ligne.id))
         assertEquals("https://fr.openfoodfacts.org/produit/$code", feuille.lienOdbl, "FPR-13 : rouvert depuis la liste")
@@ -226,6 +228,7 @@ class ScanPresenterTest {
         assertNull(depot.champs(ligne.id)["off"])
         assertEquals("Atelier du Blé · scanné en magasin", ligne.sousTitre, "LIS-04")
         assertNull(etat.scan)
+        assertTrue(depot.fileDePreremplissage().isEmpty(), "inconnu d'OFF : rien à compléter")
     }
 
     @Test
@@ -269,6 +272,9 @@ class ScanPresenterTest {
         assertEquals("scanné en magasin", ligne.sousTitre, "SCN-15")
         assertEquals("À noter", ligne.libelleNote)
         assertEquals(JsonPrimitive(autreCode), depot.champs(ligne.id)["code_barres"])
+        val entree = depot.fileDePreremplissage().single()
+        assertEquals(ligne.id, entree.produit, "SCN-14 : le produit gardé sans réponse d'OFF entre dans la file")
+        assertEquals(autreCode, entree.code)
     }
 
     @Test
@@ -339,6 +345,30 @@ class ScanPresenterTest {
         laisserFaire()
         assertEquals("Produit scanné", feuille.titre, "la réponse ouvre sa fiche")
         assertEquals(steak.nom, feuille.saisie.nom)
+    }
+
+    // OFF-04 : chaque scan d'un code inconnu du carnet compte une fois son issue ; un code du carnet ne compte pas.
+    @Test
+    fun comptageDesScans() = essai {
+        produitAuCode("Steak végétal au poivre", "3017620422003")
+        faire(CarnetIntention.OuvrirScan)
+        lire("3017620422003")
+        faire(CarnetIntention.ScannerUnAutre)
+        assertEquals(CompteursOff(0, 0, 0), depot.compteurs("2026-12"), "code déjà dans le carnet : rien")
+
+        reponse = ReponseOff.Inconnu
+        lire(code)
+        faire(CarnetIntention.Reessayer)
+        faire(CarnetIntention.SaisirCodeBarres, CarnetIntention.ChangerCodeBarres(code), CarnetIntention.ValiderCodeBarres)
+        assertEquals(CompteursOff(0, 2, 0), depot.compteurs("2026-12"), "même code inconnu après « Réessayer » : +2")
+
+        faire(CarnetIntention.Reessayer)
+        reponse = ReponseOff.Trouve(steak)
+        lire(autreCode)
+        faire(CarnetIntention.Fermer)
+        reponse = ReponseOff.SansReponse
+        lire("3274080005003")
+        assertEquals(CompteursOff(1, 2, 1), depot.compteurs("2026-12"))
     }
 
     @Test

@@ -12,10 +12,12 @@ import app.veganbrain.donnees.CodeLiaison
 import app.veganbrain.donnees.Depot
 import app.veganbrain.donnees.EtatSynchro
 import app.veganbrain.donnees.IssueLiaison
+import app.veganbrain.donnees.IssueOff
 import app.veganbrain.donnees.ReponseOff
 import app.veganbrain.donnees.SourceOff
 import app.veganbrain.donnees.Telephone
 import app.veganbrain.donnees.enJson
+import app.veganbrain.donnees.moisLocal
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,6 +38,7 @@ class CarnetPresenter internal constructor(
     private val portee: CoroutineScope,
     private val telephone: Telephone? = null,
     private val off: SourceOff? = null,
+    private val mois: (Long) -> String = ::moisLocal,
     private val maintenant: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) : Declencheurs {
     private val _etat = MutableStateFlow(CarnetEtat())
@@ -203,6 +206,13 @@ class CarnetPresenter internal constructor(
         val numero = ++requete
         portee.launch {
             val reponse = off?.lire(code) ?: ReponseOff.SansReponse
+            // OFF-04 : chaque scan d'un code inconnu du carnet compte son issue, même si l'écran a changé entre-temps.
+            val issue = when (reponse) {
+                is ReponseOff.Trouve -> IssueOff.Trouve
+                ReponseOff.Inconnu -> IssueOff.Inconnu
+                ReponseOff.SansReponse -> IssueOff.SansReponse
+            }
+            depot.compter(issue, mois(maintenant()))
             // Scan fermé pendant l'attente, ou rouvert pour une autre requête, ou fiche déjà ouverte : la réponse
             // n'ouvre rien (revue Codex T1-R1 et T4-R1).
             val etat = _etat.value
@@ -272,8 +282,10 @@ class CarnetPresenter internal constructor(
         val feuille = _etat.value.feuille ?: return
         if (!feuille.valide || feuille.ecritureEnCours) return
         val champs = champsModifies(feuille)
+        // SCN-14 : le produit gardé sans réponse d'OFF entre dans la file de préremplissage.
+        val preremplir = feuille.codeBarres?.takeIf { feuille.id == null && feuille.origine == Origine.OffSansReponse }
         ecrirePuisFermer {
-            if (feuille.id == null) depot.creer(feuille.entite, champs) else depot.modifier(feuille.id, champs)
+            if (feuille.id == null) depot.creer(feuille.entite, champs, preremplir) else depot.modifier(feuille.id, champs)
         }
     }
 

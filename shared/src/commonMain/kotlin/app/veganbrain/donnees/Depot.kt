@@ -34,6 +34,15 @@ internal enum class Arret { NonAutorise, ErreurApp }
 /** `refusees` : nom des fiches dont une modification a été refusée par le serveur (ERR-03). */
 internal data class EtatSynchro(val enAttente: Boolean, val arret: Arret?, val refusees: List<String>)
 
+/** Une entrée de la file de préremplissage (SCN-14) : le produit visé, son code, l'instant de son entrée. */
+internal data class EntreePreremplissage(val produit: String, val code: String, val entree: Long)
+
+/** Issue d'une interrogation d'OFF, comptée par OFF-04. */
+internal enum class IssueOff { Trouve, Inconnu, SansReponse }
+
+/** Les trois compteurs d'un mois (OFF-04). */
+internal data class CompteursOff(val trouves: Long, val inconnus: Long, val sansReponse: Long)
+
 /** Une ligne de la file d'envoi. */
 internal data class LigneEnvoi(val id: String, val entite: String, val fiche: String, val hlc: String, val champs: JsonObject)
 
@@ -88,12 +97,57 @@ internal class Depot(
         )
     }
 
-    /** Crée une fiche et renvoie son identifiant, tiré ici (SYN-01). */
+    /**
+     * Crée une fiche et renvoie son identifiant, tiré ici (SYN-01). `preremplir` : code d'un produit gardé sans réponse
+     * d'OFF, qui entre dans la file de préremplissage dans la même transaction (SCN-14).
+     */
     @OptIn(ExperimentalUuidApi::class)
-    suspend fun creer(entite: Entite, champs: Map<String, JsonElement>): String = withContext(contexte) {
-        val id = Uuid.random().toString()
-        base.transaction { ecrire(entite.code, id, champs + (CREATION to JsonPrimitive(true))) }
-        id
+    suspend fun creer(entite: Entite, champs: Map<String, JsonElement>, preremplir: String? = null): String =
+        withContext(contexte) {
+            val id = Uuid.random().toString()
+            base.transaction {
+                ecrire(entite.code, id, champs + (CREATION to JsonPrimitive(true)))
+                preremplir?.let { requetes.entrerEnPreremplissage(id, it, maintenant()) }
+            }
+            id
+        }
+
+    // --- Préremplissage (SCN-14) et compteurs (OFF-04) ---
+
+    suspend fun fileDePreremplissage(): List<EntreePreremplissage> = withContext(contexte) {
+        requetes.fileDePreremplissage().executeAsList().map { EntreePreremplissage(it.produit, it.code, it.entree) }
+    }
+
+    suspend fun sortirDuPreremplissage(produit: String): Unit = withContext(contexte) {
+        requetes.sortirDuPreremplissage(produit)
+    }
+
+    /**
+     * Écrit les valeurs d'OFF dans les seuls champs encore vides, avec `off` si l'une est écrite (FPR-13), en une
+     * transaction : une saisie arrivée entre-temps n'est pas écrasée. Vrai si un champ a été écrit.
+     */
+    suspend fun completer(id: String, valeurs: Map<String, String>): Boolean = withContext(contexte) {
+        base.transactionWithResult {
+            if (!estPresente(id)) return@transactionWithResult false
+            val enPlace = requetes.champsDeLaFiche(id).executeAsList().associate { it.champ to Json.parseToJsonElement(it.valeur) }
+            val vides = valeurs.filter { (champ, valeur) -> valeur.isNotBlank() && enPlace.texte(champ).isBlank() }
+            if (vides.isEmpty()) return@transactionWithResult false
+            ecrire(entiteDe(id), id, vides.mapValues { JsonPrimitive(it.value) } + ("off" to JsonPrimitive(true)))
+            true
+        }
+    }
+
+    suspend fun compter(issue: IssueOff, mois: String): Unit = withContext(contexte) {
+        when (issue) {
+            IssueOff.Trouve -> requetes.compterTrouve(mois)
+            IssueOff.Inconnu -> requetes.compterInconnu(mois)
+            IssueOff.SansReponse -> requetes.compterSansReponse(mois)
+        }
+    }
+
+    suspend fun compteurs(mois: String): CompteursOff = withContext(contexte) {
+        requetes.compteurs(mois).executeAsOneOrNull()?.let { CompteursOff(it.trouves, it.inconnus, it.sans_reponse) }
+            ?: CompteursOff(0, 0, 0)
     }
 
     /** Écrit les seuls champs donnés (FPR-08). Sans effet sur une fiche supprimée entre-temps (SYN-08). */
