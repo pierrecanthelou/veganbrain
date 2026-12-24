@@ -45,6 +45,9 @@ class CarnetPresenter internal constructor(
     private var recettes = emptyList<Recette>()
     private var filtre = FiltreDeLecture()
 
+    // Numéro de la dernière requête à OFF : seule sa réponse est appliquée (revue Codex T1-R1).
+    private var requete = 0
+
     init {
         portee.launch {
             depot.produits.collect { lus ->
@@ -197,10 +200,11 @@ class CarnetPresenter internal constructor(
             return
         }
         changerCamera { it.copy(attente = true) }
+        val numero = ++requete
         portee.launch {
             val reponse = off?.lire(code) ?: ReponseOff.SansReponse
-            // Scan fermé pendant l'attente : la réponse n'ouvre rien.
-            if ((_etat.value.scan as? EcranScan.Camera)?.attente != true) return@launch
+            // Scan fermé pendant l'attente, ou rouvert pour une autre requête : la réponse n'ouvre rien.
+            if (numero != requete || (_etat.value.scan as? EcranScan.Camera)?.attente != true) return@launch
             when (reponse) {
                 is ReponseOff.Trouve -> {
                     changerCamera { it.copy(attente = false) }

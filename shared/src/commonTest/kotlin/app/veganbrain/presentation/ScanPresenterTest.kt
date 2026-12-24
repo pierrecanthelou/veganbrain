@@ -300,6 +300,27 @@ class ScanPresenterTest {
         assertNull(etat.feuille, "la réponse arrivée après la fermeture n'ouvre rien")
     }
 
+    // Revue Codex T1-R1 du 2026-12-24 : une réponse tardive d'une requête abandonnée ne prend pas la place de la suivante.
+    @Test
+    fun uneReponseTardiveNOuvrePasSaFicheDansLeScanSuivant() = essai {
+        reponse = ReponseOff.Trouve(steak)
+        attente = 1_000
+        faire(CarnetIntention.OuvrirScan)
+        presenter.envoyer(CarnetIntention.CodesVus(setOf(code)))
+        testScheduler.advanceTimeBy(400)
+        testScheduler.runCurrent()
+        presenter.envoyer(CarnetIntention.FermerScan)
+        presenter.envoyer(CarnetIntention.OuvrirScan)
+        presenter.envoyer(CarnetIntention.CodesVus(setOf(autreCode)))
+        testScheduler.advanceTimeBy(700)
+        testScheduler.runCurrent()
+        assertNull(etat.feuille, "la réponse de la première requête n'ouvre rien")
+        assertEquals(EcranScan.Camera(attente = true), etat.scan, "la seconde requête attend toujours")
+        testScheduler.advanceTimeBy(1_000)
+        laisserFaire()
+        assertEquals(autreCode, feuille.codeBarres, "seule la réponse de la seconde requête ouvre sa fiche")
+    }
+
     @Test
     fun saisieDuCodeBarres() = essai {
         reponse = ReponseOff.Trouve(steak)
