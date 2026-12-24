@@ -74,7 +74,7 @@ class CarnetPresenterTest {
     @Test
     fun lis11CarnetVide() = essai {
         assertEquals(emptyList(), etat.produits)
-        assertEquals("Aucun produit dans le carnet. Touchez « + » pour ajouter le premier.", etat.texteVide(Entite.Produit))
+        assertEquals("Aucun produit dans le carnet. Scannez un code-barres pour ajouter le premier.", etat.texteVide(Entite.Produit))
         assertEquals("Aucune recette dans le carnet. Touchez « + » pour ajouter la première.", etat.texteVide(Entite.Recette))
     }
 

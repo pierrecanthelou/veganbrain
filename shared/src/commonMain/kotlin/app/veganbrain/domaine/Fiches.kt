@@ -28,7 +28,10 @@ data class Source(
     val origine: String = "",
 )
 
-/** `creation` : HLC de création, qui ordonne les listes (LIS-06). Une note absente vaut « À noter ». */
+/**
+ * `creation` : HLC de création, qui ordonne les listes (LIS-06). Une note absente vaut « À noter ». `codeBarres` vide :
+ * créé à la main (SCN-11). `donneesOff` : prérempli par Open Food Facts, la fiche porte le lien ODbL (FPR-13).
+ */
 data class Produit(
     val id: String,
     val creation: String,
@@ -37,6 +40,9 @@ data class Produit(
     val categorie: String,
     val note: Note?,
     val avis: String,
+    val lieuAchat: String = "",
+    val codeBarres: String = "",
+    val donneesOff: Boolean = false,
 )
 
 data class Recette(

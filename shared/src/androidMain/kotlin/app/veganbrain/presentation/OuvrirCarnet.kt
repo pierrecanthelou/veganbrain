@@ -6,6 +6,7 @@ import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import app.veganbrain.donnees.Coffre
 import app.veganbrain.donnees.CoffreAndroid
 import app.veganbrain.donnees.Depot
+import app.veganbrain.donnees.OpenFoodFacts
 import app.veganbrain.donnees.Serveur
 import app.veganbrain.donnees.Telephone
 import app.veganbrain.donnees.sql.BaseCarnet
@@ -25,7 +26,9 @@ fun ouvrirCarnet(contexte: Context, portee: CoroutineScope, fichier: String? = "
     val paquet = app.packageManager.getPackageInfo(app.packageName, 0)
     val version = if (Build.VERSION.SDK_INT >= 28) paquet.longVersionCode else @Suppress("DEPRECATION") paquet.versionCode.toLong()
     val telephone = Telephone(OkHttp.create(), depot, coffre, Serveur.ADRESSE, version.toString(), Dispatchers.IO, portee)
-    return CarnetPresenter(depot, portee, telephone)
+    // OFF-02 : le nom de version, « VeganBrain/0.1 (contact) ».
+    val off = OpenFoodFacts(OkHttp.create(), OpenFoodFacts.ADRESSE, paquet.versionName.orEmpty())
+    return CarnetPresenter(depot, portee, telephone, off)
 }
 
 private class CoffreEnMemoire : Coffre {

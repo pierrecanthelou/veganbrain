@@ -50,6 +50,8 @@ Corps. L'exemple crée une fiche ; une modification ne porte que les champs modi
 |---|---|---|
 | `produit` | `nom`, `marque`, `categorie`, `avis`, `lieu_achat` | texte de 10 000 points de code au plus, vide permis |
 | `produit` | `note` | `super`, `bon`, `pas_bon`, ou `null` pour « À noter » |
+| `produit` | `code_barres` | 8 ou 13 chiffres ASCII (SCN-07, SCN-16) ; la clé est contrôlée par le téléphone |
+| `produit` | `off` | `true` : fiche préremplie par Open Food Facts, qui porte le lien ODbL (FPR-13) |
 | `recette` | `nom`, `ajustements` | texte de 10 000 points de code au plus, vide permis |
 | `recette` | `note` | `super`, `bon` ou `pas_bon` |
 | `recette` | `source` | `{ "type": "insta", "lien"? }`, `{ "type": "livre", "livre"?, "page"? }` ou `{ "type": "adaptee", "origine"? }` ; règles de la page et du lien : SYN-17 |

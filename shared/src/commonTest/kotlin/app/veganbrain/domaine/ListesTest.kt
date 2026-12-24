@@ -29,6 +29,25 @@ class ListesTest {
         assertNull(Listes.sousTitre(produit("P", 1)))
     }
 
+    // LIS-04 et SCN-15 : un produit sans note qui a un code-barres est « scanné en magasin ».
+    @Test
+    fun sousTitreDUnProduitScanneSansNote() {
+        val scanne = produit("P", 1, marque = "Atelier du Blé").copy(codeBarres = "2000000000008")
+        assertEquals("Atelier du Blé · scanné en magasin", Listes.sousTitre(scanne))
+        assertEquals(
+            "Atelier du Blé · scanné en magasin",
+            Listes.sousTitre(scanne.copy(categorie = "Simili-carné")),
+            "créé depuis l'écran Erreur, avec une catégorie",
+        )
+        assertEquals("scanné en magasin", Listes.sousTitre(scanne.copy(marque = "")), "sans marque")
+        assertEquals("Atelier du Blé · Simili-carné", Listes.sousTitre(scanne.copy(categorie = "Simili-carné", note = Note.Bon)), "noté")
+        assertEquals(
+            "Les Prés Verts · Simili-carné",
+            Listes.sousTitre(produit("P", 1, marque = "Les Prés Verts", categorie = "Simili-carné")),
+            "créé à la main, sans code ni note",
+        )
+    }
+
     @Test
     fun sousTitreDUneRecette() {
         mapOf(

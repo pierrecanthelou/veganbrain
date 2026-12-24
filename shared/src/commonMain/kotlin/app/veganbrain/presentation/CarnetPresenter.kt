@@ -1,6 +1,7 @@
 package app.veganbrain.presentation
 
 import app.veganbrain.domaine.Entite
+import app.veganbrain.domaine.FiltreDeLecture
 import app.veganbrain.domaine.Listes
 import app.veganbrain.domaine.Produit
 import app.veganbrain.domaine.Recette
@@ -11,6 +12,8 @@ import app.veganbrain.donnees.CodeLiaison
 import app.veganbrain.donnees.Depot
 import app.veganbrain.donnees.EtatSynchro
 import app.veganbrain.donnees.IssueLiaison
+import app.veganbrain.donnees.ReponseOff
+import app.veganbrain.donnees.SourceOff
 import app.veganbrain.donnees.Telephone
 import app.veganbrain.donnees.enJson
 import kotlinx.coroutines.CoroutineScope
@@ -22,6 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.time.Clock
 
 /**
  * Listes, fiche ouverte et boîtes de confirmation, communes aux deux plateformes. Les vues affichent
@@ -31,18 +35,21 @@ class CarnetPresenter internal constructor(
     private val depot: Depot,
     private val portee: CoroutineScope,
     private val telephone: Telephone? = null,
+    private val off: SourceOff? = null,
+    private val maintenant: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) : Declencheurs {
     private val _etat = MutableStateFlow(CarnetEtat())
     val etat: StateFlow<CarnetEtat> = _etat.asStateFlow()
 
     private var produits = emptyList<Produit>()
     private var recettes = emptyList<Recette>()
+    private var filtre = FiltreDeLecture()
 
     init {
         portee.launch {
             depot.produits.collect { lus ->
                 produits = lus
-                _etat.update { etat -> etat.copy(produits = Listes.produits(lus).map(::ligne)) }
+                _etat.update { etat -> etat.copy(produits = Listes.produits(lus).map(::ligne), scan = actualiser(etat.scan)) }
             }
         }
         portee.launch {
@@ -76,6 +83,29 @@ class CarnetPresenter internal constructor(
     fun envoyer(intention: CarnetIntention) {
         when (intention) {
             is CarnetIntention.Ajouter -> ouvrir(intention.entite, null, Saisie())
+            is CarnetIntention.ChangerCategorie -> saisir { it.copy(categorie = TexteSaisi.limiter(intention.texte)) }
+            is CarnetIntention.ChangerLieuAchat -> saisir { it.copy(lieuAchat = TexteSaisi.limiter(intention.texte)) }
+            CarnetIntention.OuvrirScan -> {
+                filtre = FiltreDeLecture()
+                _etat.update { it.copy(scan = EcranScan.Camera()) }
+            }
+            is CarnetIntention.CodesVus -> codesVus(intention.codes)
+            CarnetIntention.SaisirCodeBarres -> changerCamera { if (it.attente) it else it.copy(saisie = SaisieCode()) }
+            is CarnetIntention.ChangerCodeBarres -> changerCamera { camera ->
+                camera.saisie?.let { camera.copy(saisie = SaisieCode(intention.texte.filter { it in '0'..'9' }.take(CODE_BARRES_MAX))) } ?: camera
+            }
+            CarnetIntention.ValiderCodeBarres -> validerCodeBarres()
+            CarnetIntention.FermerSaisieCode -> changerCamera { it.copy(saisie = null) }
+            CarnetIntention.SaisirNomALaMain -> if (_etat.value.scan is EcranScan.Camera) {
+                ouvrir(Entite.Produit, null, Saisie(), retour = Retour.Scan)
+            }
+            CarnetIntention.FermerScan -> if (_etat.value.feuille == null) _etat.update { it.copy(scan = null) }
+            CarnetIntention.ScannerUnAutre, CarnetIntention.Reessayer -> revenirSurLeScan()
+            CarnetIntention.VoirLaFiche -> voirLaFiche()
+            CarnetIntention.SaisirALaMain -> (_etat.value.scan as? EcranScan.Erreur)?.let { erreur ->
+                _etat.update { it.copy(scan = EcranScan.Camera()) }
+                ouvrir(Entite.Produit, null, Saisie(), codeBarres = erreur.code, retour = Retour.Scan)
+            }
             is CarnetIntention.Ouvrir -> saisieDe(intention)?.let { ouvrir(intention.entite, intention.id, it) }
             is CarnetIntention.ChangerNom -> saisir { it.copy(nom = TexteSaisi.limiter(intention.texte)) }
             is CarnetIntention.ChangerMarque -> saisir { it.copy(marque = TexteSaisi.limiter(intention.texte)) }
@@ -120,12 +150,107 @@ class CarnetPresenter internal constructor(
     private fun changerLiaison(changement: (FeuilleLiaison) -> FeuilleLiaison) =
         _etat.update { etat -> etat.copy(liaison = etat.liaison?.let(changement)) }
 
-    private fun ouvrir(entite: Entite, id: String?, saisie: Saisie) =
-        _etat.update { it.copy(feuille = Feuille(entite, id, ouverture = saisie, saisie = saisie)) }
+    private fun ouvrir(
+        entite: Entite,
+        id: String?,
+        saisie: Saisie,
+        codeBarres: String? = null,
+        origine: Origine = Origine.Main,
+        retour: Retour = Retour.Liste,
+    ) {
+        val produit = id?.let { produits.find { p -> p.id == it } }
+        val feuille = Feuille(
+            entite = entite,
+            id = id,
+            ouverture = saisie,
+            saisie = saisie,
+            codeBarres = produit?.codeBarres?.ifEmpty { null } ?: codeBarres,
+            origine = origine,
+            donneesOff = produit?.donneesOff == true,
+            retour = retour,
+        )
+        _etat.update { it.copy(feuille = feuille) }
+    }
+
+    // --- Scan ---
+
+    private fun codesVus(codes: Set<String>) {
+        val etat = _etat.value
+        val camera = etat.scan as? EcranScan.Camera ?: return
+        if (camera.attente || camera.saisie != null || etat.feuille != null) return
+        filtre.images(codes, maintenant())?.let(::identifier)
+    }
+
+    private fun validerCodeBarres() {
+        val saisie = (_etat.value.scan as? EcranScan.Camera)?.saisie ?: return
+        if (!saisie.valide) return
+        filtre.saisi(saisie.texte)
+        changerCamera { it.copy(saisie = null) }
+        identifier(saisie.texte)
+    }
+
+    /** SCN-04 à SCN-10 : le carnet d'abord, sur le téléphone ; sinon Open Food Facts. */
+    private fun identifier(code: String) {
+        val connu = produits.filter { it.codeBarres == code }.minByOrNull { it.creation }
+        if (connu != null) {
+            _etat.update { it.copy(scan = dejaDansLeCarnet(connu)) }
+            return
+        }
+        changerCamera { it.copy(attente = true) }
+        portee.launch {
+            val reponse = off?.lire(code) ?: ReponseOff.SansReponse
+            // Scan fermé pendant l'attente : la réponse n'ouvre rien.
+            if ((_etat.value.scan as? EcranScan.Camera)?.attente != true) return@launch
+            when (reponse) {
+                is ReponseOff.Trouve -> {
+                    changerCamera { it.copy(attente = false) }
+                    val p = reponse.produit
+                    ouvrir(Entite.Produit, null, Saisie(nom = p.nom, marque = p.marque, categorie = p.categorie),
+                        codeBarres = code, origine = Origine.OffTrouve, retour = Retour.Scan)
+                }
+                ReponseOff.Inconnu -> _etat.update { it.copy(scan = EcranScan.Erreur(code)) }
+                ReponseOff.SansReponse -> {
+                    changerCamera { it.copy(attente = false) }
+                    ouvrir(Entite.Produit, null, Saisie(), codeBarres = code, origine = Origine.OffSansReponse, retour = Retour.Scan)
+                }
+            }
+        }
+    }
+
+    private fun revenirSurLeScan() {
+        val scan = _etat.value.scan
+        if (scan !is EcranScan.DejaDansLeCarnet && scan !is EcranScan.Erreur) return
+        filtre.retourSurLeScan()
+        _etat.update { it.copy(scan = EcranScan.Camera()) }
+    }
+
+    private fun voirLaFiche() {
+        val deja = _etat.value.scan as? EcranScan.DejaDansLeCarnet ?: return
+        val saisie = saisieDe(CarnetIntention.Ouvrir(Entite.Produit, deja.id)) ?: return
+        ouvrir(Entite.Produit, deja.id, saisie, retour = Retour.DejaDansLeCarnet)
+    }
+
+    /** « Déjà dans le carnet » suit la fiche affichée ; un produit supprimé entre-temps ramène à la liste. */
+    private fun actualiser(scan: EcranScan?): EcranScan? = when (scan) {
+        is EcranScan.DejaDansLeCarnet -> produits.find { it.id == scan.id }?.let(::dejaDansLeCarnet)
+        else -> scan
+    }
+
+    private fun dejaDansLeCarnet(produit: Produit) = EcranScan.DejaDansLeCarnet(
+        id = produit.id,
+        nom = produit.nom.ifBlank { Listes.A_COMPLETER },
+        sousTitre = Listes.marqueEtCategorie(produit),
+        note = produit.note,
+        avis = produit.avis,
+    )
+
+    private fun changerCamera(changement: (EcranScan.Camera) -> EcranScan.Camera) =
+        _etat.update { etat -> (etat.scan as? EcranScan.Camera)?.let { etat.copy(scan = changement(it)) } ?: etat }
 
     private fun saisieDe(cible: CarnetIntention.Ouvrir): Saisie? = when (cible.entite) {
-        Entite.Produit -> produits.find { it.id == cible.id }
-            ?.let { Saisie(nom = it.nom, marque = it.marque, avis = it.avis, note = it.note) }
+        Entite.Produit -> produits.find { it.id == cible.id }?.let {
+            Saisie(nom = it.nom, marque = it.marque, categorie = it.categorie, avis = it.avis, lieuAchat = it.lieuAchat, note = it.note)
+        }
         Entite.Recette -> recettes.find { it.id == cible.id }
             ?.let { Saisie(nom = it.nom, ajustements = it.ajustements, source = it.source, note = it.note) }
     }
@@ -149,25 +274,33 @@ class CarnetPresenter internal constructor(
     private fun fermer() {
         val feuille = _etat.value.feuille ?: return
         if (feuille.ecritureEnCours) return
-        if (feuille.modifiee) changerFeuille { it.copy(boite = ABANDON) } else _etat.update { it.copy(feuille = null) }
+        if (feuille.modifiee) changerFeuille { it.copy(boite = ABANDON) } else quitter(feuille)
+    }
+
+    /** FPR-12 : la fiche fermée sans enregistrer laisse voir l'écran d'où elle a été ouverte. */
+    private fun quitter(feuille: Feuille) {
+        if (feuille.retour == Retour.Scan) filtre.retourSurLeScan()
+        _etat.update { it.copy(feuille = null) }
     }
 
     private fun confirmer() {
         val feuille = _etat.value.feuille ?: return
         val id = feuille.id
         when (feuille.boite?.type) {
-            TypeBoite.Abandon -> _etat.update { it.copy(feuille = null) }
+            TypeBoite.Abandon -> quitter(feuille)
             TypeBoite.Suppression -> if (id != null && !feuille.ecritureEnCours) ecrirePuisFermer { depot.supprimer(id) }
             null -> Unit
         }
     }
 
+    // « Ajouter au carnet » ramène à la liste des produits (FPR-08), même depuis le scan.
     private fun ecrirePuisFermer(ecriture: suspend () -> Unit) {
+        val nouvelle = _etat.value.feuille?.id == null
         changerFeuille { it.copy(ecritureEnCours = true) }
         portee.launch {
             ecriture()
             telephone?.apresEcriture()
-            _etat.update { it.copy(feuille = null) }
+            _etat.update { it.copy(feuille = null, scan = if (nouvelle) null else it.scan) }
         }
     }
 
@@ -176,9 +309,12 @@ class CarnetPresenter internal constructor(
     private fun changerFeuille(changement: (Feuille) -> Feuille) =
         _etat.update { etat -> etat.copy(feuille = etat.feuille?.let(changement)) }
 
-    /** FPR-08 : seulement ce qui diffère de l'ouverture, pour ne pas écraser un champ reçu entre-temps. */
+    /**
+     * FPR-08 : seulement ce qui diffère de l'ouverture, pour ne pas écraser un champ reçu entre-temps. Une fiche nouvelle
+     * écrit tout ce qui n'est pas vide, préremplissage compris, avec le code-barres qu'elle garde.
+     */
     private fun champsModifies(feuille: Feuille): Map<String, JsonElement> = buildMap {
-        val avant = feuille.ouverture
+        val avant = if (feuille.id == null) Saisie() else feuille.ouverture
         val apres = feuille.saisie
         fun texte(champ: String, lire: (Saisie) -> String) {
             if (lire(avant) != lire(apres)) put(champ, JsonPrimitive(lire(apres)))
@@ -187,7 +323,13 @@ class CarnetPresenter internal constructor(
         when (feuille.entite) {
             Entite.Produit -> {
                 texte("marque") { it.marque }
+                texte("categorie") { it.categorie }
                 texte("avis") { it.avis }
+                texte("lieu_achat") { it.lieuAchat }
+                if (feuille.id == null) {
+                    feuille.codeBarres?.let { put("code_barres", JsonPrimitive(it)) }
+                    if (feuille.origine == Origine.OffTrouve) put("off", JsonPrimitive(true))
+                }
             }
             Entite.Recette -> {
                 texte("ajustements") { it.ajustements }
@@ -221,6 +363,9 @@ class CarnetPresenter internal constructor(
     private companion object {
         // Huit signes, et de la place pour un tiret et des espaces.
         const val CODE_MAX = 16
+
+        // Un chiffre de plus que l'EAN-13, pour que le message de longueur s'affiche (SCN-16).
+        const val CODE_BARRES_MAX = 14
 
         val ABANDON = Boite(
             type = TypeBoite.Abandon,

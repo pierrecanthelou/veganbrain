@@ -3,6 +3,7 @@ package app.veganbrain.presentation
 import app.cash.sqldelight.driver.native.NativeSqliteDriver
 import app.veganbrain.donnees.CoffreIos
 import app.veganbrain.donnees.Depot
+import app.veganbrain.donnees.OpenFoodFacts
 import app.veganbrain.donnees.Serveur
 import app.veganbrain.donnees.Telephone
 import app.veganbrain.donnees.sql.BaseCarnet
@@ -26,7 +27,10 @@ fun ouvrirCarnet(): CarnetPresenter {
     val version = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleVersion") as? String
     val telephone =
         Telephone(Darwin.create(), depot, CoffreIos(), Serveur.ADRESSE, version.orEmpty(), Dispatchers.Default, portee)
-    return CarnetPresenter(depot, portee, telephone).also { lancerLaSynchroSeule(it, portee) }
+    // OFF-02 : le nom de version, « VeganBrain/0.1 (contact) ».
+    val nomDeVersion = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String
+    val off = OpenFoodFacts(Darwin.create(), OpenFoodFacts.ADRESSE, nomDeVersion.orEmpty())
+    return CarnetPresenter(depot, portee, telephone, off).also { lancerLaSynchroSeule(it, portee) }
 }
 
 /**

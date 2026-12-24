@@ -4,6 +4,7 @@ package app.veganbrain.domaine
 object Listes {
     const val A_NOTER = "À noter"
     const val A_COMPLETER = "Produit à compléter"
+    const val SCANNE = "scanné en magasin"
 
     // « À date égale » : même instant et même compteur, soit l'HLC sans l'identifiant d'appareil.
     private const val TAILLE_DATE = 21
@@ -19,8 +20,16 @@ object Listes {
         compareByDescending<Recette> { it.creation.take(TAILLE_DATE) }.thenBy { Recherche.normaliser(it.nom) },
     )
 
-    /** « marque · catégorie » ; une partie vide disparaît avec son « · », null si les deux le sont. */
-    fun sousTitre(produit: Produit): String? = joindre(produit.marque, produit.categorie)
+    /**
+     * « marque · catégorie » ; une partie vide disparaît avec son « · », null si les deux le sont. Un produit sans note
+     * qui a un code-barres est « scanné en magasin » à la place de la catégorie (LIS-04, SCN-15).
+     */
+    fun sousTitre(produit: Produit): String? =
+        if (produit.note == null && produit.codeBarres.isNotEmpty()) joindre(produit.marque, SCANNE)
+        else marqueEtCategorie(produit)
+
+    /** « marque · catégorie » seuls, comme sur « Déjà dans le carnet » (SCN-04). */
+    fun marqueEtCategorie(produit: Produit): String? = joindre(produit.marque, produit.categorie)
 
     fun sousTitre(source: Source): String = joindre(source.type.libelle, detail(source)) ?: source.type.libelle
 

@@ -19,6 +19,9 @@ const vrai: Regle = (valeur) => valeur === true;
 const note: Regle = (valeur) => valeur === "super" || valeur === "bon" || valeur === "pas_bon";
 // Page et lien, sous la forme que le formulaire enregistre (RCT-04).
 const page: Regle = (valeur) => typeof valeur === "string" && /^([1-9][0-9]{0,3})?$/.test(valeur);
+// Code-barres d'un produit scanné ou saisi (SCN-07, SCN-16) : 8 ou 13 chiffres ASCII. La clé est contrôlée
+// par le téléphone, qui ne garde qu'un code lu par le scanner ou accepté par SCN-16.
+const codeBarres: Regle = (valeur) => typeof valeur === "string" && /^([0-9]{8}|[0-9]{13})$/.test(valeur);
 const lien: Regle = (valeur) =>
   texte(valeur) && (valeur === "" || (/^https?:\/\//i.test(valeur) && valeur.trim() === valeur));
 
@@ -46,6 +49,9 @@ const CHAMPS: Record<Entite, Map<string, Regle>> = {
     ["note", (valeur) => valeur === null || note(valeur)],
     ["avis", texte],
     ["lieu_achat", texte],
+    ["code_barres", codeBarres],
+    // Fiche préremplie par Open Food Facts : elle porte le lien ODbL (FPR-13).
+    ["off", vrai],
     ["creation", vrai],
   ]),
   recette: new Map<string, Regle>([

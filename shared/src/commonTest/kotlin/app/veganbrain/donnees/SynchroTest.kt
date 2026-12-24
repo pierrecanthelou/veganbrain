@@ -129,12 +129,20 @@ class SynchroTest {
         assertEquals(250, depot.curseur())
     }
 
+    // Bornes du serveur : 100 mutations et 500 champs par lot (docs/contrat-synchro.md). La création d'un produit scanné
+    // porte 9 champs (tâche 29) : le lot passe à 50 mutations.
     @Test
-    fun unLotDePlusDeCentPartEnPlusieursFois() = runTest {
+    fun unLotResteSousLesBornesDuServeur() = runTest {
         val (depot, synchro) = monter { chemin, corps, _ -> if (chemin == "/sync/push") accuser(corps) else pageVide() }
-        repeat(130) { depot.ajouter("Produit $it") }
+        val complet = listOf("nom", "marque", "categorie", "avis", "lieu_achat").associateWith { JsonPrimitive("x") } +
+            mapOf("note" to JsonPrimitive("bon"), "code_barres" to JsonPrimitive("2000000000008"), "off" to JsonPrimitive(true))
+        repeat(130) { depot.creer(Entite.Produit, complet) }
         assertEquals(Issue.Reussie, synchro.synchroniser())
-        assertEquals(listOf(100, 30), recues.filter { it.chemin == "/sync/push" }.map { ids(it.corps).size })
+        val envois = recues.filter { it.chemin == "/sync/push" }.map { Json.parseToJsonElement(it.corps).jsonObject.getValue("mutations").jsonArray }
+        assertEquals(listOf(50, 50, 30), envois.map { it.size })
+        envois.forEach { lot ->
+            assertTrue(lot.sumOf { it.jsonObject.getValue("champs").jsonObject.size } <= 500, "500 champs au plus")
+        }
     }
 
     /** ERR-03 : échec passager, la file reste ; au succès suivant elle se vide. */

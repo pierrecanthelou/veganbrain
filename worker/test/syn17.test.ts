@@ -51,6 +51,15 @@ describe("SYN-17 : valeurs refusées", () => {
     ["lien sans protocole", "recette", insta("instagram.com/p/abc")],
     ["lien précédé d'une espace", "recette", insta(" https://www.instagram.com/p/abc")],
     ["lien suivi d'une espace", "recette", insta("https://www.instagram.com/p/abc ")],
+    ["code-barres de 5 chiffres", "produit", { code_barres: "12345" }],
+    ["code-barres de 12 chiffres", "produit", { code_barres: "200000000000" }],
+    ["code-barres en nombre", "produit", { code_barres: 2000000000008 }],
+    ["code-barres suivi d'une espace", "produit", { code_barres: "2000000000008 " }],
+    ["code-barres en chiffres arabes orientaux", "produit", { code_barres: "٢٠٠٠٠٠٠٤" }],
+    ["code-barres vide", "produit", { code_barres: "" }],
+    ["code-barres sur une recette", "recette", { code_barres: "2000000000008" }],
+    ["données OFF à faux", "produit", { off: false }],
+    ["données OFF sur une recette", "recette", { off: true }],
   ])("%s", async (_cas, entite, champs) => {
     const { reponse, visee, etat } = await essayer(entite, champs);
     expect(reponse.status, "SYN-17 : statut").toBe(422);
@@ -66,6 +75,9 @@ describe("SYN-17 : valeurs acceptées", () => {
     ["produit sans note", "produit", { note: null }],
     ["produit sans nom (SCN-15)", "produit", { nom: "" }],
     ["tous les champs d'un produit", "produit", { nom: "Tofu", marque: "", categorie: "", note: "super", avis: "", lieu_achat: "", creation: true }],
+    ["code-barres EAN-13 (SCN-07)", "produit", { code_barres: "2000000000008" }],
+    ["code-barres EAN-8 (SCN-16)", "produit", { code_barres: "20000004" }],
+    ["produit prérempli par OFF (FPR-13)", "produit", { nom: "Tofu", code_barres: "2000000000008", off: true }],
     ["page 84", "recette", livre("84")],
     ["page vide", "recette", livre("")],
     ["livre sans champ", "recette", { source: { type: "livre" } }],
