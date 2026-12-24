@@ -60,6 +60,8 @@ xcodebuild \
 
 lu="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$archive/Products/Applications/VeganBrain.app/Info.plist")"
 [ "$lu" = "$NUMERO_BUILD" ] || echouer "numéro de build $NUMERO_BUILD demandé, CFBundleVersion vaut « $lu »."
+icone="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "$archive/Products/Applications/VeganBrain.app/Info.plist" 2>&1 || true)"
+[ "$icone" = "AppIcon" ] || echouer "l'archive n'a pas l'icône AppIcon (CFBundleIconName : « $icone »)."
 echo "Archive prête, build $lu."
 
 # 3. Export signé et envoi. manageAppVersionAndBuildNumber à false : Xcode garde notre numéro.

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- violette (docs/design/tokens.json), fond de l'icône -->
+    <color name="icone_fond">#B197E6</color>
+</resources>
