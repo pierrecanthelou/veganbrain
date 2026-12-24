@@ -35,9 +35,10 @@ jobs:
         with:
           persist-credentials: false
 
+      # Zulu, comme le job macOS de la CI (voir ci-macos.yml).
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: temurin
+          distribution: zulu
           java-version: '17'
 
       # Sans cache : un build destiné aux téléphones ne reprend rien d'un autre passage.
