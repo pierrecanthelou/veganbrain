@@ -321,6 +321,26 @@ class ScanPresenterTest {
         assertEquals(autreCode, feuille.codeBarres, "seule la réponse de la seconde requête ouvre sa fiche")
     }
 
+    // Revue Codex T4-R1 du 2026-12-24 : pendant l'attente, aucune autre fiche ne s'ouvre, que la réponse remplacerait.
+    @Test
+    fun pendantLAttenteLaSaisieALaMainNeSOuvrePas() = essai {
+        reponse = ReponseOff.Trouve(steak)
+        attente = 1_000
+        faire(CarnetIntention.OuvrirScan)
+        presenter.envoyer(CarnetIntention.CodesVus(setOf(code)))
+        testScheduler.advanceTimeBy(400)
+        testScheduler.runCurrent()
+        presenter.envoyer(CarnetIntention.SaisirNomALaMain)
+        presenter.envoyer(CarnetIntention.SaisirCodeBarres)
+        testScheduler.runCurrent()
+        assertNull(etat.feuille, "rien ne s'ouvre pendant l'attente")
+        assertEquals(EcranScan.Camera(attente = true), etat.scan)
+        testScheduler.advanceTimeBy(700)
+        laisserFaire()
+        assertEquals("Produit scanné", feuille.titre, "la réponse ouvre sa fiche")
+        assertEquals(steak.nom, feuille.saisie.nom)
+    }
+
     @Test
     fun saisieDuCodeBarres() = essai {
         reponse = ReponseOff.Trouve(steak)

@@ -99,7 +99,7 @@ class CarnetPresenter internal constructor(
             }
             CarnetIntention.ValiderCodeBarres -> validerCodeBarres()
             CarnetIntention.FermerSaisieCode -> changerCamera { it.copy(saisie = null) }
-            CarnetIntention.SaisirNomALaMain -> if (_etat.value.scan is EcranScan.Camera) {
+            CarnetIntention.SaisirNomALaMain -> if ((_etat.value.scan as? EcranScan.Camera)?.attente == false) {
                 ouvrir(Entite.Produit, null, Saisie(), retour = Retour.Scan)
             }
             CarnetIntention.FermerScan -> if (_etat.value.feuille == null) _etat.update { it.copy(scan = null) }
@@ -203,8 +203,10 @@ class CarnetPresenter internal constructor(
         val numero = ++requete
         portee.launch {
             val reponse = off?.lire(code) ?: ReponseOff.SansReponse
-            // Scan fermé pendant l'attente, ou rouvert pour une autre requête : la réponse n'ouvre rien.
-            if (numero != requete || (_etat.value.scan as? EcranScan.Camera)?.attente != true) return@launch
+            // Scan fermé pendant l'attente, ou rouvert pour une autre requête, ou fiche déjà ouverte : la réponse
+            // n'ouvre rien (revue Codex T1-R1 et T4-R1).
+            val etat = _etat.value
+            if (numero != requete || (etat.scan as? EcranScan.Camera)?.attente != true || etat.feuille != null) return@launch
             when (reponse) {
                 is ReponseOff.Trouve -> {
                     changerCamera { it.copy(attente = false) }
