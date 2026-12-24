@@ -25,9 +25,10 @@ fun ouvrirCarnet(contexte: Context, portee: CoroutineScope, fichier: String? = "
     // Le numéro de build : lui seul change à chaque envoi, et lève un arrêt dû à une erreur de l'app (ERR-03).
     val paquet = app.packageManager.getPackageInfo(app.packageName, 0)
     val version = if (Build.VERSION.SDK_INT >= 28) paquet.longVersionCode else @Suppress("DEPRECATION") paquet.versionCode.toLong()
-    val telephone = Telephone(OkHttp.create(), depot, coffre, Serveur.ADRESSE, version.toString(), Dispatchers.IO, portee)
-    // OFF-02 : le nom de version, « VeganBrain/0.1 (contact) ».
+    // OFF-02 : le nom de version, « VeganBrain/0.1 (contact) ». Un seul client pour le scan et le préremplissage
+    // différé (SCN-14) : ils partagent la limite de 15 requêtes par minute.
     val off = OpenFoodFacts(OkHttp.create(), OpenFoodFacts.ADRESSE, paquet.versionName.orEmpty())
+    val telephone = Telephone(OkHttp.create(), depot, coffre, Serveur.ADRESSE, version.toString(), Dispatchers.IO, portee, off)
     return CarnetPresenter(depot, portee, telephone, off)
 }
 

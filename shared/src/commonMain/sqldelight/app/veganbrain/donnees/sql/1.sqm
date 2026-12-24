@@ -1,0 +1,19 @@
+-- Version 1 (tranche 1) vers 2 (tranche 2, tâche 29) : file de préremplissage (SCN-14) et compteurs d'OFF-04.
+-- Même définition que dans Carnet.sq.
+
+-- File de préremplissage (SCN-14) : produits gardés sans réponse d'OFF sur ce téléphone, qu'il complétera au retour du
+-- réseau. Une entrée par produit ; `entree` en millisecondes, pour la sortie après 7 jours. Non synchronisée.
+CREATE TABLE preremplissage (
+  produit TEXT NOT NULL PRIMARY KEY,
+  code TEXT NOT NULL,
+  entree INTEGER NOT NULL
+);
+
+-- Compteurs d'OFF-04, par mois civil à l'heure locale (« 2026-12 »). Ni code-barres ni heure. Leur envoi attend la
+-- tranche 6.
+CREATE TABLE compteur_off (
+  mois TEXT NOT NULL PRIMARY KEY,
+  trouves INTEGER NOT NULL DEFAULT 0,
+  inconnus INTEGER NOT NULL DEFAULT 0,
+  sans_reponse INTEGER NOT NULL DEFAULT 0
+);

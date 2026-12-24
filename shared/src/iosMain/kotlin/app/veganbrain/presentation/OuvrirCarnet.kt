@@ -25,11 +25,12 @@ fun ouvrirCarnet(): CarnetPresenter {
     exclureLaBaseDesSauvegardes()
     // Le numéro de build : lui seul change à chaque envoi, et lève un arrêt dû à une erreur de l'app (ERR-03).
     val version = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleVersion") as? String
-    val telephone =
-        Telephone(Darwin.create(), depot, CoffreIos(), Serveur.ADRESSE, version.orEmpty(), Dispatchers.Default, portee)
-    // OFF-02 : le nom de version, « VeganBrain/0.1 (contact) ».
+    // OFF-02 : le nom de version, « VeganBrain/0.1 (contact) ». Un seul client pour le scan et le préremplissage
+    // différé (SCN-14) : ils partagent la limite de 15 requêtes par minute.
     val nomDeVersion = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String
     val off = OpenFoodFacts(Darwin.create(), OpenFoodFacts.ADRESSE, nomDeVersion.orEmpty())
+    val telephone =
+        Telephone(Darwin.create(), depot, CoffreIos(), Serveur.ADRESSE, version.orEmpty(), Dispatchers.Default, portee, off)
     return CarnetPresenter(depot, portee, telephone, off).also { lancerLaSynchroSeule(it, portee) }
 }
 
