@@ -93,7 +93,7 @@ Le lien d'installation ne servira qu'après le premier envoi.
 - `scripts/installer-secrets.sh` : range l'adresse du serveur et crée la clé d'envoi Android. Ses valeurs restent sur ton PC, et l'agent ne les voit pas.
 - `scripts/construire-android.sh` : construit l'App Bundle signé (`.aab`). Le numéro de version vient de l'heure du lancement : il augmente à chaque build, même si tu reconstruis le même commit, car Google refuse un numéro déjà envoyé (https://developer.android.com/studio/publish/versioning). Les numéros déjà pris sont gardés dans `~/.veganbrain/versions-android` : si l'horloge du PC recule, le script continue après le plus grand. Il ne connaît que les builds faits sur ce PC. Le script affiche aussi le commit construit.
 
-Reste à faire :
+Fait ensuite (ce qui reste à faire est en §4 et §5) :
 1. **Icône des deux apps** : posée le 2026-12-24 d'après ta réponse du 2026-12-20, ébauche validée par toi le 2026-12-24. Dessin source : `docs/design/icone.svg`. iOS : `iosApp/VeganBrain/Assets.xcassets`, une image de 1024 px sans transparence. Android : icône adaptative, `androidApp/src/main/res/mipmap-anydpi/ic_launcher.xml`. Pour la fiche Google Play, il faut une image de 512 px de côté, rendue depuis le même dessin.
 2. **Chiffrement** : Apple interroge sur celui de l'app à l'envoi (https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance/). Ta réponse du 2026-12-20 : déclarer l'exemption dans l'app. `ITSAppUsesNonExemptEncryption` vaut donc NO dans `iosApp/Info.plist`, et le job macOS le relit dans l'app construite.
 3. **Envoi vers TestFlight** (§5) : écrit le 2026-12-20 dans une session Claude où tu étais présent, ta réponse du même jour.
