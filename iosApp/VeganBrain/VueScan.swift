@@ -88,6 +88,7 @@ private struct VueCamera: View {
     let envoyer: (CarnetIntention) -> Void
     @State private var autorisation = AVCaptureDevice.authorizationStatus(for: .video)
     @Environment(\.openURL) private var ouvrir
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         ZStack {
@@ -133,6 +134,10 @@ private struct VueCamera: View {
                 _ = await AVCaptureDevice.requestAccess(for: .video)
                 autorisation = AVCaptureDevice.authorizationStatus(for: .video)
             }
+        }
+        // De retour des réglages (SCN-12), l'autorisation a pu changer.
+        .onChange(of: phase) { _, nouvelle in
+            if nouvelle == .active { autorisation = AVCaptureDevice.authorizationStatus(for: .video) }
         }
     }
 
