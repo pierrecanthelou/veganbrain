@@ -43,7 +43,7 @@ class FicheTest {
     /** LIS-03, LIS-07, FPR-06, FPR-08, SUP-02, SUP-04, SUP-05. */
     @Test
     fun produitAjouteModifiePuisSupprime() {
-        regle.onNodeWithText("Aucun produit dans le carnet. Touchez « + » pour ajouter le premier.").assertExists()
+        regle.onNodeWithText("Aucun produit dans le carnet. Scannez un code-barres pour ajouter le premier.").assertExists()
         toucher("produits.ajouter")
         regle.onNodeWithTag("fiche.supprimer").assertDoesNotExist()
         regle.onNodeWithTag("fiche.valider").assertIsNotEnabled()

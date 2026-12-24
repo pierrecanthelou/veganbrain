@@ -74,7 +74,7 @@ class CarnetPresenterTest {
     @Test
     fun lis11CarnetVide() = essai {
         assertEquals(emptyList(), etat.produits)
-        assertEquals("Aucun produit dans le carnet. Touchez « + » pour ajouter le premier.", etat.texteVide(Entite.Produit))
+        assertEquals("Aucun produit dans le carnet. Scannez un code-barres pour ajouter le premier.", etat.texteVide(Entite.Produit))
         assertEquals("Aucune recette dans le carnet. Touchez « + » pour ajouter la première.", etat.texteVide(Entite.Recette))
     }
 
@@ -139,9 +139,11 @@ class CarnetPresenterTest {
             CarnetIntention.ChangerMarque(long),
             CarnetIntention.ChangerAvis(long),
             CarnetIntention.ChangerAjustements(long),
+            CarnetIntention.ChangerCategorie(long),
+            CarnetIntention.ChangerLieuAchat(long),
         )
         val saisie = feuille.saisie
-        listOf(saisie.nom, saisie.marque, saisie.avis, saisie.ajustements).forEach {
+        listOf(saisie.nom, saisie.marque, saisie.avis, saisie.ajustements, saisie.categorie, saisie.lieuAchat).forEach {
             assertEquals(TexteSaisi.PLAFOND, it.length)
         }
     }

@@ -80,4 +80,38 @@ class CodeBarresTest {
             "/2000000", "2000000:", "2000:004", // voisins ASCII de « 0 » et « 9 », 8 caractères
         ).forEach { assertFalse(CodeBarres.cleJuste(it), "« $it »") }
     }
+
+    // SCN-16 : trois refus distincts, un seul message à la fois (longueur, puis zéros, puis clé). Champ vide : grisé
+    // sans message.
+    @Test
+    fun refusDeLaSaisie() {
+        val longueur = "Un code-barres a 8 ou 13 chiffres."
+        val zeros = "Un code-barres ne peut pas être fait que de zéros."
+        val cle = "Code non valide : vérifiez les chiffres."
+        mapOf(
+            "2000000000008" to null,
+            "20000004" to null,
+            "3017620422003" to null,
+            "2000000000009" to cle,
+            "20000005" to cle,
+            "12345" to longueur,
+            "2" to longueur,
+            "200000000000" to longueur,
+            "20000000000008" to longueur,
+            "0000000000000" to zeros,
+            "00000000" to zeros,
+            "000000000" to longueur,
+            "200000000000A" to cle,
+        ).forEach { (code, attendu) -> assertEquals(attendu, CodeBarres.refus(code), "« $code »") }
+        assertEquals(null, CodeBarres.refus(""), "champ vide : pas de message")
+    }
+
+    @Test
+    fun seulUnCodeSansRefusEstAccepte() {
+        assertTrue(CodeBarres.accepte("2000000000008"))
+        assertTrue(CodeBarres.accepte("20000004"))
+        listOf("", "2000000000009", "12345", "0000000000000", "00000000").forEach {
+            assertFalse(CodeBarres.accepte(it), "« $it »")
+        }
+    }
 }

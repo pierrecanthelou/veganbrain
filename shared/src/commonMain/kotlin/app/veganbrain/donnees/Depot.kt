@@ -20,6 +20,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlin.coroutines.CoroutineContext
@@ -57,6 +58,9 @@ internal class Depot(
             categorie = champs.texte("categorie"),
             note = champs.note(),
             avis = champs.texte("avis"),
+            lieuAchat = champs.texte("lieu_achat"),
+            codeBarres = champs.texte("code_barres"),
+            donneesOff = (champs["off"] as? JsonPrimitive)?.booleanOrNull == true,
         )
     }
 
@@ -238,9 +242,9 @@ internal class Depot(
         const val CURSEUR = "curseur"
         const val ARRET = "arret"
 
-        // Borne du serveur : 100 mutations et 500 champs (docs/contrat-synchro.md). Une mutation de l'app
-        // porte au plus 5 champs dans cette tranche : 100 mutations restent sous les 500 champs.
-        const val LOT = 100L
+        // Borne du serveur : 100 mutations et 500 champs (docs/contrat-synchro.md). Une mutation de l'app porte au
+        // plus 9 champs depuis la tranche 2 (création d'un produit scanné) : 50 mutations restent sous les 500 champs.
+        const val LOT = 50L
     }
 }
 
