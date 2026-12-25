@@ -161,7 +161,8 @@ final class AccessibiliteUITests: XCTestCase {
         try auditer(app, ecran: "scan")
 
         toucher(app.buttons["scan.saisir-code"])
-        let code = app.textFields["saisie-code.champ"]
+        // À plusieurs lignes, le champ est un `textView` ou un `textField` selon la version d'iOS.
+        let code = app.descendants(matching: .any)["saisie-code.champ"].firstMatch
         toucher(code)
         code.typeText("123")
         let message = app.staticTexts["saisie-code.message"]
