@@ -120,7 +120,8 @@ export async function effacerLesObjets(db: D1Database, r2: R2Bucket): Promise<vo
   }
 }
 
-export async function lire(db: D1Database, r2: R2Bucket, appareil: Appareil, fiche: string, cle: string): Promise<Response> {
+export async function lire(db: D1Database, r2: R2Bucket, appareil: Appareil, cle: string): Promise<Response> {
+  const fiche = cle.slice(0, cle.indexOf("/"));
   // Une photo d'un autre carnet se confond avec une photo absente : rien ne dit qu'elle existe (SYN-13).
   const sienne = await db
     .prepare("SELECT 1 FROM fiches JOIN membres ON membres.carnet = fiches.carnet WHERE fiches.id = ? AND membres.utilisateur = ?")

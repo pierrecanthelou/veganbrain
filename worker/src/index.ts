@@ -32,7 +32,7 @@ export default {
     if (photo !== null) {
       const [chemin, fiche, hlc, off] = photo;
       if (requete.method === "PUT") return deposer(requete, env.DB, env.PHOTOS, appareil, fiche, hlc, off !== undefined);
-      if (requete.method === "GET") return lire(env.DB, env.PHOTOS, appareil, fiche, chemin.slice("/photos/".length));
+      if (requete.method === "GET") return lire(env.DB, env.PHOTOS, appareil, chemin.slice("/photos/".length));
     }
     return new Response(null, { status: 404 });
   },

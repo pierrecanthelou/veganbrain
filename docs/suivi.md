@@ -73,7 +73,7 @@ Dernière mise à jour : 2026-12-25
    - `scripts/serveur.sh publier` crée aussi le bucket R2. À faire par toi avant de relancer « publier » : activer la souscription R2 dans le tableau de bord Cloudflare.
    - Tarif R2 relu le 2026-12-25 (https://developers.cloudflare.com/r2/pricing/, page du 2026-12-15) : les 10 premiers Go par mois restent gratuits ; au-delà, le Go passe de 0,015 à 0,0185 $ par mois, dès le 1er janvier 2027 pour un nouvel abonnement et le 15 mars 2027 pour un ancien. docs/cadrage.md:95 donne encore 0,015.
    - Prouvé en local : 170 tests du Worker, dont 23 pour les photos, et leurs dix témoins. Pas essayé : le vrai R2.
-   - Revue Codex du 2026-12-25. Corrigés : un corps plus long que sa longueur annoncée était lu en entier avant son refus (T3-R1) ; un envoi sous une clé déjà prise remplaçait son image (T1-R1) ; la même clé renvoyée comme photo prise, après avoir perdu comme image d'OFF, pouvait redevenir celle de la fiche pendant son effacement. L'origine est maintenant dans la clé (T2-R1).
+   - Revue Codex du 2026-12-25. Corrigés : un corps plus long que sa longueur annoncée était lu en entier avant son refus (T3-R1) ; un envoi sous une clé déjà prise remplaçait son image (T1-R1) ; la même clé renvoyée comme photo prise, après avoir perdu comme image d'OFF, pouvait redevenir celle de la fiche pendant son effacement. L'origine est maintenant dans la clé (T2-R1). Tour 4 : une remarque réfutée (la fiche contrôlée à la lecture est toujours celle de la clé demandée) ; la fonction ne reçoit plus que la clé, dont elle tire la fiche.
 
 ## À faire
 
