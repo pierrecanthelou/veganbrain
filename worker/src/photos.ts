@@ -4,7 +4,8 @@
 //
 // Le corps est lu en entier avant `put()`, qui exige une longueur connue
 // (https://developers.cloudflare.com/r2/api/workers/workers-api-reference/, 2026-12-08) : 2 Mo au plus, sur les 128 Mo
-// d'un isolate, et la signature se contrôle avant toute écriture.
+// d'un isolate, et la signature se contrôle avant toute écriture. La lecture s'arrête dès que le corps dépasse la longueur
+// annoncée.
 import type { Appareil } from "./authentification";
 import { FORME_HLC, FORME_UUID } from "./formes";
 
@@ -20,8 +21,20 @@ interface Photo {
 const absente = () => new Response(null, { status: 404 });
 
 // Longueur annoncée par l'en-tête : null s'il manque, n'est pas un entier ou dépasse la taille maximale.
-function longueurAdmise(entete: string | null): boolean {
-  return entete !== null && /^\d{1,7}$/.test(entete) && Number(entete) <= TAILLE_MAX;
+function longueurAdmise(entete: string | null): number | null {
+  return entete !== null && /^\d{1,7}$/.test(entete) && Number(entete) <= TAILLE_MAX ? Number(entete) : null;
+}
+
+// Null si le corps dépasse `max` octets : le reste n'est pas lu.
+async function lireAuPlus(corps: ReadableStream<Uint8Array> | null, max: number): Promise<Uint8Array | null> {
+  const morceaux: Uint8Array[] = [];
+  let lus = 0;
+  for await (const morceau of corps ?? []) {
+    lus += morceau.byteLength;
+    if (lus > max) return null;
+    morceaux.push(morceau);
+  }
+  return new Uint8Array(await new Blob(morceaux).arrayBuffer());
 }
 
 function estJpeg(octets: Uint8Array): boolean {
@@ -47,9 +60,10 @@ export async function deposer(
   if (visee.sienne === 0) return refuser(403);
   if (visee.supprimee === 1 || visee.entite !== "produit") return refuser(422);
 
-  if (!longueurAdmise(requete.headers.get("Content-Length"))) return refuser(422);
-  const image = new Uint8Array(await requete.arrayBuffer());
-  if (image.byteLength > TAILLE_MAX || !estJpeg(image)) return refuser(422);
+  const longueur = longueurAdmise(requete.headers.get("Content-Length"));
+  if (longueur === null) return refuser(422);
+  const image = await lireAuPlus(requete.body, longueur);
+  if (image === null || !estJpeg(image)) return refuser(422);
 
   // L'objet d'abord, la fiche ensuite : une fiche ne désigne jamais un objet absent. Si la requête s'arrête entre les
   // deux, le téléphone renvoie la photo sous la même clé.

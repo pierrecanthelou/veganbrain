@@ -257,15 +257,16 @@ temoin "syn16-sans-longueur" \
     "worker/src/photos.ts" \
     "syn16" \
     "SYN-16 : statut" \
-    'if (!longueurAdmise(requete.headers.get("Content-Length"))) return refuser(422);' \
-    ""
+    'if (longueur === null) return refuser(422);
+  const image = await lireAuPlus(requete.body, longueur);' \
+    'const image = await lireAuPlus(requete.body, longueur ?? TAILLE_MAX);'
 
 # SYN-16 : la taille reçue n'est plus contrôlée ; un en-tête menteur fait passer une image trop grosse.
 temoin "syn16-taille-annoncee-crue" \
     "worker/src/photos.ts" \
     "syn16" \
     "SYN-16 : statut" \
-    "image.byteLength > TAILLE_MAX || " \
+    "if (lus > max) return null;" \
     ""
 
 # SYN-16 : la signature JPEG n'est plus contrôlée ; un PNG entre dans R2.

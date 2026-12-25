@@ -27,6 +27,26 @@ describe("SYN-16 : photos refusées", () => {
     expect(await etatDuServeur(p.carnet)).toEqual({ [fiche]: { creation: true } });
   });
 
+  it("corps sans fin sous un petit Content-Length : 422, lecture arrêtée à la longueur annoncée", async () => {
+    const p = await poste();
+    const fiche = await creerProduit(p);
+    let fournis = 0;
+    const sansFin = new ReadableStream<Uint8Array>({
+      pull(sortie) {
+        // Garde-fou du test : 10 Mo, puis la fin.
+        if (fournis >= 10_000_000) return sortie.close();
+        fournis += 100_000;
+        sortie.enqueue(jpeg(100_000));
+      },
+    });
+
+    const reponse = await envoyerPhoto(p.jeton, fiche, hlc(2, p.appareil), sansFin, { longueur: "150000" });
+
+    expect(reponse.status, "SYN-16 : statut").toBe(422);
+    expect(fournis, "SYN-16 : octets lus").toBeLessThan(1_000_000);
+    expect(await clesR2(fiche), "SYN-16 : objets R2").toEqual([]);
+  });
+
   it("fiche d'un autre carnet : 403, en envoi comme en lecture", async () => {
     const [k1, k2] = [await poste(), await poste()];
     const fiche = await creerProduit(k2);
