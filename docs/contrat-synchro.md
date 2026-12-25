@@ -105,7 +105,7 @@ Envoie la photo d'un produit (SYN-12, SYN-16). `?off=1` : image venue d'Open Foo
 - La création de la fiche part avant sa photo : une fiche inconnue du serveur est refusée.
 - Une photo prise ou choisie bat une image d'OFF, quelles que soient leurs HLC (FPR-09, SCN-14) ; à origine égale, la plus grande HLC gagne.
 - Le serveur a arbitré : le téléphone prend la valeur de `photo` reçue du pull telle quelle, sans comparer son HLC à celle en place. Seule une fiche supprimée ne la reçoit pas.
-- Réponse 200 : `{ "photo": { "cle", "off"? }, "heure": <ms> }`, la photo en place après l'envoi. Ce n'est pas celle envoyée si une autre la bat. Renvoyer la même photo sous la même clé est sans effet.
+- Réponse 200 : `{ "photo": { "cle", "off"? }, "heure": <ms> }`, la photo en place après l'envoi. Ce n'est pas celle envoyée si une autre la bat. Renvoyer une photo sous une clé déjà prise est sans effet : l'objet en place garde son image (`If-None-Match: *`).
 - Une photo remplacée, battue, ou dont la fiche est supprimée (SUP-03) est effacée de R2. Sa clé est inscrite dans `photos_a_effacer` par la transaction qui la rend inutile, puis l'objet est effacé. Si R2 échoue à ce moment, la requête réussit quand même et l'effacement est repris au push ou à l'envoi de photo suivant.
 
 Refus, rien n'est écrit. Le corps est `{ "refusee": "<fiche>" }`, sauf pour le 401 :

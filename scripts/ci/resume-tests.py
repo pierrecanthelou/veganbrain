@@ -149,6 +149,7 @@ PROFILS = {
             "syn12": "SYN-12 et SUP-03, part du serveur",
             "syn12-ancien-objet-garde": "témoin de syn12 (ancienne photo gardée)",
             "syn12-off-gagne": "témoin de syn12 (image d'OFF devant une photo prise)",
+            "syn12-cle-reecrite": "témoin de syn12 (image remplacée sous la même clé)",
             "sup03-photo-gardee": "témoin de syn12 (photo gardée après la suppression)",
         },
     },

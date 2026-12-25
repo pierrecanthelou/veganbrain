@@ -3,7 +3,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { ADRESSE, appelerLeWorker, enroler, envoyer, etatDuServeur, mutation } from "./outils";
-import { clesR2, creerProduit, envoyerPhoto, hlc, jpeg, poste, type Poste } from "./photos";
+import { clesR2, creerProduit, envoyerPhoto, hlc, jpeg, lirePhoto, poste, type Poste } from "./photos";
 
 const supprimer = (p: Poste, fiche: string, compteur: number) =>
   envoyer(p.jeton, [mutation(p.carnet, p.appareil, { fiche, hlc: hlc(compteur, p.appareil), champs: { supprimee: true } })]);
@@ -34,6 +34,19 @@ describe("SYN-12 : photo d'une fiche", () => {
       expect((await envoyerPhoto(p.jeton, fiche, hlc(2, p.appareil), jpeg())).status).toBe(200);
       await verifier(p, fiche, { cle: `${fiche}/${hlc(2, p.appareil)}` });
     }
+  });
+
+  // Revue Codex T1-R1 : une clé garde toujours la même image, celle que les téléphones ont en cache.
+  it("un envoi sous une clé déjà prise ne remplace pas son image", async () => {
+    const p = await poste();
+    const fiche = await creerProduit(p);
+    await envoyerPhoto(p.jeton, fiche, hlc(2, p.appareil), jpeg(1_000, 1));
+    expect((await envoyerPhoto(p.jeton, fiche, hlc(2, p.appareil), jpeg(1_000, 2))).status).toBe(200);
+
+    const cle = `${fiche}/${hlc(2, p.appareil)}`;
+    await verifier(p, fiche, { cle });
+    const rangee = new Uint8Array(await (await lirePhoto(p.jeton, cle)).arrayBuffer());
+    expect(rangee, "SYN-12 : image de la clé").toEqual(jpeg(1_000, 1));
   });
 
   it("une photo plus ancienne, arrivée après : 200 avec la photo en place, son objet effacé", async () => {

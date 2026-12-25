@@ -72,7 +72,7 @@ Dernière mise à jour : 2026-12-25
    - Lot 1, serveur, écrit le 2026-12-25 : `PUT` et `GET /photos/<fiche>/<hlc>` (SYN-16), champ `photo` posé par le serveur seul, ancienne photo effacée de R2 au remplacement (SYN-12) et à la suppression de la fiche (SUP-03). Règles et choix annoncés : docs/contrat-synchro.md.
    - `scripts/serveur.sh publier` crée aussi le bucket R2. À faire par toi avant de relancer « publier » : activer la souscription R2 dans le tableau de bord Cloudflare.
    - Tarif R2 relu le 2026-12-25 (https://developers.cloudflare.com/r2/pricing/, page du 2026-12-15) : les 10 premiers Go par mois restent gratuits ; au-delà, le Go passe de 0,015 à 0,0185 $ par mois, dès le 1er janvier 2027 pour un nouvel abonnement et le 15 mars 2027 pour un ancien. docs/cadrage.md:95 donne encore 0,015.
-   - Prouvé en local : 167 tests du Worker, dont 20 pour les photos, et leurs huit témoins. Pas essayé : le vrai R2.
+   - Prouvé en local : 168 tests du Worker, dont 21 pour les photos, et leurs neuf témoins. Pas essayé : le vrai R2.
 
 ## À faire
 

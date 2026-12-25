@@ -53,7 +53,8 @@ export async function deposer(
   // L'objet d'abord, la fiche ensuite : une fiche ne désigne jamais un objet absent. Si la requête s'arrête entre les
   // deux, le téléphone renvoie la photo sous la même clé.
   const cle = `${fiche}/${hlc}`;
-  await r2.put(cle, image, { httpMetadata: { contentType: "image/jpeg" } });
+  // `If-None-Match: *` : une clé déjà prise garde son image (même page, « Conditional operations »).
+  await r2.put(cle, image, { httpMetadata: { contentType: "image/jpeg" }, onlyIf: new Headers({ "If-None-Match": "*" }) });
   const photo = await designer(db, fiche, hlc, { cle, ...(new URL(requete.url).searchParams.get("off") === "1" && { off: true }) });
   await effacerLesObjets(db, r2);
   // Fiche supprimée pendant l'envoi : l'objet vient d'être effacé.

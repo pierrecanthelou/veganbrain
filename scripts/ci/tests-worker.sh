@@ -308,6 +308,14 @@ temoin "syn12-off-gagne" \
     "           ELSE 0 END" \
     "           ELSE excluded.hlc > champs.hlc END"
 
+# SYN-12 : un envoi sous une clé déjà prise remplace son image.
+temoin "syn12-cle-reecrite" \
+    "worker/src/photos.ts" \
+    "syn12" \
+    "SYN-12 : image de la clé" \
+    ', onlyIf: new Headers({ "If-None-Match": "*" })' \
+    ""
+
 # SUP-03 : la clé de la photo se perd avec les champs de la fiche ; l'objet reste dans R2.
 temoin "sup03-photo-gardee" \
     "worker/src/synchro.ts" \
