@@ -43,6 +43,7 @@ appId: ${APP_ID}
 - tapOn:
     id: erreur.saisir
 - assertVisible: "Nouveau produit"
+- takeScreenshot: build/ios/maestro/captures/03b-nouveau-produit-apres-erreur
 - tapOn:
     id: fiche.nom
 - inputText: Pois chiches
@@ -117,6 +118,7 @@ appId: ${APP_ID}
 - tapOn:
     id: scan.saisir-nom
 - assertVisible: "Nouveau produit"
+- takeScreenshot: build/ios/maestro/captures/07b-nouveau-produit-depuis-le-scan
 - tapOn:
     id: fiche.fermer
 - tapOn:
