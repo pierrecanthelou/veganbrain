@@ -12,5 +12,7 @@
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
     }
-  ]
+  ],
+  // Photos des produits (tâche 30). Simulé en local par Miniflare ; bucket créé par scripts/serveur.sh.
+  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "veganbrain-photos" }]
 }

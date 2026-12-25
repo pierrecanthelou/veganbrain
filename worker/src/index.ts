@@ -2,13 +2,15 @@
 // refus 401 sans corps (SYN-14), quelle que soit la route. Seule exception : POST /appareils, qui échange un code
 // de liaison contre ce jeton (SYN-18).
 // Routes : GET /moi (tâche 19), qui renvoie l'appareil authentifié et son utilisateur ; POST /sync/push et
-// GET /sync/pull (tâche 22, docs/contrat-synchro.md).
+// GET /sync/pull (tâche 22, docs/contrat-synchro.md) ; PUT et GET /photos/<fiche>/<hlc> (tâche 30, même contrat).
 import { authentifier } from "./authentification";
 import { lier } from "./liaison";
+import { deposer, lire } from "./photos";
 import { pousser, tirer } from "./synchro";
 
 export interface Env {
   DB: D1Database;
+  PHOTOS: R2Bucket;
 }
 
 function refus(): Response {
@@ -24,8 +26,14 @@ export default {
     if (appareil === null) return refus();
 
     if (requete.method === "GET" && pathname === "/moi") return Response.json(appareil);
-    if (requete.method === "POST" && pathname === "/sync/push") return pousser(requete, env.DB, appareil);
+    if (requete.method === "POST" && pathname === "/sync/push") return pousser(requete, env.DB, env.PHOTOS, appareil);
     if (requete.method === "GET" && pathname === "/sync/pull") return tirer(requete, env.DB, appareil);
+    const photo = /^\/photos\/([^/]+)\/([^/]+)$/.exec(pathname);
+    if (photo !== null) {
+      const [, fiche, hlc] = photo;
+      if (requete.method === "PUT") return deposer(requete, env.DB, env.PHOTOS, appareil, fiche, hlc);
+      if (requete.method === "GET") return lire(env.DB, env.PHOTOS, appareil, fiche, hlc);
+    }
     return new Response(null, { status: 404 });
   },
 } satisfies ExportedHandler<Env>;

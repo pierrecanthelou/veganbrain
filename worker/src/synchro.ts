@@ -1,9 +1,11 @@
 // Synchro (docs/contrat-synchro.md) : `POST /sync/push` et `GET /sync/pull`, pour les produits et les recettes.
-// Liens, photos et compteurs d'OFF viennent avec leurs tranches (docs/suivi.md).
+// Photos : photos.ts. Liens et compteurs d'OFF viennent avec leurs tranches (docs/suivi.md).
 //
 // D1 : `batch()` exécute les instructions dans l'ordre, en une seule transaction SQLite ; si l'une échoue,
 // aucune n'a d'effet (https://developers.cloudflare.com/d1/worker-api/d1-database/, modifiée le 2026-12-08).
 import type { Appareil } from "./authentification";
+import { FORME_HLC, FORME_UUID } from "./formes";
+import { effacerLesObjets } from "./photos";
 import { champsValides, type Entite, estEntite } from "./validation";
 
 export interface Mutation {
@@ -25,16 +27,11 @@ export interface Changement {
   hlc: string;
 }
 
-// HLC : millisecondes sur 15 chiffres, compteur sur 5 chiffres, identifiant d'appareil. À largeur fixe,
-// l'ordre des chaînes est celui de (instant, compteur, appareil) : le plus grand gagne (SYN-05).
-const FORME_HLC = /^\d{15}-\d{5}-[A-Za-z0-9_-]{1,64}$/;
 const FORME_ID = /^[A-Za-z0-9_-]{1,64}$/;
-// Une fiche est identifiée par un UUID créé sur le téléphone (SYN-01).
-const FORME_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 // Bornes d'un lot (choix annoncés, docs/contrat-synchro.md), garde-fou contre un envoi aberrant : au plus
-// 100 mutations et 500 champs, soit au plus 601 instructions dans le batch d'écriture, plus une par suppression
-// (une mutation qui supprime ne porte qu'un champ : 701 au plus).
+// 100 mutations et 500 champs, soit au plus 601 instructions dans le batch d'écriture, plus deux par suppression
+// (une mutation qui supprime ne porte qu'un champ : 801 au plus).
 export const MAX_MUTATIONS = 100;
 export const MAX_CHAMPS = 500;
 // Taille d'une page du pull : 100 par défaut et au plus (choix annoncé, SYN-04).
@@ -88,7 +85,7 @@ async function lireFiches(db: D1Database, ids: string[]): Promise<Map<string, Fi
   return fiches;
 }
 
-export async function pousser(requete: Request, db: D1Database, appareil: Appareil): Promise<Response> {
+export async function pousser(requete: Request, db: D1Database, r2: R2Bucket, appareil: Appareil): Promise<Response> {
   let corps: unknown;
   try {
     corps = await requete.json();
@@ -148,8 +145,14 @@ export async function pousser(requete: Request, db: D1Database, appareil: Appare
       rang += 1;
       // La suppression gagne (SYN-08) : elle efface les champs de la fiche, et le NOT EXISTS ci-dessous
       // n'en laisse revenir aucun. Même garde de carnet et d'entité que l'écriture.
+      // La clé de sa photo est d'abord mise de côté : son objet R2 est effacé plus bas (SUP-03).
       if (champ === "supprimee") {
         instructions.push(
+          db.prepare(
+            `INSERT OR IGNORE INTO photos_a_effacer (cle)
+             SELECT json_extract(valeur, '$.cle') FROM champs WHERE fiche = ?1 AND champ = 'photo'
+             AND EXISTS (SELECT 1 FROM fiches WHERE id = ?1 AND carnet = ?2 AND entite = ?3)`,
+          ).bind(m.fiche, m.carnet, m.entite),
           db.prepare(
             `DELETE FROM champs WHERE fiche = ?1 AND champ <> 'supprimee'
              AND EXISTS (SELECT 1 FROM fiches WHERE id = ?1 AND carnet = ?2 AND entite = ?3)`,
@@ -173,6 +176,7 @@ export async function pousser(requete: Request, db: D1Database, appareil: Appare
     }
   }
   await db.batch(instructions);
+  await effacerLesObjets(db, r2);
   // `heure` : le téléphone en déduit l'écart de son horloge (SYN-05).
   return Response.json({ acceptees: mutations.map((m) => m.id), heure: Date.now() });
 }

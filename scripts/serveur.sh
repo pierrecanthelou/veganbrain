@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Serveur de veganbrain (tâche 28), à lancer soi-même (Git Bash sous Windows), après `wrangler login` :
-#   bash scripts/serveur.sh publier          base D1, migrations et Worker mis en ligne ; relançable
+#   bash scripts/serveur.sh publier          base D1, bucket R2, migrations et Worker mis en ligne ; relançable
 #   bash scripts/serveur.sh lier <personne>  code à usage unique, valable 10 minutes, pour relier un téléphone (SYN-18)
 #   bash scripts/serveur.sh appareils        téléphones reliés
 #   bash scripts/serveur.sh revoquer <id>    retire un téléphone : son jeton ne vaut plus rien (SYN-14)
@@ -16,6 +16,7 @@ script="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 cd "$(dirname "$0")/../worker"
 
 base="veganbrain"
+photos="veganbrain-photos" # aussi dans worker/wrangler.jsonc
 config=".wrangler/production.jsonc"
 
 dire() { printf '%s\n' "$*" >&2; }
@@ -64,6 +65,12 @@ publier() {
         id="$(identifiant)"
     fi
     configurer "$id"
+    # `info` échoue si le bucket n'existe pas ; s'il échoue pour une autre raison, `create` échoue aussi et le dit.
+    if ! (cd "$(mktemp -d)" && wrangler r2 bucket info "$photos" > /dev/null 2>&1); then
+        dire "Création du bucket R2 « $photos »."
+        (cd "$(mktemp -d)" && wrangler r2 bucket create "$photos" >&2) ||
+            echouer "bucket R2 non créé : R2 demande une souscription, à activer une fois dans le tableau de bord Cloudflare (R2)."
+    fi
     wrangler d1 migrations apply "$base" --remote --config "$config"
     # Répondre non à wrangler n'est pas une erreur pour lui : sans ce contrôle, le Worker partirait sur l'ancien schéma.
     [[ "$(wrangler d1 migrations list "$base" --remote --config "$config")" == *"No migrations to apply"* ]] ||
