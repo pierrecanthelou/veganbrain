@@ -24,8 +24,8 @@ struct EcranPrincipal: View {
     var body: some View {
         // Le thème suit le réglage du système (A11-08), avec les jetons de tokens.json.
         let palette = apparence == .dark ? Jetons.sombre : Jetons.clair
-        // Sous une feuille ouverte, la liste reste visible mais sort de l'arbre d'accessibilité.
-        let cachee = etat.feuille != nil || etat.liaison != nil
+        // Sous une feuille ou le scan, la liste reste visible mais sort de l'arbre d'accessibilité.
+        let cachee = etat.feuille != nil || etat.liaison != nil || etat.scan != nil
         ZStack {
             VStack(spacing: 0) {
                 EcranListe(etat: etat, entite: entiteCourante, palette: palette, cachee: cachee, envoyer: envoyer)
@@ -35,7 +35,12 @@ struct EcranPrincipal: View {
                     BarreOnglets(etat: etatOnglets, palette: palette) { onglet in
                         onglets.envoyer(intention: OngletsIntentionChoisir(onglet: onglet))
                     } ajouter: {
-                        envoyer(CarnetIntentionAjouter(entite: entiteCourante))
+                        // LIS-09 : le « + » des produits ouvre le scan.
+                        if entiteCourante == .produit {
+                            envoyer(CarnetIntentionOuvrirScan.shared)
+                        } else {
+                            envoyer(CarnetIntentionAjouter(entite: .recette))
+                        }
                     }
                     .padding(.horizontal, Jetons.Espacements.space4)
                     .padding(.vertical, Jetons.Espacements.space2)
@@ -44,6 +49,13 @@ struct EcranPrincipal: View {
             .background(palette.fond.ignoresSafeArea())
             .accessibilityHidden(cachee)
 
+            // Sous une fiche ouverte depuis le scan (FPR-12), le scan n'est pas dessiné : sa caméra s'arrête, et la fiche
+            // seule est lue. Il revient à la fermeture de la fiche.
+            if let scan = etat.scan, etat.feuille == nil {
+                VueScan(scan: scan, palette: palette,
+                        codeActuel: { (carnet.etat.value.scan as? EcranScanCamera)?.saisie?.texte }, envoyer: envoyer)
+                    .transition(.move(edge: .bottom))
+            }
             if let feuille = etat.feuille {
                 FeuilleFiche(feuille: feuille, palette: palette,
                              saisieActuelle: { carnet.etat.value.feuille?.saisie }, envoyer: envoyer)
@@ -59,6 +71,7 @@ struct EcranPrincipal: View {
             }
         }
         .animation(sansMouvement ? nil : .easeOut(duration: 0.42), value: cachee)
+        .animation(sansMouvement ? nil : .easeOut(duration: 0.42), value: etat.scan == nil)
         .task {
             // Le StateFlow du présentateur, vu par SKIE comme une AsyncSequence, suivi tant que la vue vit.
             for await nouvel in onglets.etat { etatOnglets = nouvel }
@@ -139,7 +152,7 @@ private struct BarreOnglets: View {
         .accessibilityAddTraits(courant ? .isSelected : [])
     }
 
-    /// LIS-09 (provisoire : ouvre « Nouveau produit », et non le scan) et LIS-10.
+    /// LIS-09 (le scan, sur Produits) et LIS-10.
     private var boutonAjouter: some View {
         Button(action: ajouter) {
             Image(systemName: "plus")

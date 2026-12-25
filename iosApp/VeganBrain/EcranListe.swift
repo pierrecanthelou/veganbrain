@@ -35,10 +35,14 @@ struct EcranListe: View {
 
     private var enTete: some View {
         VStack(alignment: .leading, spacing: Jetons.Espacements.space1) {
-            Text(entite == .produit ? "Nos produits" : "Nos recettes")
-                .font(.title.bold())
-                .foregroundStyle(palette.encre)
-                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .top) {
+                Text(entite == .produit ? "Nos produits" : "Nos recettes")
+                    .font(.title.bold())
+                    .foregroundStyle(palette.encre)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: Jetons.Espacements.space2)
+                if entite == .produit { boutonScan }
+            }
             Capsule()
                 .fill(entite == .produit ? palette.potiron : palette.violette)
                 .frame(width: 36, height: 5)
@@ -74,6 +78,25 @@ struct EcranListe: View {
             }
         }
         .padding(.bottom, Jetons.Espacements.space4)
+    }
+
+    /// LIS-09 : le bouton de scan de l'en-tête, fond `surface` et contour `bordure` (README, Couleurs).
+    private var boutonScan: some View {
+        Button {
+            envoyer(CarnetIntentionOuvrirScan.shared)
+        } label: {
+            Image(systemName: "barcode.viewfinder")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(palette.encre)
+                .frame(width: 44, height: 44)
+                .background(palette.surface, in: Circle())
+                .overlay(Circle().strokeBorder(palette.bordure, lineWidth: 1))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Scanner un code-barres")
+        .accessibilityIdentifier("produits.scanner")
+        .accessibilityHidden(cachee)
     }
 
     private func bouton(_ ligne: LigneListe) -> some View {

@@ -13,6 +13,17 @@ struct FeuilleFiche: View {
     /// De combien le contenu est tiré sous son début ; 0 tant qu'il défile normalement.
     @State private var tirage: CGFloat = 0
 
+    /// Opaque sur demande d'AccessibiliteUITests, comme celui de BoiteConfirmation : le bord de la fiche coupait
+    /// « Non synchronisé » sur la liste des recettes, et l'audit signalait ce texte à demi visible, retiré exprès
+    /// de l'arbre, sans désigner d'élément (run 51698156046, capture jointe).
+    private var voileFiche: Color {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-voileOpaque") { return palette.fond }
+        #endif
+        return palette.voileFiche
+    }
+    @Environment(\.colorScheme) private var apparence
+
     /// Sous une boîte ouverte, la fiche sort de l'arbre d'accessibilité : le masquage du conteneur atteint ce qui
     /// défile. Il n'atteint pas la barre et le bouton du bas : leurs boutons y sont remplacés par leur dessin (`BoutonDeZone`).
     private var cachee: Bool { feuille.boite != nil }
@@ -62,7 +73,7 @@ struct FeuilleFiche: View {
                 .ignoresSafeArea(edges: .bottom)
         }
         .padding(.top, 72)
-        .background(palette.voileFiche.ignoresSafeArea())
+        .background(voileFiche.ignoresSafeArea())
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .accessibilityHidden(cachee)
@@ -113,14 +124,55 @@ struct FeuilleFiche: View {
         }
     }
 
+    /// FPR-01 : nom, marque et catégorie, note, avis, lieu d'achat (la photo vient à la tranche 3).
     @ViewBuilder private var champsProduit: some View {
+        if let encart = feuille.encart { encartScan(encart) }
         Champ(libelle: "Nom du produit", aide: "Ce qui est écrit sur l'emballage", identifiant: "fiche.nom", palette: palette,
               texte: lier({ $0.nom }) { CarnetIntentionChangerNom(texte: $0) })
         Champ(libelle: "Marque", aide: "Marque", identifiant: "fiche.marque", palette: palette,
               texte: lier({ $0.marque }) { CarnetIntentionChangerMarque(texte: $0) })
+        Champ(libelle: "Catégorie", aide: "Rayon ou type de produit", identifiant: "fiche.categorie", palette: palette,
+              texte: lier({ $0.categorie }) { CarnetIntentionChangerCategorie(texte: $0) })
         choixNote
         Champ(libelle: "Notre avis", aide: "Goût, texture, à racheter ou non…", identifiant: "fiche.avis", palette: palette,
               long: true, texte: lier({ $0.avis }) { CarnetIntentionChangerAvis(texte: $0) })
+        Champ(libelle: "Lieu d'achat", aide: "Magasin ou marché", identifiant: "fiche.lieu-achat", palette: palette,
+              texte: lier({ $0.lieuAchat }) { CarnetIntentionChangerLieuAchat(texte: $0) })
+        // FPR-13 : sur la fiche d'un produit prérempli, sans l'encart du scan, le lien seul.
+        if feuille.encart == nil, let lien = feuille.lienOdbl { lienOdbl(lien, couleur: palette.encre) }
+    }
+
+    /// SCN-07, SCN-09 : encart `encart-scan`, texte `encre-sur-couleur` en clair et `encre` en sombre (README, Couleurs).
+    private func encartScan(_ texte: String) -> some View {
+        VStack(alignment: .leading, spacing: Jetons.Espacements.space1) {
+            Text(verbatim: texte)
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("fiche.encart")
+            if let lien = feuille.lienOdbl { lienOdbl(lien, couleur: couleurEncart) }
+        }
+        .foregroundStyle(couleurEncart)
+        .padding(Jetons.Espacements.space3)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(palette.encartScan, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var couleurEncart: Color { apparence == .dark ? palette.encre : palette.encreSurCouleur }
+
+    /// FPR-13 : la page du produit sur Open Food Facts, en français. La couleur est posée sur le texte : celle d'un
+    /// `Link` serait la teinte d'accent.
+    @ViewBuilder private func lienOdbl(_ adresse: String, couleur: Color) -> some View {
+        if let url = URL(string: adresse) {
+            Link(destination: url) {
+                Text(verbatim: feuille.libelleOdbl)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(couleur)
+                    .underline()
+                    .frame(minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("fiche.odbl")
+        }
     }
 
     @ViewBuilder private var champsRecette: some View {
@@ -214,10 +266,14 @@ struct Champ: View {
                         .allowsHitTesting(false)
                         .accessibilityHidden(true) // lue comme indication du champ
                 }
+                // Toujours sur l'axe vertical : sur une seule ligne, un nom rempli par Open Food Facts était coupé en
+                // grande taille de texte (audit du run 51683568962). Un champ court ne garde pas de retour à la
+                // ligne : Retour referme le clavier, comme avant.
                 marges(
-                    TextField(libelle, text: $texte, prompt: Text(verbatim: ""), axis: long ? .vertical : .horizontal)
-                        .lineLimit(long ? 3...10 : 1...1)
+                    TextField(libelle, text: saisie, prompt: Text(verbatim: ""), axis: .vertical)
+                        .lineLimit(long ? 3...10 : 1...5)
                         .focused($focus)
+                        .onSubmit { focus = false }
                 )
                 .foregroundStyle(palette.encre)
                 .contentShape(Rectangle())
@@ -235,6 +291,17 @@ struct Champ: View {
         }
     }
 
+    private var saisie: Binding<String> {
+        Binding(get: { texte }, set: { nouveau in
+            if !long && nouveau.contains("\n") {
+                texte = nouveau.replacingOccurrences(of: "\n", with: "")
+                focus = false
+            } else {
+                texte = nouveau
+            }
+        })
+    }
+
     /// Mêmes marges pour le texte et pour l'aide, qui se superposent.
     private func marges(_ contenu: some View) -> some View {
         contenu
@@ -245,7 +312,7 @@ struct Champ: View {
 }
 
 /// Côte à côte, ou l'un sous l'autre en grande taille de texte (A11-06).
-private struct CoteACoteOuEmpile<Contenu: View>: View {
+struct CoteACoteOuEmpile<Contenu: View>: View {
     @ViewBuilder let contenu: () -> Contenu
     @Environment(\.dynamicTypeSize) private var taille
 

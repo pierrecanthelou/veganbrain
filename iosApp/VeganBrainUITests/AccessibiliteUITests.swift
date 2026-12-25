@@ -19,7 +19,8 @@ import XCTest
 /// sont retirés exprès de l'arbre d'accessibilité : l'audit signalait des textes inaccessibles sans désigner
 /// d'élément (run 50606581943 ; même signalement derrière une feuille SwiftUI :
 /// https://developer.apple.com/forums/thread/854036, lu le 2026-12-20). Les fiches et les boîtes s'auditent donc
-/// avec `-voileOpaque` (BoiteConfirmation, build de debug) : seule change la couleur du voile des boîtes.
+/// avec `-voileOpaque` (BoiteConfirmation et FeuilleFiche, build de debug) : seule change la couleur du voile des
+/// boîtes et de la fiche. Sous la fiche, le bord coupait « Non synchronisé » de la liste (run 51698156046).
 ///
 /// Le défaut volontaire de la tâche 16 (un bouton sans nom accessible) est posé par le témoin
 /// `a11y-bouton-sans-nom-ios` de scripts/ci/temoins-ios.sh, qui exige un échec de cette classe portant
@@ -55,6 +56,10 @@ final class AccessibiliteUITests: XCTestCase {
             XCTAssertTrue(ajouter.waitForExistence(timeout: 5), "\(section).ajouter introuvable")
             verifierBarre(app, section: section, lue: true)
             ajouter.tap()
+            if section == "produits" {
+                // LIS-09 : le « + » des produits ouvre le scan, audité par testLesEcransDuScanPassentLAudit.
+                toucher(app.buttons["scan.saisir-nom"])
+            }
             let note = app.buttons["fiche.note-bon"]
             XCTAssertTrue(note.waitForExistence(timeout: 5), "La fiche de \(section) ne s'ouvre pas")
             verifierBarre(app, section: section, lue: false)
@@ -74,6 +79,8 @@ final class AccessibiliteUITests: XCTestCase {
             }
             try auditer(app, ecran: "boîte d'abandon de \(section)")
             abandonner.tap()
+            // Ouverte depuis le scan, la fiche fermée ramène au scan, qu'on ferme pour retrouver la liste.
+            if section == "produits" { toucher(app.buttons["scan.fermer"]) }
         }
     }
 
@@ -110,6 +117,7 @@ final class AccessibiliteUITests: XCTestCase {
             let nom = "E-\(UUID().uuidString.prefix(8))"
             toucher(app.buttons["onglets.\(section)"])
             toucher(app.buttons["\(section).ajouter"])
+            if section == "produits" { toucher(app.buttons["scan.saisir-nom"]) }
             let champ = app.descendants(matching: .any)["fiche.nom"].firstMatch
             toucher(champ)
             champ.typeText(nom + "\n")
@@ -138,6 +146,65 @@ final class AccessibiliteUITests: XCTestCase {
             XCTAssertTrue(ligne.waitForNonExistence(timeout: 10), "La fiche ajoutée pour l'audit est encore dans la liste")
             if let erreurDAudit { throw erreurDAudit }
         }
+    }
+
+    /// Les écrans du scan, avec le scanner simulé et le faux serveur OFF du build de test : « Identifier un produit »,
+    /// la saisie du code (SCN-16), l'écran Erreur (ERR-01), le produit scanné et son encart (SCN-07), « Déjà dans le
+    /// carnet » (SCN-04). Le produit ajouté pour l'audit est supprimé à la fin.
+    @MainActor
+    func testLesEcransDuScanPassentLAudit() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-voileOpaque"]
+        app.launch()
+        toucher(app.buttons["produits.ajouter"])
+        XCTAssertTrue(app.buttons["scan.saisir-code"].waitForExistence(timeout: 10), "LIS-09 : le « + » doit ouvrir le scan")
+        verifierBarre(app, section: "produits", lue: false)
+        try auditer(app, ecran: "scan")
+
+        toucher(app.buttons["scan.saisir-code"])
+        // À plusieurs lignes, le champ est un `textView` ou un `textField` selon la version d'iOS.
+        let code = app.descendants(matching: .any)["saisie-code.champ"].firstMatch
+        toucher(code)
+        code.typeText("123")
+        let message = app.staticTexts["saisie-code.message"]
+        XCTAssertTrue(message.waitForExistence(timeout: 5), "SCN-16 : message de refus absent")
+        XCTAssertEqual(message.label, "Un code-barres a 8 ou 13 chiffres.", "SCN-16 : message de longueur")
+        XCTAssertFalse(app.buttons["saisie-code.valider"].isEnabled, "SCN-16 : « Valider » grisé")
+        try auditer(app, ecran: "saisie du code")
+        toucher(app.buttons["saisie-code.annuler"])
+
+        lire("2000000000015", app)
+        XCTAssertTrue(app.buttons["erreur.reessayer"].waitForExistence(timeout: 10), "SCN-08 : l'écran Erreur doit s'ouvrir")
+        try auditer(app, ecran: "erreur")
+        toucher(app.buttons["erreur.reessayer"])
+
+        lire("2000000000008", app)
+        let valider = app.buttons["fiche.valider"]
+        let voir = app.buttons["deja.voir"]
+        // Resté d'un run interrompu, le produit d'essai serait déjà dans le carnet.
+        if valider.waitForExistence(timeout: 10) {
+            XCTAssertEqual(app.staticTexts["fiche.encart"].label, "Trouvé dans Open Food Facts, vérifiez", "SCN-07 : encart du produit trouvé")
+            try auditer(app, ecran: "produit scanné")
+            toucher(valider)
+            toucher(app.buttons["produits.ajouter"])
+            lire("2000000000008", app)
+        }
+        XCTAssertTrue(voir.waitForExistence(timeout: 10), "SCN-04 : « Déjà dans le carnet » doit s'ouvrir")
+        try auditer(app, ecran: "déjà dans le carnet")
+        toucher(voir)
+        toucher(app.buttons["fiche.supprimer"])
+        toucher(app.buttons["confirmation.supprimer"])
+        // Le produit n'existe plus : « Déjà dans le carnet » laisse place à la liste.
+        XCTAssertTrue(app.buttons["produits.ajouter"].waitForExistence(timeout: 10), "Après la suppression, retour à la liste")
+    }
+
+    /// Le scanner simulé : le code tapé, puis « Lire ».
+    @MainActor
+    private func lire(_ code: String, _ app: XCUIApplication) {
+        let champ = app.textFields["scan.simule-code"]
+        toucher(champ)
+        champ.typeText(code)
+        toucher(app.buttons["scan.simule-lire"])
     }
 
     /// Les trois boutons de la barre d'onglets : lus sur la liste, absents de l'arbre sous une fiche. La
@@ -171,8 +238,14 @@ final class AccessibiliteUITests: XCTestCase {
         }
     }
 
+    /// La capture de l'écran audité reste dans le rapport si le test échoue : l'audit ne dit pas ce qu'il a vu
+    /// (« Contrast failed » et « Potentially inaccessible text » sans élément au run 51689264751).
     @MainActor
     private func auditerUneFois(_ app: XCUIApplication, ecran: String) throws {
+        let capture = XCTAttachment(screenshot: app.screenshot())
+        capture.name = "audit \(ecran)"
+        capture.lifetime = .deleteOnSuccess
+        add(capture)
         try app.performAccessibilityAudit(for: .all) { probleme in
             let element = probleme.element.map { "« \($0.label) » (\($0.identifier))" } ?? "aucun élément"
             XCTFail("AUDIT-PROBLEME \(ecran) : type \(probleme.auditType.rawValue) sur \(element) : \(probleme.compactDescription) ; \(probleme.detailedDescription)")
