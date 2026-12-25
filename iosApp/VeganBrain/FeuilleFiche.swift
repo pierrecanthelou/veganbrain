@@ -251,6 +251,7 @@ struct Champ: View {
     var long = false
     @Binding var texte: String
     @FocusState private var focus: Bool
+    @Environment(\.dynamicTypeSize) private var tailleTexte
 
     var body: some View {
         VStack(alignment: .leading, spacing: Jetons.Espacements.space1) {
@@ -275,6 +276,9 @@ struct Champ: View {
                         .lineLimit(long ? 3...10 : 1...5)
                         .focused($focus)
                         .onSubmit { focus = false }
+                        // Refait quand la taille du texte change : agrandi puis réduit, le champ gardait sa grande
+                        // hauteur (vidéo du run 51828542878). Le texte saisi vit dans le présentateur ; seul le focus se perd.
+                        .id(tailleTexte)
                 )
                 .foregroundStyle(palette.encre)
                 .contentShape(Rectangle())
