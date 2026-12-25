@@ -136,7 +136,9 @@ final class AccessibiliteUITests: XCTestCase {
             XCTAssertFalse(supprimer.exists, "Sous la boîte, la fiche ne doit plus être lue")
             XCTAssertFalse(app.buttons["fiche.valider"].exists, "Sous la boîte, le bouton du bas ne doit plus être lu")
             for lu in [titre, "\(nom). \(texte)"] {
-                XCTAssertTrue(app.staticTexts[lu].exists, "A11-07 : « \(lu) » doit être lu")
+                // Par prédicat : `staticTexts[lu]` refuse un texte de plus de 128 caractères (run 51814824542).
+                let element = app.staticTexts.matching(NSPredicate(format: "label == %@", lu)).firstMatch
+                XCTAssertTrue(element.exists, "A11-07 : « \(lu) » doit être lu")
             }
             // La fiche est supprimée même si l'audit échoue : restée dans la liste, elle fausserait l'audit des
             // onglets (run 51281351754).

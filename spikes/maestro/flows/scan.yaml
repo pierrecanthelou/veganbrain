@@ -93,8 +93,11 @@ appId: ${APP_ID}
 - takeScreenshot: build/ios/maestro/captures/06-deja-dans-le-carnet
 - tapOn:
     id: deja.voir
-- assertVisible:
-    id: fiche.odbl
+- scrollUntilVisible:
+    element:
+      id: fiche.odbl
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: fiche.fermer
 - assertVisible:
