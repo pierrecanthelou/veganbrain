@@ -126,6 +126,10 @@ final class AccessibiliteUITests: XCTestCase {
             toucher(app.buttons["fiche.valider"])
 
             let ligne = app.buttons["\(nom), \(suite)"]
+            XCTAssertTrue(ligne.waitForExistence(timeout: 10), "La fiche enregistrée de \(section) n'est pas dans la liste")
+            // LIS-01 : la liste remplie ; testLesDeuxOngletsPassentLAudit la voit vide.
+            var erreurDAudit: Error?
+            do { try auditer(app, ecran: "liste remplie de \(section)") } catch { erreurDAudit = error }
             toucher(ligne)
             let supprimer = app.buttons["fiche.supprimer"]
             XCTAssertTrue(supprimer.waitForExistence(timeout: 10), "La fiche enregistrée de \(section) ne s'ouvre pas")
@@ -142,8 +146,7 @@ final class AccessibiliteUITests: XCTestCase {
             }
             // La fiche est supprimée même si l'audit échoue : restée dans la liste, elle fausserait l'audit des
             // onglets (run 51281351754).
-            let erreurDAudit: Error?
-            do { try auditer(app, ecran: "boîte de suppression de \(section)"); erreurDAudit = nil } catch { erreurDAudit = error }
+            do { try auditer(app, ecran: "boîte de suppression de \(section)") } catch { erreurDAudit = error }
             confirmer.tap()
             XCTAssertTrue(ligne.waitForNonExistence(timeout: 10), "La fiche ajoutée pour l'audit est encore dans la liste")
             if let erreurDAudit { throw erreurDAudit }
@@ -190,6 +193,9 @@ final class AccessibiliteUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts["fiche.mention-photo"].waitForExistence(timeout: 10), "FPR-09 : mention de l'image d'OFF")
             try auditer(app, ecran: "produit scanné")
             toucher(valider)
+            // LIS-01 : la liste avec la photo du produit en vignette.
+            XCTAssertTrue(app.buttons["produits.ligne"].firstMatch.waitForExistence(timeout: 10), "Le produit scanné n'est pas dans la liste")
+            try auditer(app, ecran: "liste avec vignette")
             toucher(app.buttons["produits.ajouter"])
             lire("2000000000008", app)
         }
