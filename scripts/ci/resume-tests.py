@@ -25,8 +25,8 @@ le lancement de l'app SwiftUI (scripts/ci/lancer-app-ios.sh), ses tests (scripts
 les flux Maestro « onglets », « coeur » et « scan » sur simulateur (scripts/ci/maestro-ios.sh, tâche 14),
 et leurs témoins (scripts/ci/temoins-ios.sh), qui doivent tous avoir fait échouer leur test.
 
-Profil worker (tâches 19, 22 et 28) : les suites Vitest du Worker « syn14 » (SYN-14, niveau W), « syn06 »
-(SYN-06, niveau C), « syn13 » (SYN-13, niveau W) et « push-refus » (refus 400 et 422 du push, tâche 26), « pagination » (SYN-04), « syn08 », « syn15 », « syn17 », « syn18 » (code de liaison)
+Profil worker (tâches 19, 22, 28 et 30) : les suites Vitest du Worker « syn14 » (SYN-14, niveau W), « syn06 »
+(SYN-06, niveau C), « syn13 » (SYN-13, niveau W) et « push-refus » (refus 400 et 422 du push, tâche 26), « pagination » (SYN-04), « syn08 », « syn15 », « syn17 », « syn18 » (code de liaison), « syn16 » et « syn12 » (photos, SUP-03 compris)
 et « fusion » (docs/cas-fusion.json, tâche 28), et leurs témoins (scripts/ci/tests-worker.sh), qui
 doivent tous avoir fait échouer leur test.
 """
@@ -139,6 +139,19 @@ PROFILS = {
             "syn18-code-reutilisable": "témoin de syn18 (code non effacé)",
             "syn18-sans-expiration": "témoin de syn18 (code périmé accepté)",
             "syn18-sans-limite-d-essais": "témoin de syn18 (codes faux non comptés)",
+            "syn18-bon-code-compte-faux": "témoin de syn18 (bon code compté faux)",
+            "syn16": "SYN-16, photos refusées",
+            "syn16-sans-longueur": "témoin de syn16 (longueur non exigée)",
+            "syn16-taille-annoncee-crue": "témoin de syn16 (taille reçue non contrôlée)",
+            "syn16-sans-signature": "témoin de syn16 (signature JPEG non contrôlée)",
+            "syn16-autre-carnet": "témoin de syn16 (envoi vers un autre carnet)",
+            "syn16-lecture-autre-carnet": "témoin de syn16 (lecture d'un autre carnet)",
+            "syn12": "SYN-12 et SUP-03, part du serveur",
+            "syn12-ancien-objet-garde": "témoin de syn12 (ancienne photo gardée)",
+            "syn12-off-gagne": "témoin de syn12 (image d'OFF devant une photo prise)",
+            "syn12-cle-reecrite": "témoin de syn12 (image remplacée sous la même clé)",
+            "syn12-origine-hors-cle": "témoin de syn12 (origine absente de la clé)",
+            "sup03-photo-gardee": "témoin de syn12 (photo gardée après la suppression)",
         },
     },
 }

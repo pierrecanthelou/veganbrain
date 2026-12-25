@@ -1,6 +1,6 @@
 # Suivi du travail
 
-Dernière mise à jour : 2026-12-24
+Dernière mise à jour : 2026-12-25
 
 ## En cours
 
@@ -67,6 +67,13 @@ Dernière mise à jour : 2026-12-24
      - Revue Codex du 2026-12-24 : quatre tours. Corrigés : l'autorisation de la caméra relue au retour des réglages (T1-R1) ; la zone de lecture réécrite sans clause `where` partagée par deux motifs (T2-R1 : Codex y lisait `.authorized` soumis au build de test, ce que la grammaire de Swift contredit, mais la forme prêtait à confusion). Rejeté : un contrôle de l'indicateur d'attente dans `scan.yaml` (couvert par `ScanPresenterTest`, et aléatoire avec une réponse en 300 ms). Quatrième tour sans remarque.
      - Prouvé en local : 147 tests du module partagé et build Android. Le Swift, le Kotlin iOS et les tests de l'app iOS ne se compilent et ne tournent qu'en CI macOS : rien de cette partie n'est encore prouvé sur iOS.
      - Reste au lot 2 : écrans d'Android, flux Maestro sur Android, focus du lien ODbL (point 17 d'À trancher), puis un envoi TestFlight et ton scan d'un vrai produit (SCN-02).
+- Tâche 29, tranche 2 : validée par toi sur iPhone le 2026-12-25 par TestFlight. Android a une tranche de retard, faute d'appareil.
+- Tâche 30, tranche 3, commencée le 2026-12-25, branche `tache-30-photos` :
+   - Lot 1, serveur, écrit le 2026-12-25 : `PUT` et `GET /photos/<fiche>/<hlc>` (SYN-16), champ `photo` posé par le serveur seul, ancienne photo effacée de R2 au remplacement (SYN-12) et à la suppression de la fiche (SUP-03). Règles et choix annoncés : docs/contrat-synchro.md.
+   - `scripts/serveur.sh publier` crée aussi le bucket R2. À faire par toi avant de relancer « publier » : activer la souscription R2 dans le tableau de bord Cloudflare.
+   - Tarif R2 relu le 2026-12-25 (https://developers.cloudflare.com/r2/pricing/, page du 2026-12-15) : les 10 premiers Go par mois restent gratuits ; au-delà, le Go passe de 0,015 à 0,0185 $ par mois, dès le 1er janvier 2027 pour un nouvel abonnement et le 15 mars 2027 pour un ancien. docs/cadrage.md:95 donne encore 0,015.
+   - Prouvé en local : 170 tests du Worker, dont 23 pour les photos, et leurs dix témoins. Pas essayé : le vrai R2.
+   - Revue Codex du 2026-12-25. Corrigés : un corps plus long que sa longueur annoncée était lu en entier avant son refus (T3-R1) ; un envoi sous une clé déjà prise remplaçait son image (T1-R1) ; la même clé renvoyée comme photo prise, après avoir perdu comme image d'OFF, pouvait redevenir celle de la fiche pendant son effacement. L'origine est maintenant dans la clé (T2-R1). Tour 4 : une remarque réfutée (la fiche contrôlée à la lecture est toujours celle de la clé demandée) ; la fonction ne reçoit plus que la clé, dont elle tire la fiche.
 
 ## À faire
 
@@ -102,8 +109,9 @@ Phase 3, l'app tranche par tranche, dans l'ordre que tu as fixé le 2026-12-19 :
     - Fini quand ses lignes passent et qu'un vrai produit scanné entre dans le carnet, sur iPhone et sur Android (SCN-02, test manuel).
 30. **Tranche 3, photos** : photos prises ou choisies par vous, ou venues d'Open Food Facts, réduites par l'app puis envoyées dans R2.
     - Vient de la phase 2 : en-tête de longueur de l'envoi et coût CPU (docs/cadrage.md:118) ; prise de photo simulée du build de test (docs/criteres.md:34). R2 demande une souscription, à activer par toi (docs/cadrage.md:95).
-    - À trancher au début : la vignette des listes montre-t-elle la photo ? LIS-01 ne le dit pas ; si oui, la ligne finit ici et non à la tranche 2.
-    - Lignes : FPR-10, SYN-12, SYN-16, OFF-05.
+    - Tranché par toi le 2026-12-25 : la vignette des listes montre la photo du produit, l'icône de la maquette s'il n'en a pas. LIS-01 finit donc ici.
+    - Lignes : FPR-10, SYN-12, SYN-16, OFF-05, et LIS-01.
+    - Lots prévus (choix annoncé ; ce qui est écrit est dit dans En cours). Lot 1, serveur : envoi, lecture et effacement des photos. Lot 2, module partagé : réduction, file d'envoi, images d'OFF, cache du téléphone. Lot 3, écrans iOS : prendre, choisir, changer la photo, vignettes ; Android suit quand un appareil est là (ta décision du 2026-12-24).
     - Fini quand ses lignes passent et qu'une photo prise hors réseau avec ton téléphone arrive dans R2 au retour du réseau.
 31. **Tranche 4, retrouver et relier** : recherche, filtres par note, détails de la source d'une recette, liens entre recettes et produits, glissement pour supprimer.
     - Lignes : CHR-01 à CHR-08, LIS-05, LIS-11, FPR-01, FPR-05, FPR-06, RCT-01, RCT-02, RCT-04, RCT-06, LIE-01 à LIE-06, SUP-01, SUP-02, SUP-04, SUP-05, SYN-03, SYN-10, SYN-17, ERR-03.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests C et W du Worker (tâches 19, 22, 26 et 28, docs/suivi.md ; SYN-06, SYN-08, SYN-13 à SYN-15, SYN-17, SYN-18, fusion, refus du push), lancés
+# Tests C et W du Worker (tâches 19, 22, 26, 28 et 30, docs/suivi.md ; SYN-06, SYN-08, SYN-12 à SYN-16, SYN-17, SYN-18, fusion, refus du push), lancés
 # par le job « Worker » de .github/workflows/ci-linux.yml : `npm ci` sur le lockfile versionné, puis les témoins, puis les vrais tests.
 #
 # Témoins, sur le modèle de scripts/ci/temoins-android.sh : chacun pose un défaut dans le code du Worker, relance
@@ -251,6 +251,87 @@ temoin "syn18-bon-code-compte-faux" \
     "SYN-18 : bon code encore valable" \
     "FROM liaisons WHERE empreinte = ?3 AND expire_le > ?1" \
     "FROM liaisons WHERE empreinte = ?3 AND 0 AND expire_le > ?1"
+
+# SYN-16 : la longueur annoncée n'est plus exigée.
+temoin "syn16-sans-longueur" \
+    "worker/src/photos.ts" \
+    "syn16" \
+    "SYN-16 : statut" \
+    'if (longueur === null) return refuser(422);
+  const image = await lireAuPlus(requete.body, longueur);' \
+    'const image = await lireAuPlus(requete.body, longueur ?? TAILLE_MAX);'
+
+# SYN-16 : la taille reçue n'est plus contrôlée ; un en-tête menteur fait passer une image trop grosse.
+temoin "syn16-taille-annoncee-crue" \
+    "worker/src/photos.ts" \
+    "syn16" \
+    "SYN-16 : statut" \
+    "if (lus > max) return null;" \
+    ""
+
+# SYN-16 : la signature JPEG n'est plus contrôlée ; un PNG entre dans R2.
+temoin "syn16-sans-signature" \
+    "worker/src/photos.ts" \
+    "syn16" \
+    "SYN-16 : statut" \
+    " || !estJpeg(image)" \
+    ""
+
+# SYN-16 : le carnet de la fiche n'est plus contrôlé à l'envoi.
+temoin "syn16-autre-carnet" \
+    "worker/src/photos.ts" \
+    "syn16" \
+    "SYN-16 : statut d'un autre carnet" \
+    "if (visee.sienne === 0) return refuser(403);" \
+    ""
+
+# SYN-16 : ni à la lecture.
+temoin "syn16-lecture-autre-carnet" \
+    "worker/src/photos.ts" \
+    "syn16" \
+    "SYN-16 : lecture d'un autre carnet" \
+    "if (sienne === null) return absente();" \
+    ""
+
+# SYN-12 : l'ancienne photo reste dans R2 après son remplacement.
+temoin "syn12-ancien-objet-garde" \
+    "worker/src/photos.ts" \
+    "syn12" \
+    "SYN-12 : objets R2" \
+    "SELECT ?2 UNION \${enPlace}" \
+    "SELECT ?2 WHERE ?1 = ?1"
+
+# SYN-12 : l'image d'OFF remplace une photo prise si son HLC est plus grande.
+temoin "syn12-off-gagne" \
+    "worker/src/photos.ts" \
+    "syn12" \
+    "SYN-12 : photo de la fiche" \
+    "           ELSE 0 END" \
+    "           ELSE excluded.hlc > champs.hlc END"
+
+# SYN-12 : un envoi sous une clé déjà prise remplace son image.
+temoin "syn12-cle-reecrite" \
+    "worker/src/photos.ts" \
+    "syn12" \
+    "SYN-12 : image de la clé" \
+    ', onlyIf: new Headers({ "If-None-Match": "*" })' \
+    ""
+
+# L'origine absente de la clé : une image d'OFF battue, en cours d'effacement, pourrait redevenir la photo de la fiche.
+temoin "syn12-origine-hors-cle" \
+    "worker/src/photos.ts" \
+    "syn12" \
+    "SYN-12 : photo de la fiche" \
+    '${off ? "/off" : ""}' \
+    ""
+
+# SUP-03 : la clé de la photo se perd avec les champs de la fiche ; l'objet reste dans R2.
+temoin "sup03-photo-gardee" \
+    "worker/src/synchro.ts" \
+    "syn12" \
+    "SUP-03 : objets R2" \
+    "SELECT json_extract(valeur, '\$.cle') FROM champs WHERE fiche = ?1 AND champ = 'photo'" \
+    "SELECT json_extract(valeur, '\$.cle') FROM champs WHERE fiche = ?1 AND champ = 'photo' AND 0"
 
 {
     echo '<?xml version="1.0" encoding="UTF-8"?>'
