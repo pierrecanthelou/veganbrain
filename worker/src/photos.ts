@@ -1,5 +1,6 @@
-// Photos des produits (docs/contrat-synchro.md, SYN-12, SYN-16, SUP-03) : `PUT` et `GET /photos/<fiche>/<hlc>`.
-// L'image est dans R2 sous la clé `<fiche>/<hlc>` ; la fiche la désigne par son champ `photo`, que seul le serveur pose.
+// Photos des produits (docs/contrat-synchro.md, SYN-12, SYN-16, SUP-03) : `PUT` et `GET /photos/<cle>`.
+// L'image est dans R2 sous la clé `<fiche>/<hlc>`, ou `<fiche>/<hlc>/off` si elle vient d'Open Food Facts ; la fiche la
+// désigne par son champ `photo`, que seul le serveur pose.
 //
 // Le corps est lu en entier avant `put()`, qui exige une longueur connue
 // (https://developers.cloudflare.com/r2/api/workers/workers-api-reference/, 2026-12-08) : 2 Mo au plus, sur les 128 Mo
@@ -28,7 +29,7 @@ function estJpeg(octets: Uint8Array): boolean {
 }
 
 export async function deposer(
-  requete: Request, db: D1Database, r2: R2Bucket, appareil: Appareil, fiche: string, hlc: string,
+  requete: Request, db: D1Database, r2: R2Bucket, appareil: Appareil, fiche: string, hlc: string, off: boolean,
 ): Promise<Response> {
   const refuser = (status: 403 | 422) => Response.json({ refusee: fiche }, { status });
   if (!FORME_UUID.test(fiche) || !FORME_HLC.test(hlc) || hlc.slice(22) !== appareil.appareil) return refuser(422);
@@ -52,10 +53,12 @@ export async function deposer(
 
   // L'objet d'abord, la fiche ensuite : une fiche ne désigne jamais un objet absent. Si la requête s'arrête entre les
   // deux, le téléphone renvoie la photo sous la même clé.
-  const cle = `${fiche}/${hlc}`;
+  // L'origine est dans la clé : l'arbitrage entre deux clés est donc fixé une fois pour toutes, et une clé battue, que
+  // `effacerLesObjets` peut être en train d'effacer, ne redevient jamais celle de la fiche.
+  const cle = `${fiche}/${hlc}${off ? "/off" : ""}`;
   // `If-None-Match: *` : une clé déjà prise garde son image (même page, « Conditional operations »).
   await r2.put(cle, image, { httpMetadata: { contentType: "image/jpeg" }, onlyIf: new Headers({ "If-None-Match": "*" }) });
-  const photo = await designer(db, fiche, hlc, { cle, ...(new URL(requete.url).searchParams.get("off") === "1" && { off: true }) });
+  const photo = await designer(db, fiche, hlc, { cle, ...(off && { off: true }) });
   await effacerLesObjets(db, r2);
   // Fiche supprimée pendant l'envoi : l'objet vient d'être effacé.
   if (photo === null) return refuser(422);
@@ -103,14 +106,14 @@ export async function effacerLesObjets(db: D1Database, r2: R2Bucket): Promise<vo
   }
 }
 
-export async function lire(db: D1Database, r2: R2Bucket, appareil: Appareil, fiche: string, hlc: string): Promise<Response> {
+export async function lire(db: D1Database, r2: R2Bucket, appareil: Appareil, fiche: string, cle: string): Promise<Response> {
   // Une photo d'un autre carnet se confond avec une photo absente : rien ne dit qu'elle existe (SYN-13).
   const sienne = await db
     .prepare("SELECT 1 FROM fiches JOIN membres ON membres.carnet = fiches.carnet WHERE fiches.id = ? AND membres.utilisateur = ?")
     .bind(fiche, appareil.utilisateur)
     .first();
   if (sienne === null) return absente();
-  const objet = await r2.get(`${fiche}/${hlc}`);
+  const objet = await r2.get(cle);
   if (objet === null) return absente();
   return new Response(objet.body, {
     // Une clé garde toujours la même image.

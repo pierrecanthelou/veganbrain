@@ -68,7 +68,7 @@ describe("SYN-12 : photo d'une fiche", () => {
     const autre = await enroler("autre", p.utilisateur);
     const fiche = await creerProduit(p);
     await envoyerPhoto(p.jeton, fiche, hlc(5, p.appareil), jpeg(), { off: true });
-    await verifier(p, fiche, { cle: `${fiche}/${hlc(5, p.appareil)}`, off: true });
+    await verifier(p, fiche, { cle: `${fiche}/${hlc(5, p.appareil)}/off`, off: true });
 
     await envoyerPhoto(autre.jeton, fiche, hlc(2, autre.appareil), jpeg());
     const prise = { cle: `${fiche}/${hlc(2, autre.appareil)}` };
@@ -77,6 +77,21 @@ describe("SYN-12 : photo d'une fiche", () => {
     const reponse = await envoyerPhoto(p.jeton, fiche, hlc(9, p.appareil), jpeg(), { off: true });
     await verifier(p, fiche, prise);
     expect(await reponse.json()).toMatchObject({ photo: prise });
+  });
+
+  // Revue Codex T2-R1 : sous une même clé, l'image d'OFF renvoyée comme photo prise repassait devant celle qui l'avait
+  // battue, alors que son objet partait à l'effacement.
+  it("l'origine fait partie de la clé : une même HLC sous les deux origines donne deux objets", async () => {
+    const p = await poste();
+    const fiche = await creerProduit(p);
+    await envoyerPhoto(p.jeton, fiche, hlc(2, p.appareil), jpeg(1_000, 1), { off: true });
+    await envoyerPhoto(p.jeton, fiche, hlc(2, p.appareil), jpeg(1_000, 2));
+
+    const cle = `${fiche}/${hlc(2, p.appareil)}`;
+    await verifier(p, fiche, { cle });
+    const rangee = new Uint8Array(await (await lirePhoto(p.jeton, cle)).arrayBuffer());
+    expect(rangee, "SYN-12 : image de la clé").toEqual(jpeg(1_000, 2));
+    expect((await lirePhoto(p.jeton, `${cle}/off`)).status).toBe(404);
   });
 
   it("deux envois simultanés : il reste un seul objet, celui de la fiche", async () => {

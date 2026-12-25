@@ -316,6 +316,14 @@ temoin "syn12-cle-reecrite" \
     ', onlyIf: new Headers({ "If-None-Match": "*" })' \
     ""
 
+# L'origine absente de la clé : une image d'OFF battue, en cours d'effacement, pourrait redevenir la photo de la fiche.
+temoin "syn12-origine-hors-cle" \
+    "worker/src/photos.ts" \
+    "syn12" \
+    "SYN-12 : photo de la fiche" \
+    '${off ? "/off" : ""}' \
+    ""
+
 # SUP-03 : la clé de la photo se perd avec les champs de la fiche ; l'objet reste dans R2.
 temoin "sup03-photo-gardee" \
     "worker/src/synchro.ts" \

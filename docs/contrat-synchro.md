@@ -97,13 +97,13 @@ Choix annoncés : les bornes du lot, 100 mutations et 500 champs, soit au plus 6
 - Le pull renvoie aussi l'écho des mutations de l'appareil qui demande. Un changement ne porte pas d'identifiant de mutation : le client reconnaît l'écho à son HLC, égale à celle du champ en place, ou plus petite si le champ a changé depuis, et il n'écrit rien (SYN-11).
 - 400 si `since` ou `limit` n'est pas un entier positif, ou si `limit` vaut 0.
 
-## `PUT /photos/<fiche>/<hlc>`
+## `PUT /photos/<fiche>/<hlc>[/off]`
 
-Envoie la photo d'un produit (SYN-12, SYN-16). `?off=1` : image venue d'Open Food Facts. Le corps est le JPEG, déjà réduit par l'app ; `Content-Length` est obligatoire.
+Envoie la photo d'un produit (SYN-12, SYN-16). `/off` à la fin : image venue d'Open Food Facts. Le corps est le JPEG, déjà réduit par l'app ; `Content-Length` est obligatoire.
 
-- L'image est rangée dans R2 sous la clé `<fiche>/<hlc>`. La fiche la désigne par son champ `photo`, de valeur `{ "cle": "<fiche>/<hlc>", "off"?: true }`, qui redescend par `/sync/pull` comme les autres champs. Seul le serveur pose ce champ : `/sync/push` le refuse (422). Une fiche ne désigne donc jamais une image qui n'est pas encore dans R2.
+- L'image est rangée dans R2 sous la clé `<fiche>/<hlc>`, ou `<fiche>/<hlc>/off` : la fin du chemin de la requête. La fiche la désigne par son champ `photo`, de valeur `{ "cle", "off"?: true }`, qui redescend par `/sync/pull` comme les autres champs. Seul le serveur pose ce champ : `/sync/push` le refuse (422). Une fiche ne désigne donc jamais une image qui n'est pas encore dans R2.
 - La création de la fiche part avant sa photo : une fiche inconnue du serveur est refusée.
-- Une photo prise ou choisie bat une image d'OFF, quelles que soient leurs HLC (FPR-09, SCN-14) ; à origine égale, la plus grande HLC gagne.
+- Une photo prise ou choisie bat une image d'OFF, quelles que soient leurs HLC (FPR-09, SCN-14) ; à origine égale, la plus grande HLC gagne. L'origine est dans la clé, donc l'ordre entre deux clés ne change jamais : une clé battue ne redevient pas celle de la fiche.
 - Le serveur a arbitré : le téléphone prend la valeur de `photo` reçue du pull telle quelle, sans comparer son HLC à celle en place. Seule une fiche supprimée ne la reçoit pas.
 - Réponse 200 : `{ "photo": { "cle", "off"? }, "heure": <ms> }`, la photo en place après l'envoi. Ce n'est pas celle envoyée si une autre la bat. Renvoyer une photo sous une clé déjà prise est sans effet : l'objet en place garde son image (`If-None-Match: *`).
 - Une photo remplacée, battue, ou dont la fiche est supprimée (SUP-03) est effacée de R2. Sa clé est inscrite dans `photos_a_effacer` par la transaction qui la rend inutile, puis l'objet est effacé. Si R2 échoue à ce moment, la requête réussit quand même et l'effacement est repris au push ou à l'envoi de photo suivant.
@@ -120,6 +120,6 @@ Une fiche supprimée par l'autre téléphone pendant que la photo attendait donn
 
 Choix annoncés : l'HLC dans le chemin, qui donne à chaque photo une clé définitive ; le champ `photo` réservé au serveur ; le corps lu en entier avant `put()`, qui exige une longueur connue (https://developers.cloudflare.com/r2/api/workers/workers-api-reference/, 2026-12-08).
 
-## `GET /photos/<fiche>/<hlc>`
+## `GET /photos/<cle>`
 
 Rend l'image (`image/jpeg`) aux membres du carnet de la fiche. Une clé garde toujours la même image : la réponse se met en cache sans limite (`private, immutable`). 404 sans corps si l'objet est absent ou si la fiche est d'un autre carnet, sans dire lequel des deux.

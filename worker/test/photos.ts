@@ -43,7 +43,7 @@ export function envoyerPhoto(
   const entetes = new Headers({ Authorization: `Bearer ${jeton}`, "Content-Type": "image/jpeg" });
   if (corps instanceof Uint8Array) entetes.set("Content-Length", longueur ?? String(corps.byteLength));
   return appelerLeWorker(
-    new Request(`${ADRESSE}/photos/${fiche}/${heure}${off ? "?off=1" : ""}`, { method: "PUT", headers: entetes, body: corps }),
+    new Request(`${ADRESSE}/photos/${fiche}/${heure}${off ? "/off" : ""}`, { method: "PUT", headers: entetes, body: corps }),
   );
 }
 

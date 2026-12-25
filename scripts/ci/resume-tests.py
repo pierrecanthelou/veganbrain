@@ -150,6 +150,7 @@ PROFILS = {
             "syn12-ancien-objet-garde": "témoin de syn12 (ancienne photo gardée)",
             "syn12-off-gagne": "témoin de syn12 (image d'OFF devant une photo prise)",
             "syn12-cle-reecrite": "témoin de syn12 (image remplacée sous la même clé)",
+            "syn12-origine-hors-cle": "témoin de syn12 (origine absente de la clé)",
             "sup03-photo-gardee": "témoin de syn12 (photo gardée après la suppression)",
         },
     },
