@@ -19,7 +19,8 @@ import XCTest
 /// sont retirés exprès de l'arbre d'accessibilité : l'audit signalait des textes inaccessibles sans désigner
 /// d'élément (run 50606581943 ; même signalement derrière une feuille SwiftUI :
 /// https://developer.apple.com/forums/thread/854036, lu le 2026-12-20). Les fiches et les boîtes s'auditent donc
-/// avec `-voileOpaque` (BoiteConfirmation, build de debug) : seule change la couleur du voile des boîtes.
+/// avec `-voileOpaque` (BoiteConfirmation et FeuilleFiche, build de debug) : seule change la couleur du voile des
+/// boîtes et de la fiche. Sous la fiche, le bord coupait « Non synchronisé » de la liste (run 51698156046).
 ///
 /// Le défaut volontaire de la tâche 16 (un bouton sans nom accessible) est posé par le témoin
 /// `a11y-bouton-sans-nom-ios` de scripts/ci/temoins-ios.sh, qui exige un échec de cette classe portant

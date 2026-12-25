@@ -16,6 +16,7 @@ appId: ${APP_ID}
 # SCN-16 : saisie du code, puis code inconnu d'OFF (SCN-08, ERR-01), saisi à la main avec son code gardé.
 - tapOn:
     id: produits.ajouter
+- waitForAnimationToEnd
 - assertVisible:
     id: scan.saisir-code
 - takeScreenshot: build/ios/maestro/captures/01-identifier-un-produit

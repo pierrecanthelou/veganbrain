@@ -18,6 +18,8 @@ appId: ${APP_ID}
     when:
       platform: iOS
     commands:
+      # Touché pendant l'entrée du scan, le lien était manqué (run 51698156046).
+      - waitForAnimationToEnd
       - tapOn:
           id: scan.saisir-nom
 - assertVisible:

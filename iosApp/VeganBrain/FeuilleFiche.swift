@@ -12,6 +12,16 @@ struct FeuilleFiche: View {
     let envoyer: (CarnetIntention) -> Void
     /// De combien le contenu est tiré sous son début ; 0 tant qu'il défile normalement.
     @State private var tirage: CGFloat = 0
+
+    /// Opaque sur demande d'AccessibiliteUITests, comme celui de BoiteConfirmation : le bord de la fiche coupait
+    /// « Non synchronisé » sur la liste des recettes, et l'audit signalait ce texte à demi visible, retiré exprès
+    /// de l'arbre, sans désigner d'élément (run 51698156046, capture jointe).
+    private var voileFiche: Color {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-voileOpaque") { return palette.fond }
+        #endif
+        return palette.voileFiche
+    }
     @Environment(\.colorScheme) private var apparence
 
     /// Sous une boîte ouverte, la fiche sort de l'arbre d'accessibilité : le masquage du conteneur atteint ce qui
@@ -63,7 +73,7 @@ struct FeuilleFiche: View {
                 .ignoresSafeArea(edges: .bottom)
         }
         .padding(.top, 72)
-        .background(palette.voileFiche.ignoresSafeArea())
+        .background(voileFiche.ignoresSafeArea())
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .accessibilityHidden(cachee)
