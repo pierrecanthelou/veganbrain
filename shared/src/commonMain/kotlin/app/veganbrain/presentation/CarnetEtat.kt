@@ -58,8 +58,11 @@ enum class Retour { Liste, Scan, DejaDansLeCarnet }
 /** La photo enregistrée d'un produit. `chemin` : son fichier, absent tant qu'elle n'est pas sur ce téléphone. */
 data class PhotoFiche(val photo: Photo, val chemin: String?)
 
-/** Une photo pas encore enregistrée, déjà réduite : prise ou choisie, ou venue d'Open Food Facts (`off`). */
-class PhotoNouvelle(val jpeg: ByteArray, val off: Boolean)
+/**
+ * Une photo pas encore enregistrée, déjà réduite : prise ou choisie, ou venue d'Open Food Facts (`off`). `cle` change
+ * avec l'image.
+ */
+class PhotoNouvelle(val cle: String, val jpeg: ByteArray, val off: Boolean)
 
 /**
  * La fiche ouverte, ou une fiche nouvelle si `id` est absent. `codeBarres` : celui du produit, ou celui que garde une
@@ -210,14 +213,17 @@ sealed interface CarnetIntention {
     data class ChoisirNote(val note: Note) : CarnetIntention
     data class ChoisirSource(val type: TypeSource) : CarnetIntention
 
-    /** Une photo est prise ou choisie, et le téléphone la charge : la fiche attend [ChoisirPhoto] pour s'enregistrer. */
-    data object AttendrePhoto : CarnetIntention
+    /**
+     * Une photo vient d'être prise ou choisie, et le téléphone la charge : la fiche attend [ChoisirPhoto] pour
+     * s'enregistrer. `choix` désigne cette photo, différent à chaque fois.
+     */
+    data class AttendrePhoto(val choix: String) : CarnetIntention
 
     /**
-     * La photo prise ou choisie, telle que le téléphone la donne, vide s'il n'a pas pu la charger (FPR-10). Ignorée sans
-     * [AttendrePhoto] sur la même fiche : une photo lente à charger n'arrive pas sur une fiche ouverte depuis.
+     * La photo attendue, telle que le téléphone la donne, vide s'il n'a pas pu la charger (FPR-10). Ignorée si une
+     * autre a été choisie depuis, ou si la fiche s'est fermée.
      */
-    class ChoisirPhoto(val octets: ByteArray) : CarnetIntention
+    class ChoisirPhoto(val choix: String, val octets: ByteArray) : CarnetIntention
     data object Valider : CarnetIntention
 
     /** « Fermer », geste retour d'Android ou feuille glissée vers le bas. */

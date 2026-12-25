@@ -55,8 +55,8 @@ class CarnetPresenter internal constructor(
     // Numéro de la dernière requête à OFF : seule sa réponse est appliquée (revue Codex T1-R1).
     private var requete = 0
 
-    // Même règle pour la réduction d'une photo : la dernière choisie, sur la fiche encore ouverte.
-    private var choixPhoto = 0
+    // La photo attendue sur la fiche ouverte : la dernière choisie.
+    private var choixPhoto: String? = null
 
     // L'image d'OFF de la fiche ouverte, qui peut arriver après « Ajouter au carnet ».
     private var imageOff: Deferred<ByteArray?>? = null
@@ -146,8 +146,8 @@ class CarnetPresenter internal constructor(
             is CarnetIntention.ChoisirNote ->
                 saisir { it.copy(note = if (it.note == intention.note) null else intention.note) }
             is CarnetIntention.ChoisirSource -> choisirSource(intention)
-            CarnetIntention.AttendrePhoto -> attendrePhoto()
-            is CarnetIntention.ChoisirPhoto -> choisirPhoto(intention.octets)
+            is CarnetIntention.AttendrePhoto -> attendrePhoto(intention.choix)
+            is CarnetIntention.ChoisirPhoto -> choisirPhoto(intention.choix, intention.octets)
             CarnetIntention.Valider -> valider()
             CarnetIntention.Fermer -> fermer()
             CarnetIntention.Supprimer -> changerFeuille { if (it.peutSupprimer) it.copy(boite = boiteSuppression(it)) else it }
@@ -204,7 +204,7 @@ class CarnetPresenter internal constructor(
             photo = produit?.let(::photoDe),
             retour = retour,
         )
-        choixPhoto++
+        choixPhoto = null
         imageOff = null
         photoNonEnregistree = null
         _etat.update { it.copy(feuille = feuille, messages = tousLesMessages()) }
@@ -212,24 +212,24 @@ class CarnetPresenter internal constructor(
 
     // --- Photo ---
 
-    private fun attendrePhoto() {
+    private fun attendrePhoto(choix: String) {
         val feuille = _etat.value.feuille ?: return
         if (photos == null || feuille.entite != Entite.Produit || feuille.ecritureEnCours) return
-        choixPhoto++
+        choixPhoto = choix
         changerFeuille { it.copy(photoEnCours = true, messagePhoto = null) }
     }
 
-    private fun choisirPhoto(octets: ByteArray) {
-        if (photos == null || _etat.value.feuille?.photoEnCours != true) return
-        val numero = ++choixPhoto
+    private fun choisirPhoto(choix: String, octets: ByteArray) {
+        if (photos == null || choix != choixPhoto) return
         portee.launch {
             val jpeg = photos.preparer(octets)
-            if (numero != choixPhoto) return@launch
+            if (choix != choixPhoto) return@launch
+            choixPhoto = null
             changerFeuille {
                 if (jpeg == null) {
                     it.copy(photoEnCours = false, messagePhoto = PHOTO_ILLISIBLE)
                 } else {
-                    it.copy(photoEnCours = false, photoNouvelle = PhotoNouvelle(jpeg, off = false))
+                    it.copy(photoEnCours = false, photoNouvelle = PhotoNouvelle(choix, jpeg, off = false))
                 }
             }
         }
@@ -243,7 +243,9 @@ class CarnetPresenter internal constructor(
         portee.launch {
             val jpeg = image.await() ?: return@launch
             if (imageOff !== image) return@launch
-            changerFeuille { if (it.photoNouvelle == null) it.copy(photoNouvelle = PhotoNouvelle(jpeg, off = true)) else it }
+            changerFeuille {
+                if (it.photoNouvelle == null) it.copy(photoNouvelle = PhotoNouvelle(adresse, jpeg, off = true)) else it
+            }
         }
     }
 
@@ -391,7 +393,6 @@ class CarnetPresenter internal constructor(
     /** FPR-12 : la fiche fermée sans enregistrer laisse voir l'écran d'où elle a été ouverte. */
     private fun quitter(feuille: Feuille) {
         if (feuille.retour == Retour.Scan) filtre.retourSurLeScan()
-        choixPhoto++
         imageOff?.cancel()
         imageOff = null
         _etat.update { it.copy(feuille = null) }

@@ -65,6 +65,12 @@ appId: ${APP_ID}
 - assertVisible:
     id: fiche.odbl
 - takeScreenshot: build/ios/maestro/captures/04-produit-scanne
+# L'encart et la photo poussent la note sous le bouton du bas : la fiche défile d'abord.
+- scrollUntilVisible:
+    element:
+      id: fiche.note-super
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: fiche.note-super
 - tapOn:

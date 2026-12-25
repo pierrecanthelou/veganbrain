@@ -184,6 +184,8 @@ final class AccessibiliteUITests: XCTestCase {
         // Resté d'un run interrompu, le produit d'essai serait déjà dans le carnet.
         if valider.waitForExistence(timeout: 10) {
             XCTAssertEqual(app.staticTexts["fiche.encart"].label, "Trouvé dans Open Food Facts, vérifiez", "SCN-07 : encart du produit trouvé")
+            // FPR-09 : l'image du faux OFF arrive après la fiche.
+            XCTAssertTrue(app.staticTexts["fiche.mention-photo"].waitForExistence(timeout: 10), "FPR-09 : mention de l'image d'OFF")
             try auditer(app, ecran: "produit scanné")
             toucher(valider)
             toucher(app.buttons["produits.ajouter"])
@@ -196,6 +198,27 @@ final class AccessibiliteUITests: XCTestCase {
         toucher(app.buttons["confirmation.supprimer"])
         // Le produit n'existe plus : « Déjà dans le carnet » laisse place à la liste.
         XCTAssertTrue(app.buttons["produits.ajouter"].waitForExistence(timeout: 10), "Après la suppression, retour à la liste")
+    }
+
+    /// FPR-10 : la fiche avec une photo prise, dessinée par le build de test. Sans photo, la fiche est auditée par
+    /// testLesFichesEtLaBoitePassentLAudit. Rien n'est enregistré.
+    @MainActor
+    func testLaFicheAvecPhotoPasseLAudit() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-voileOpaque"]
+        app.launch()
+        toucher(app.buttons["produits.ajouter"])
+        toucher(app.buttons["scan.saisir-nom"])
+        XCTAssertTrue(app.buttons["fiche.photo-choisir"].waitForExistence(timeout: 10), "FPR-10 : « Choisir » absent sans photo")
+        toucher(app.buttons["fiche.photo-prendre"])
+        let changer = app.buttons["fiche.photo-changer"]
+        XCTAssertTrue(changer.waitForExistence(timeout: 15), "FPR-10 : la photo prise ne s'affiche pas")
+        XCTAssertFalse(app.buttons["fiche.photo-prendre"].exists, "FPR-10 : la zone en pointillés doit laisser place à la photo")
+        XCTAssertFalse(app.staticTexts["fiche.mention-photo"].exists, "FPR-09 : pas de mention sur une photo prise")
+        try auditer(app, ecran: "fiche avec photo")
+        toucher(app.buttons["fiche.fermer"])
+        toucher(app.buttons["abandon.abandonner"])
+        toucher(app.buttons["scan.fermer"])
     }
 
     /// Le scanner simulé : le code tapé, puis « Lire ».

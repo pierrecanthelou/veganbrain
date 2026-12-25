@@ -68,7 +68,7 @@ class PhotoPresenterTest {
         laisserFaire()
     }
 
-    private fun TestScope.choisir(octets: ByteArray) = faire(CarnetIntention.AttendrePhoto, CarnetIntention.ChoisirPhoto(octets))
+    private fun TestScope.choisir(octets: ByteArray) = faire(CarnetIntention.AttendrePhoto("a"), CarnetIntention.ChoisirPhoto("a", octets))
 
     private fun TestScope.nouveau(nom: String = "Tofu fumé") =
         faire(CarnetIntention.Ajouter(Entite.Produit), CarnetIntention.ChangerNom(nom))
@@ -115,24 +115,37 @@ class PhotoPresenterTest {
     @Test
     fun laFicheAttendLaPhotoPourSEnregistrer() = essai {
         nouveau()
-        faire(CarnetIntention.AttendrePhoto)
+        faire(CarnetIntention.AttendrePhoto("a"))
         assertFalse(feuille.valide)
         faire(CarnetIntention.Fermer)
         assertEquals(TypeBoite.Abandon, feuille.boite?.type, "FPR-11")
-        faire(CarnetIntention.FermerBoite, CarnetIntention.ChoisirPhoto(jpegDeTest(1)))
+        faire(CarnetIntention.FermerBoite, CarnetIntention.ChoisirPhoto("a", jpegDeTest(1)))
         assertTrue(feuille.valide)
+    }
+
+    @Test
+    fun laDerniereChoisieGagneMemeSiLaPremiereArriveApres() = essai {
+        nouveau()
+        faire(CarnetIntention.AttendrePhoto("a"), CarnetIntention.AttendrePhoto("b"))
+        faire(CarnetIntention.ChoisirPhoto("a", jpegDeTest(1)))
+        assertFalse(feuille.valide, "la seconde est encore attendue")
+        faire(CarnetIntention.ChoisirPhoto("b", jpegDeTest(2)))
+        assertContentEquals(jpegDeTest(2), feuille.photoNouvelle?.jpeg)
+        assertTrue(feuille.valide)
+        faire(CarnetIntention.ChoisirPhoto("a", jpegDeTest(1)))
+        assertContentEquals(jpegDeTest(2), feuille.photoNouvelle?.jpeg)
     }
 
     @Test
     fun unePhotoTardiveNArrivePasSurUneAutreFiche() = essai {
         nouveau()
-        faire(CarnetIntention.AttendrePhoto, CarnetIntention.Fermer, CarnetIntention.Confirmer)
+        faire(CarnetIntention.AttendrePhoto("a"), CarnetIntention.Fermer, CarnetIntention.Confirmer)
         nouveau("Seitan")
-        faire(CarnetIntention.ChoisirPhoto(jpegDeTest(1)))
+        faire(CarnetIntention.ChoisirPhoto("a", jpegDeTest(1)))
         assertFalse(feuille.aUnePhoto)
         // Même chose quand la réduction finit après la fermeture.
         listOf(
-            CarnetIntention.AttendrePhoto, CarnetIntention.ChoisirPhoto(jpegDeTest(1)), CarnetIntention.Fermer,
+            CarnetIntention.AttendrePhoto("a"), CarnetIntention.ChoisirPhoto("a", jpegDeTest(1)), CarnetIntention.Fermer,
             CarnetIntention.Confirmer, CarnetIntention.Ajouter(Entite.Produit),
         ).forEach(presenter::envoyer)
         laisserFaire()
@@ -199,6 +212,18 @@ class PhotoPresenterTest {
         laisserFaire(2_000)
         assertFalse(feuille.aUnePhoto)
         assertEquals(emptyList(), etat.produits)
+    }
+
+    /** Le produit ajouté reçoit son image, pas la fiche ouverte entre-temps. */
+    @Test
+    fun fpr09LImageDOffDUnProduitAjouteNArrivePasSurLaFicheSuivante() = essai {
+        attenteImage = 1_000
+        scanner()
+        faire(CarnetIntention.Valider)
+        nouveau("Seitan")
+        laisserFaire(2_000)
+        assertFalse(feuille.aUnePhoto)
+        assertContentEquals(jpegDeTest(OFF), photoDuCarnet())
     }
 
     /** Un fichier à la place du dossier des photos : l'écriture échoue, la fiche est gardée et l'échec se dit. */
