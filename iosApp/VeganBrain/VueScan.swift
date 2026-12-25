@@ -282,7 +282,10 @@ private struct FeuilleSaisieCode: View {
                 .foregroundStyle(palette.encre)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            TextField("Code-barres", text: texte, prompt: Text(verbatim: "8 ou 13 chiffres"))
+            // Axe vertical : rempli, un champ d'une ligne est signalé coupé en grande taille de texte (run
+            // 51689264751) ; le nom de la fiche, passé à l'axe vertical, ne l'est plus. Le pavé numérique n'a pas de Retour.
+            TextField("Code-barres", text: texte, prompt: Text(verbatim: "8 ou 13 chiffres"), axis: .vertical)
+                .lineLimit(1...3)
                 .keyboardType(.numberPad)
                 .focused($focus)
                 .padding(.horizontal, 14)

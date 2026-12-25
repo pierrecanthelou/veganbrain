@@ -236,8 +236,14 @@ final class AccessibiliteUITests: XCTestCase {
         }
     }
 
+    /// La capture de l'écran audité reste dans le rapport si le test échoue : l'audit ne dit pas ce qu'il a vu
+    /// (« Contrast failed » et « Potentially inaccessible text » sans élément au run 51689264751).
     @MainActor
     private func auditerUneFois(_ app: XCUIApplication, ecran: String) throws {
+        let capture = XCTAttachment(screenshot: app.screenshot())
+        capture.name = "audit \(ecran)"
+        capture.lifetime = .deleteOnSuccess
+        add(capture)
         try app.performAccessibilityAudit(for: .all) { probleme in
             let element = probleme.element.map { "« \($0.label) » (\($0.identifier))" } ?? "aucun élément"
             XCTFail("AUDIT-PROBLEME \(ecran) : type \(probleme.auditType.rawValue) sur \(element) : \(probleme.compactDescription) ; \(probleme.detailedDescription)")

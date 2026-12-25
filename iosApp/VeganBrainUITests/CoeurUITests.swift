@@ -120,15 +120,17 @@ final class CoeurUITests: XCTestCase {
         app.launch()
 
         nouveauProduit(app)
-        let nom = champ("fiche.nom", app)
-        XCTAssertTrue(nom.waitForExistence(timeout: delai), "La fiche « Nouveau produit » ne s'ouvre pas")
-        let depart = nom.frame.minY
+        // Repère : un bouton de note. Sorti de l'écran, le champ du nom, à plusieurs lignes depuis le run
+        // 51689264751, n'a plus de cadre (`minY` infini) ; un bouton garde le sien.
+        let repere = app.buttons["fiche.note-bon"]
+        XCTAssertTrue(repere.waitForExistence(timeout: delai), "La fiche « Nouveau produit » ne s'ouvre pas")
+        let depart = repere.frame.minY
         app.swipeUp()
-        let defile = nom.frame.minY
+        let defile = repere.frame.minY
         XCTAssertLessThan(defile, depart - 200, "La fiche doit avoir défilé d'au moins 200 points")
         glisser(depuis: centre(app), de: 150)
-        XCTAssertFalse(nom.waitForNonExistence(timeout: 2), "Remonter dans la fiche ne doit pas la fermer")
-        XCTAssertGreaterThan(nom.frame.minY, defile, "La fiche doit défiler sous le doigt")
+        XCTAssertFalse(repere.waitForNonExistence(timeout: 2), "Remonter dans la fiche ne doit pas la fermer")
+        XCTAssertGreaterThan(repere.frame.minY, defile, "La fiche doit défiler sous le doigt")
     }
 
     /// LIS-09 : le « + » des produits ouvre le scan ; « Saisir le nom à la main » ouvre « Nouveau produit » (SCN-11).
