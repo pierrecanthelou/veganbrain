@@ -3,6 +3,9 @@
 # serveur (docs/criteres.md:32-34) : 2000000000008 y est trouvé, 2000000000022 reste sans réponse, tout autre
 # code est inconnu. LIS-04, LIS-09, SCN-04, SCN-05, SCN-07 à SCN-09, SCN-11 à SCN-13, SCN-15, SCN-16, ERR-01,
 # FPR-08, FPR-12, FPR-13.
+# Chaque écran du scan est capturé dans build/ios/maestro/captures (artefact rapports-tests-ios du job macOS), à
+# relire avant la fusion. Le chemin part de la racine du dépôt ; si Maestro le prend sous --test-output-dir, les
+# captures restent dans build/ios/maestro, que l'artefact emporte aussi.
 appId: ${APP_ID}
 ---
 - launchApp:
@@ -13,6 +16,9 @@ appId: ${APP_ID}
 # SCN-16 : saisie du code, puis code inconnu d'OFF (SCN-08, ERR-01), saisi à la main avec son code gardé.
 - tapOn:
     id: produits.ajouter
+- assertVisible:
+    id: scan.saisir-code
+- takeScreenshot: build/ios/maestro/captures/01-identifier-un-produit
 - tapOn:
     id: scan.saisir-code
 - tapOn:
@@ -22,6 +28,7 @@ appId: ${APP_ID}
 - assertVisible:
     id: saisie-code.valider
     enabled: false
+- takeScreenshot: build/ios/maestro/captures/02-saisie-du-code-refusee
 - tapOn:
     id: saisie-code.annuler
 - tapOn:
@@ -32,6 +39,7 @@ appId: ${APP_ID}
 - tapOn:
     id: saisie-code.valider
 - assertVisible: "Le produit n'a pas pu être identifié"
+- takeScreenshot: build/ios/maestro/captures/03-erreur
 - tapOn:
     id: erreur.saisir
 - assertVisible: "Nouveau produit"
@@ -54,11 +62,13 @@ appId: ${APP_ID}
 - assertVisible: "Trouvé dans Open Food Facts, vérifiez"
 - assertVisible:
     id: fiche.odbl
+- takeScreenshot: build/ios/maestro/captures/04-produit-scanne
 - tapOn:
     id: fiche.note-super
 - tapOn:
     id: fiche.valider
 - assertVisible: ".*Tofu fum.*Super.*"
+- takeScreenshot: build/ios/maestro/captures/05-liste-apres-ajout
 
 # SCN-04, SCN-05 : le même code retrouvé dans le carnet ; la fiche garde le lien (FPR-13), et sa fermeture
 # ramène à « Déjà dans le carnet » (FPR-12) ; « Fermer » ramène à la liste.
@@ -72,6 +82,7 @@ appId: ${APP_ID}
 - assertVisible: "Déjà dans le carnet"
 - assertVisible:
     id: deja.note
+- takeScreenshot: build/ios/maestro/captures/06-deja-dans-le-carnet
 - tapOn:
     id: deja.voir
 - assertVisible:
@@ -94,6 +105,7 @@ appId: ${APP_ID}
 - tapOn:
     id: scan.simule-lire
 - assertVisible: "Open Food Facts n'a pas pu être consulté.*"
+- takeScreenshot: build/ios/maestro/captures/07-sans-reponse
 - tapOn:
     id: fiche.valider
 - assertVisible: ".*Produit à compléter.*"
@@ -124,3 +136,4 @@ appId: ${APP_ID}
     id: scan.reglages
 - assertVisible:
     id: scan.saisir-code
+- takeScreenshot: build/ios/maestro/captures/08-camera-refusee

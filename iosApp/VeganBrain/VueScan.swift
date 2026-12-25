@@ -213,6 +213,9 @@ private struct VueCamera: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(palette.surface, in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(palette.bordure, lineWidth: 1))
+        // Sans `.contain`, l'identifiant de la pile passait à chaque enfant et écrasait `scan.reglages` (flux Maestro
+        // scan, run 51689264751).
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("scan.camera-refusee")
     }
 }
