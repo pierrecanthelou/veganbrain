@@ -219,6 +219,7 @@ final class AccessibiliteUITests: XCTestCase {
         // L'audit agrandit le texte puis le remet à sa taille : le champ doit retrouver sa hauteur. Resté grand, il
         // poussait la note sous le bouton du bas, où l'audit la disait sans contraste (run 51828542878).
         let nom = app.descendants(matching: .any)["fiche.nom"].firstMatch
+        XCTAssertTrue(nom.waitForExistence(timeout: 10), "Le champ du nom est introuvable")
         let hauteur = nom.frame.height
         try auditer(app, ecran: "fiche avec photo")
         XCTAssertEqual(nom.frame.height, hauteur, accuracy: 1, "Après un changement de taille du texte, le champ garde sa grande hauteur")
