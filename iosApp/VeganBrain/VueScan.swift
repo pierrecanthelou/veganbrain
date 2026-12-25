@@ -327,7 +327,7 @@ private struct FeuilleSaisieCode: View {
 
 // MARK: - Déjà dans le carnet
 
-/// SCN-04 à SCN-06 : nom, « marque · catégorie », la note avec son libellé (ou « À noter ») et l'avis.
+/// SCN-04 à SCN-06 : photo, nom, « marque · catégorie », la note avec son libellé (ou « À noter ») et l'avis.
 private struct VueDejaDansLeCarnet: View {
     let deja: EcranScanDejaDansLeCarnet
     let palette: Palette
@@ -358,14 +358,20 @@ private struct VueDejaDansLeCarnet: View {
 
     private var carte: some View {
         VStack(alignment: .leading, spacing: Jetons.Espacements.space2) {
-            Text(verbatim: deja.nom)
-                .font(.headline)
-                .foregroundStyle(palette.encre)
-                .accessibilityIdentifier("deja.nom")
-            if let sousTitre = deja.sousTitre {
-                Text(verbatim: sousTitre)
-                    .font(.subheadline)
-                    .foregroundStyle(palette.encreDouce)
+            HStack(spacing: 12) {
+                VignetteProduit(chemin: deja.photo, palette: palette)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: deja.nom)
+                        .font(.headline)
+                        .foregroundStyle(palette.encre)
+                        .accessibilityIdentifier("deja.nom")
+                    if let sousTitre = deja.sousTitre {
+                        Text(verbatim: sousTitre)
+                            .font(.subheadline)
+                            .foregroundStyle(palette.encreDouce)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
             }
             // La note garde son libellé : le résultat de scan sert de légende (README, Principes).
             HStack(spacing: 6) {

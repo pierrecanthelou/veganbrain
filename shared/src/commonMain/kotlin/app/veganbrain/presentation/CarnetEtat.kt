@@ -4,17 +4,22 @@ import app.veganbrain.domaine.CodeBarres
 import app.veganbrain.domaine.Entite
 import app.veganbrain.domaine.Listes
 import app.veganbrain.domaine.Note
+import app.veganbrain.domaine.Photo
 import app.veganbrain.domaine.Source
 import app.veganbrain.domaine.TypeSource
 import app.veganbrain.donnees.CodeLiaison
 
-/** Une ligne de liste (LIS-01, LIS-05). `source` n'est là que pour une recette. */
+/**
+ * Une ligne de liste (LIS-01, LIS-05). `source` n'est là que pour une recette, `photo` que pour un produit : le chemin de
+ * son fichier, absent tant qu'elle n'est pas sur ce téléphone.
+ */
 data class LigneListe(
     val id: String,
     val nom: String,
     val sousTitre: String?,
     val note: Note?,
     val source: TypeSource?,
+    val photo: String? = null,
 ) {
     /** Nom accessible de la pastille (LIS-02, LIS-03). */
     val libelleNote: String get() = note?.libelle ?: Listes.A_NOTER
@@ -50,9 +55,19 @@ enum class Origine { Main, OffTrouve, OffSansReponse }
 /** L'écran que la fiche retrouve en se fermant (FPR-12). */
 enum class Retour { Liste, Scan, DejaDansLeCarnet }
 
+/** La photo enregistrée d'un produit. `chemin` : son fichier, absent tant qu'elle n'est pas sur ce téléphone. */
+data class PhotoFiche(val photo: Photo, val chemin: String?)
+
+/**
+ * Une photo pas encore enregistrée, déjà réduite : prise ou choisie, ou venue d'Open Food Facts (`off`). `cle` change
+ * avec l'image.
+ */
+class PhotoNouvelle(val cle: String, val jpeg: ByteArray, val off: Boolean)
+
 /**
  * La fiche ouverte, ou une fiche nouvelle si `id` est absent. `codeBarres` : celui du produit, ou celui que garde une
  * fiche nouvelle venue du scan (SCN-07, SCN-09, ERR-01). `donneesOff` : produit déjà prérempli par OFF (FPR-13).
+ * `photoNouvelle` passe devant `photo`. `photoEnCours` : une photo prise ou choisie est en cours de réduction.
  */
 data class Feuille(
     val entite: Entite,
@@ -63,6 +78,11 @@ data class Feuille(
     val codeBarres: String? = null,
     val origine: Origine = Origine.Main,
     val donneesOff: Boolean = false,
+    val photo: PhotoFiche? = null,
+    val photoNouvelle: PhotoNouvelle? = null,
+    val photoEnCours: Boolean = false,
+    /** L'image prise ou choisie n'a pas pu être lue. */
+    val messagePhoto: String? = null,
     internal val retour: Retour = Retour.Liste,
     internal val ecritureEnCours: Boolean = false,
 ) {
@@ -97,11 +117,18 @@ data class Feuille(
     /** SUP-06 : une fiche nouvelle n'a pas de « Supprimer ». */
     val peutSupprimer: Boolean get() = id != null
 
-    val modifiee: Boolean get() = saisie != ouverture
+    val aUnePhoto: Boolean get() = photo != null || photoNouvelle != null
+
+    /** FPR-09 : suit l'image d'Open Food Facts tant qu'elle reste. */
+    val mentionPhoto: String?
+        get() = "Photo Open Food Facts, CC BY-SA".takeIf { photoNouvelle?.off ?: photo?.photo?.off ?: false }
+
+    /** FPR-11 : l'image d'OFF fait partie du préremplissage, une photo prise ou choisie est une modification. */
+    val modifiee: Boolean get() = saisie != ouverture || photoEnCours || photoNouvelle?.off == false
 
     /** FPR-06 (un produit déjà sans nom à l'ouverture s'enregistre ainsi) et RCT-02. */
     val valide: Boolean
-        get() = when (entite) {
+        get() = !photoEnCours && when (entite) {
             Entite.Produit -> saisie.nom.isNotBlank() || origine == Origine.OffSansReponse ||
                 (id != null && ouverture.nom.isBlank())
             Entite.Recette -> saisie.nom.isNotBlank() && saisie.source != null && saisie.note != null
@@ -140,6 +167,7 @@ sealed interface EcranScan {
         val sousTitre: String?,
         val note: Note?,
         val avis: String,
+        val photo: String? = null,
     ) : EcranScan {
         val libelleNote: String get() = note?.libelle ?: Listes.A_NOTER
     }
@@ -184,6 +212,18 @@ sealed interface CarnetIntention {
     data class ChangerAjustements(val texte: String) : CarnetIntention
     data class ChoisirNote(val note: Note) : CarnetIntention
     data class ChoisirSource(val type: TypeSource) : CarnetIntention
+
+    /**
+     * Une photo vient d'être prise ou choisie, et le téléphone la charge : la fiche attend [ChoisirPhoto] pour
+     * s'enregistrer. `choix` désigne cette photo, différent à chaque fois.
+     */
+    data class AttendrePhoto(val choix: String) : CarnetIntention
+
+    /**
+     * La photo attendue, telle que le téléphone la donne, vide s'il n'a pas pu la charger (FPR-10). Ignorée si une
+     * autre a été choisie depuis, ou si la fiche s'est fermée.
+     */
+    class ChoisirPhoto(val choix: String, val octets: ByteArray) : CarnetIntention
     data object Valider : CarnetIntention
 
     /** « Fermer », geste retour d'Android ou feuille glissée vers le bas. */

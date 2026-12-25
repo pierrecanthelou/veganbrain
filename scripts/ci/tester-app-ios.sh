@@ -31,6 +31,7 @@ xcodebuild \
     -scheme VeganBrain \
     -configuration Debug \
     -destination "id=$udid" \
+    -destination-timeout 180 \
     -derivedDataPath "$sortie/derived" \
     -parallel-testing-enabled NO \
     -resultBundlePath "$sortie/$nom.xcresult" \

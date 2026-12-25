@@ -92,15 +92,18 @@ final class CoeurUITests: XCTestCase {
         app.launch()
         let note = app.buttons["fiche.note-bon"]
 
+        // Départ du contenu : le texte de la zone photo, assez haut pour glisser de 300 points sans sortir de l'écran.
+        let contenu = app.staticTexts["Aucune photo pour l'instant"]
+
         nouveauProduit(app)
         XCTAssertTrue(note.waitForExistence(timeout: delai), "La fiche « Nouveau produit » ne s'ouvre pas")
-        glisser(depuis: centre(note), de: 300)
+        glisser(depuis: centre(contenu), de: 300)
         XCTAssertTrue(note.waitForNonExistence(timeout: delai), "FPR-11 : sans modification, glisser le contenu ferme la fiche")
 
         // Ouverte depuis le scan, la fiche fermée ramène au scan.
         toucher(app.buttons["scan.saisir-nom"])
         toucher(note)
-        glisser(depuis: centre(note), de: 300)
+        glisser(depuis: centre(contenu), de: 300)
         toucher(app.buttons["abandon.continuer"])
         XCTAssertTrue(note.waitForExistence(timeout: delai), "FPR-11 : « Continuer » ramène à la fiche")
         XCTAssertTrue(note.isSelected, "FPR-11 : « Continuer » ne perd rien")

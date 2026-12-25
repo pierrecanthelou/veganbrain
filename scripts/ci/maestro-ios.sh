@@ -6,9 +6,10 @@
 # 1. L'app est réinstallée depuis build/ios/derived (le build des tests, ou celui du lancement si
 #    celui des tests a échoué), puis le flux technique du squelette
 #    (spikes/maestro/flows/onglets.yaml, le même fichier que sous Android, APP_ID=app.veganbrain.ios)
-#    le parcours de la tranche 1 (coeur.yaml, tâche 28) et celui du scan (scan.yaml, tâche 29, iOS seulement
-#    pour l'instant) tournent une fois. Leur rapport (build/ios/maestro/rapport.xml) est exigé par
-#    scripts/ci/resume-tests.py ios. La hiérarchie vue par Maestro est gardée (hierarchie-app.json) :
+#    le parcours de la tranche 1 (coeur.yaml, tâche 28), celui du scan (scan.yaml, tâche 29) et celui
+#    des photos (photos.yaml, tâche 30), ces deux-là sur iOS seulement pour l'instant, tournent une
+#    fois. Leur rapport (build/ios/maestro/rapport.xml) est exigé par scripts/ci/resume-tests.py ios.
+#    La hiérarchie vue par Maestro est gardée (hierarchie-app.json) :
 #    elle montre ce que `id:` et `selected` lisent sur iOS.
 # 2. Si SPIKE_MAESTRO vaut true (PR et lancement à la main, pas la nuit) : le banc iOS
 #    (spikes/maestro/banc-ios/) est construit, puis chaque flux de FLUX_SPIKE (noms de
@@ -65,13 +66,14 @@ maestro_ios() { maestro --device "$udid" "$@"; }
 app="build/ios/derived/Build/Products/Debug-iphonesimulator/VeganBrain.app"
 xcrun simctl install "$udid" "$app" || { echo "::error::App absente : $app"; exit 1; }
 
-echo "::group::Flux onglets, coeur et scan (exigés)"
+echo "::group::Flux onglets, coeur, scan et photos (exigés)"
 maestro_ios test --no-ansi \
     -e APP_ID=app.veganbrain.ios \
     --format JUNIT --output "$sortie/rapport.xml" \
     --test-output-dir "$sortie/app" \
-    spikes/maestro/flows/onglets.yaml spikes/maestro/flows/coeur.yaml spikes/maestro/flows/scan.yaml
-echo "Flux onglets, coeur et scan : code de sortie $?"
+    spikes/maestro/flows/onglets.yaml spikes/maestro/flows/coeur.yaml spikes/maestro/flows/scan.yaml \
+    spikes/maestro/flows/photos.yaml
+echo "Flux onglets, coeur, scan et photos : code de sortie $?"
 maestro_ios hierarchy > "$sortie/hierarchie-app.json" 2> "$sortie/hierarchie-app.err" ||
     echo "::warning::maestro hierarchy a échoué (voir hierarchie-app.err)"
 echo "::endgroup::"

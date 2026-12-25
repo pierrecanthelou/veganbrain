@@ -247,6 +247,7 @@ Sur Android, Maestro lit un `testTag` par le sélecteur `id:` quand la racine Co
 | `fiche.nom`, `fiche.avis` | Champs nom et avis | FPR-06, FPR-11, RCT-02 |
 | `fiche.marque`, `fiche.ajustements` | Champs « Marque » et « Nos ajustements » | FPR-03, FPR-11, RCT-05 |
 | `fiche.photo`, `fiche.photo-changer`, `fiche.photo-prendre`, `fiche.photo-choisir`, `fiche.mention-photo` | Photo, ses boutons, mention « Photo Open Food Facts, CC BY-SA » | FPR-09, FPR-10 |
+| `fiche.photo-message`, `fiche.photo-refus`, `fiche.photo-reglages` | Image illisible ; caméra refusée ou absente, et « Ouvrir les réglages » | FPR-10 |
 | `fiche.rappel-prevu`, `fiche.rappel-message`, `fiche.rappel-reglages` | Ligne « Rappel prévu », message « notifications refusées » et son lien | RAP-10, RAP-12 |
 | `fiche.lien-ligne` | Ligne d'un lien ; l'élément visé se choisit par son texte | LIE-01, LIE-05, LIE-07 |
 | `scan-connu.titre`, `scan-connu.note` | Titre et note (ou pastille À noter) de « Déjà dans le carnet » | SCN-04, SCN-06 |
