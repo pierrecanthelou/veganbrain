@@ -24,6 +24,8 @@ xcrun simctl boot "$udid" 2>/dev/null || true # déjà démarré : pas une erreu
 xcrun simctl bootstatus "$udid" -b
 
 # construire <configuration> [réglages passés à xcodebuild…]
+# -destination-timeout : 30 s par défaut (xcodebuild(1)). Sur une machine lente, le simulateur démarré restait
+# introuvable (« Unable to find a device matching the provided destination specifier », run 51770089007).
 construire() {
     local configuration="$1"
     shift
@@ -32,6 +34,7 @@ construire() {
         -scheme VeganBrain \
         -configuration "$configuration" \
         -destination "id=$udid" \
+        -destination-timeout 180 \
         -derivedDataPath "$sortie/derived" \
         "$@" \
         build
