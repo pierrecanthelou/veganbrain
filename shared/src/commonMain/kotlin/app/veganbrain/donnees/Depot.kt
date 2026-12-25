@@ -6,6 +6,7 @@ import app.cash.sqldelight.db.SqlDriver
 import app.veganbrain.domaine.Entite
 import app.veganbrain.domaine.Listes
 import app.veganbrain.domaine.Note
+import app.veganbrain.domaine.Photo
 import app.veganbrain.domaine.Produit
 import app.veganbrain.domaine.Recette
 import app.veganbrain.domaine.Source
@@ -31,8 +32,13 @@ import kotlin.uuid.Uuid
 /** Ce qui arrête la synchro jusqu'à une action extérieure (ERR-03). */
 internal enum class Arret { NonAutorise, ErreurApp }
 
-/** `refusees` : nom des fiches dont une modification a été refusée par le serveur (ERR-03). */
-internal data class EtatSynchro(val enAttente: Boolean, val arret: Arret?, val refusees: List<String>)
+/** `refusees`, `photosRefusees` : nom des fiches dont une modification, ou la photo, a été refusée par le serveur (ERR-03). */
+internal data class EtatSynchro(
+    val enAttente: Boolean,
+    val arret: Arret?,
+    val refusees: List<String>,
+    val photosRefusees: List<String> = emptyList(),
+)
 
 /** Une entrée de la file de préremplissage (SCN-14) : le produit visé, son code, l'instant de son entrée. */
 internal data class EntreePreremplissage(val produit: String, val code: String, val entree: Long)
@@ -70,6 +76,7 @@ internal class Depot(
             lieuAchat = champs.texte("lieu_achat"),
             codeBarres = champs.texte("code_barres"),
             donneesOff = (champs["off"] as? JsonPrimitive)?.booleanOrNull == true,
+            photo = photoAffichee(champs),
         )
     }
 
@@ -88,12 +95,17 @@ internal class Depot(
         requetes.nombreAEnvoyer().asFlow().mapToList(contexte),
         requetes.reglage(ARRET).asFlow().mapToList(contexte),
         requetes.refusees().asFlow().mapToList(contexte),
-    ) { nombre, arret, refusees ->
+        requetes.fileDePhotos().asFlow().mapToList(contexte),
+    ) { nombre, arret, refusees, photos ->
         EtatSynchro(
             enAttente = nombre.single() > 0,
             arret = arret.singleOrNull()?.let(::lireArret),
             // Une fois par fiche, par sa première ligne : celle d'une création porte le nom, même après suppression.
             refusees = refusees.distinctBy { it.fiche }.map { nomDe(it.fiche, it.entite, it.champs) }.distinct(),
+            // Une création refusée a déjà son message, qui vaut pour toute la fiche.
+            photosRefusees = photos.filter { it.refusee != 0L }
+                .filter { photo -> refusees.none { it.fiche == photo.fiche && porteLaCreation(it.champs) } }
+                .map { nomDe(it.fiche, Entite.Produit.code, "{}") }.distinct(),
         )
     }
 
@@ -167,6 +179,60 @@ internal class Depot(
     /** L'identifiant de ce téléphone, tiré une fois : celui de ses HLC, que la liaison donne au serveur (SYN-18). */
     suspend fun identifiantDAppareil(): String = withContext(contexte) { base.transactionWithResult { appareil() } }
 
+    // --- Photos (SYN-12) ---
+
+    /** L'HLC d'une photo, prise avant sa ligne en base : elle nomme son fichier. */
+    suspend fun nouvelleHlc(): String = withContext(contexte) { base.transactionWithResult { avancerHlc() } }
+
+    /**
+     * Met une photo en file, à la place de celle qui attendait. Faux si le produit n'est plus là, ou si l'image d'OFF
+     * trouve une photo sur la fiche, même pas encore envoyée (SCN-14).
+     */
+    suspend fun mettrePhotoEnFile(photo: Photo): Boolean = withContext(contexte) {
+        base.transactionWithResult {
+            val fiche = photo.fiche
+            if (!estPresente(fiche) || (photo.off && aUnePhoto(fiche))) return@transactionWithResult false
+            val creationRefusee = requetes.refuseesDeLaFiche(fiche).executeAsList().any(::porteLaCreation)
+            requetes.mettrePhotoEnFile(fiche, photo.cle, if (creationRefusee) 1 else 0)
+            true
+        }
+    }
+
+    suspend fun sansPhoto(fiche: String): Boolean = withContext(contexte) {
+        base.transactionWithResult { estPresente(fiche) && !aUnePhoto(fiche) }
+    }
+
+    /** La prochaine photo à envoyer. La création de sa fiche part avant elle : sinon le serveur la refuserait. */
+    suspend fun photoAEnvoyer(): Photo? = withContext(contexte) {
+        requetes.fileDePhotos().executeAsList()
+            .firstOrNull { it.refusee == 0L && requetes.lignesDeLaFiche(it.fiche).executeAsList().none(::porteLaCreation) }
+            ?.let { Photo(it.cle) }
+    }
+
+    /** L'envoi a réussi : `enPlace` est la valeur que le serveur a gardée, cette photo ou une autre qui la bat. */
+    suspend fun accuserPhoto(photo: Photo, enPlace: JsonObject, heure: Long): Unit = withContext(contexte) {
+        base.transaction {
+            requetes.retirerPhotoDeLaFile(photo.cle)
+            lirePhoto(enPlace)?.let { poser(Entite.Produit.code, photo.fiche, PHOTO, enPlace, it.hlc) }
+            noterHeure(heure)
+        }
+    }
+
+    /** Refusée par le serveur : gardée, plus envoyée (ERR-03). */
+    suspend fun mettrePhotoDeCote(photo: Photo): Unit = withContext(contexte) { requetes.mettrePhotoDeCote(photo.cle) }
+
+    /** Son fichier a disparu du téléphone : il n'y a plus rien à envoyer. */
+    suspend fun oublierPhoto(photo: Photo): Unit = withContext(contexte) { requetes.retirerPhotoDeLaFile(photo.cle) }
+
+    /** Les photos que le serveur a posées sur les fiches. */
+    suspend fun photosDesFiches(): List<Photo> = withContext(contexte) {
+        requetes.photosDesFiches().executeAsList().mapNotNull { lirePhoto(Json.parseToJsonElement(it)) }
+    }
+
+    suspend fun photosEnFile(): List<Photo> = withContext(contexte) {
+        requetes.fileDePhotos().executeAsList().map { Photo(it.cle) }
+    }
+
     // --- Côté synchro ---
 
     suspend fun lot(): List<LigneEnvoi> = withContext(contexte) {
@@ -189,7 +255,12 @@ internal class Depot(
     suspend fun mettreDeCote(id: String): Unit = withContext(contexte) {
         base.transaction {
             val ligne = requetes.ligneDeLaFile(id).executeAsOneOrNull() ?: return@transaction
-            if (porteLaCreation(ligne.champs)) requetes.mettreLaFicheDeCote(ligne.fiche) else requetes.mettreDeCote(id)
+            if (porteLaCreation(ligne.champs)) {
+                requetes.mettreLaFicheDeCote(ligne.fiche)
+                requetes.mettreLaPhotoDeLaFicheDeCote(ligne.fiche)
+            } else {
+                requetes.mettreDeCote(id)
+            }
         }
     }
 
@@ -220,26 +291,36 @@ internal class Depot(
     // --- Dans une transaction ---
 
     private fun ecrire(entite: String, id: String, champs: Map<String, JsonElement>) {
-        val horloge = maintenant() + (lire(ECART)?.toLong() ?: 0)
-        val hlc = Hlc.suivante(lire(HLC)?.let(Hlc::lire), horloge, appareil()).toString()
+        val hlc = avancerHlc()
         champs.forEach { (champ, valeur) -> poser(entite, id, champ, valeur, hlc) }
-        requetes.regler(HLC, hlc)
         val mutation = nouvelIdentifiant()
         requetes.ajouterALaFile(mutation, entite, id, hlc, JsonObject(champs).toString())
         if (requetes.refuseesDeLaFiche(id).executeAsList().any(::porteLaCreation)) requetes.mettreDeCote(mutation)
     }
 
+    private fun avancerHlc(): String {
+        val horloge = maintenant() + (lire(ECART)?.toLong() ?: 0)
+        return Hlc.suivante(lire(HLC)?.let(Hlc::lire), horloge, appareil()).toString().also { requetes.regler(HLC, it) }
+    }
+
+    private fun aUnePhoto(fiche: String): Boolean =
+        requetes.champEnPlace(fiche, PHOTO).executeAsOneOrNull() != null || requetes.photoEnFile(fiche).executeAsOneOrNull() != null
+
     private fun porteLaCreation(champs: String): Boolean = CREATION in Json.parseToJsonElement(champs).jsonObject
 
     /**
      * Fusion par champ : l'HLC la plus grande gagne (SYN-05, SYN-06). Une pierre tombale efface la fiche et
-     * rien n'y revient (SYN-08). La date de création se pose une fois (LIS-06).
+     * rien n'y revient (SYN-08). La date de création se pose une fois (LIS-06). La photo est arbitrée par le serveur :
+     * sa valeur est prise telle quelle (docs/contrat-synchro.md).
      */
     private fun poser(entite: String, id: String, champ: String, valeur: JsonElement, hlc: String) {
         if (requetes.champEnPlace(id, SUPPRIMEE).executeAsOneOrNull() != null) return
         val enPlace = requetes.champEnPlace(id, champ).executeAsOneOrNull()
-        if (enPlace != null && (champ == CREATION || hlc <= enPlace)) return
-        if (champ == SUPPRIMEE) requetes.effacerChamps(id)
+        if (enPlace != null && champ != PHOTO && (champ == CREATION || hlc <= enPlace)) return
+        if (champ == SUPPRIMEE) {
+            requetes.effacerChamps(id)
+            requetes.oublierLaPhotoDeLaFiche(id)
+        }
         requetes.creerFiche(id, entite)
         requetes.ecrireChamp(id, champ, valeur.toString(), hlc)
     }
@@ -265,7 +346,7 @@ internal class Depot(
     // --- Lecture ---
 
     private fun <T> fiches(entite: Entite, lire: (String, String, Map<String, JsonElement>) -> T): Flow<List<T>> =
-        requetes.champsDesFiches(entite.code).asFlow().mapToList(contexte).map { lignes ->
+        requetes.champsDesFiches(entite.code, entite.code).asFlow().mapToList(contexte).map { lignes ->
             lignes.groupBy { it.fiche }.map { (id, champs) ->
                 lire(
                     id,
@@ -274,6 +355,13 @@ internal class Depot(
                 )
             }
         }
+
+    /** Celle que le serveur gardera : une photo en attente s'affiche tout de suite, sauf une image d'OFF déjà battue. */
+    private fun photoAffichee(champs: Map<String, JsonElement>): Photo? {
+        val recue = lirePhoto(champs[PHOTO])
+        val locale = lirePhoto(champs[PHOTO_LOCALE]) ?: return recue
+        return if (recue == null || locale.bat(recue)) locale else recue
+    }
 
     private fun ligne(l: Outbox) = LigneEnvoi(l.id, l.entite, l.fiche, l.hlc, Json.parseToJsonElement(l.champs).jsonObject)
 
@@ -288,6 +376,10 @@ internal class Depot(
     private companion object {
         const val CREATION = "creation"
         const val SUPPRIMEE = "supprimee"
+        const val PHOTO = "photo"
+
+        // Pas un champ de la fiche : la photo en attente d'envoi, jointe par la requête `champsDesFiches`.
+        const val PHOTO_LOCALE = "photo_locale"
 
         // Clés de la table `reglage`.
         const val HLC = "hlc"
@@ -317,6 +409,9 @@ internal fun Source.enJson(): JsonObject = JsonObject(
         champs.forEach { (nom, texte) -> if (texte.isNotEmpty()) put(nom, JsonPrimitive(texte)) }
     },
 )
+
+private fun lirePhoto(valeur: JsonElement?): Photo? =
+    (valeur as? JsonObject)?.texte("cle")?.takeIf { it.isNotEmpty() }?.let(::Photo)
 
 private fun lireSource(valeur: JsonElement?): Source? {
     val bloc = valeur as? JsonObject ?: return null

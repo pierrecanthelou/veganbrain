@@ -3,12 +3,15 @@ package app.veganbrain.donnees
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -63,6 +66,9 @@ private data class Accuse(val acceptees: List<String>, val heure: Long)
 private data class Refus(val refusee: String)
 
 @Serializable
+private data class AccusePhoto(val photo: JsonObject, val heure: Long)
+
+@Serializable
 private data class Page(val changements: List<Changement>, val curseur: Long, val reste: Boolean, val heure: Long)
 
 internal fun clientHttp(moteur: HttpClientEngine) = HttpClient(moteur) {
@@ -71,11 +77,15 @@ internal fun clientHttp(moteur: HttpClientEngine) = HttpClient(moteur) {
     install(HttpTimeout) { requestTimeoutMillis = 30_000 }
 }
 
-/** Envoie la file puis reçoit les changements (SYN-11), selon docs/contrat-synchro.md. */
+/**
+ * Envoie la file puis reçoit les changements (SYN-11), selon docs/contrat-synchro.md. Les photos partent après les fiches,
+ * que le serveur doit connaître ; celles des autres téléphones arrivent après les changements qui les désignent (SYN-12).
+ */
 internal class Synchro(
     moteur: HttpClientEngine,
     private val depot: Depot,
     private val version: String,
+    private val photos: Photos? = null,
     private val acces: suspend () -> Acces?,
 ) {
     private class Fin(val issue: Issue) : Exception()
@@ -88,9 +98,11 @@ internal class Synchro(
         val acces = acces() ?: return Issue.SansAcces
         if (depot.arretPour(version) != null) return Issue.Arretee
         depot.reprendre()
-        try {
+        val issue = try {
             envoyer(acces)
+            photos?.let { envoyerPhotos(acces, it) }
             recevoir(acces)
+            photos?.let { recevoirPhotos(acces, it) }
             Issue.Reussie
         } catch (fin: Fin) {
             fin.issue
@@ -99,6 +111,8 @@ internal class Synchro(
         } catch (_: SerializationException) {
             Issue.Passagere // réponse 200 illisible : portail captif, réponse coupée
         }
+        photos?.nettoyer()
+        issue
     }
 
     private suspend fun envoyer(acces: Acces) {
@@ -125,6 +139,50 @@ internal class Synchro(
             depot.accuser(acceptees, accuse.heure)
         }
     }
+
+    private suspend fun envoyerPhotos(acces: Acces, photos: Photos) {
+        while (true) {
+            val photo = depot.photoAEnvoyer() ?: return
+            val jpeg = photos.lire(photo)
+            if (jpeg == null) {
+                depot.oublierPhoto(photo)
+                continue
+            }
+            val reponse = http.put("${acces.adresse}/photos/${photo.cle}") {
+                header(HttpHeaders.Authorization, "Bearer ${acces.jeton}")
+                contentType(ContentType.Image.JPEG)
+                timeout { requestTimeoutMillis = DELAI_PHOTO }
+                setBody(jpeg)
+            }
+            val corps = reponse.bodyAsText()
+            if (reponse.status.value == REFUS) {
+                if (json.decodeFromString<Refus>(corps).refusee != photo.fiche) arreter(Arret.ErreurApp)
+                depot.mettrePhotoDeCote(photo)
+                continue
+            }
+            exigerSucces(reponse, corps)
+            val accuse = json.decodeFromString<AccusePhoto>(corps)
+            depot.accuserPhoto(photo, accuse.photo, accuse.heure)
+        }
+    }
+
+    private suspend fun recevoirPhotos(acces: Acces, photos: Photos) {
+        photos.manquantes().forEach { photo ->
+            val reponse = http.get("${acces.adresse}/photos/${photo.cle}") {
+                header(HttpHeaders.Authorization, "Bearer ${acces.jeton}")
+                timeout { requestTimeoutMillis = DELAI_PHOTO }
+            }
+            // Remplacée ou supprimée entre-temps : le prochain pull le dira.
+            if (reponse.status.value == ABSENTE) return@forEach
+            if (reponse.status.value != 200) exigerSucces(reponse, reponse.bodyAsText())
+            val jpeg = reponse.bodyAsBytes()
+            if (!estJpeg(jpeg)) throw Fin(Issue.Passagere) // portail captif
+            photos.ranger(photo, jpeg)
+        }
+    }
+
+    private fun estJpeg(octets: ByteArray) =
+        octets.size > 3 && octets[0] == 0xFF.toByte() && octets[1] == 0xD8.toByte() && octets[2] == 0xFF.toByte()
 
     private suspend fun recevoir(acces: Acces) {
         while (true) {
@@ -164,6 +222,10 @@ internal class Synchro(
     private companion object {
         const val PAGE = 100
         const val REFUS = 422
+        const val ABSENTE = 404
+
+        // 2 Mo au plus (SYN-16) : 120 s laissent passer une connexion lente, à 17 ko/s.
+        const val DELAI_PHOTO = 120_000L
 
         // Page d'erreur de Cloudflare, pas une réponse du Worker. Le statut HTTP de l'erreur 1103 n'est pas
         // vérifié : on lit donc son code dans la page, hors du JSON du Worker.

@@ -5,9 +5,12 @@ import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
+import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.URLProtocol
+import io.ktor.http.parseUrl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -28,6 +31,9 @@ sealed interface ReponseOff {
 /** Ce que le scan demande à Open Food Facts ; le build de test y branche un faux serveur (docs/criteres.md:34). */
 interface SourceOff {
     suspend fun lire(code: String): ReponseOff
+
+    /** L'image à cette adresse, celle de [ProduitOff.image] ; nulle si elle ne vient pas. */
+    suspend fun image(adresse: String): ByteArray? = null
 }
 
 /**
@@ -60,6 +66,22 @@ internal class OpenFoodFacts(
         }
     }
 
+    /** Seulement chez OFF, en https. Hors de la limite de 15 par minute, qui porte sur la lecture d'un produit. */
+    override suspend fun image(adresse: String): ByteArray? {
+        val url = parseUrl(adresse) ?: return null
+        if (url.protocol != URLProtocol.HTTPS || !(url.host == DOMAINE || url.host.endsWith(".$DOMAINE"))) return null
+        return try {
+            withTimeoutOrNull(DELAI) {
+                val reponse = client.get(url) { header(HttpHeaders.UserAgent, userAgent) }
+                if (reponse.status == HttpStatusCode.OK) reponse.bodyAsBytes() else null
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     private suspend fun interroger(code: String): ReponseOff {
         val reponse = client.get("$adresse/api/v3/product/$code.json") {
             parameter("fields", ProduitOff.CHAMPS.joinToString(","))
@@ -88,6 +110,7 @@ internal class OpenFoodFacts(
 
     companion object {
         const val ADRESSE = "https://world.openfoodfacts.org"
+        private const val DOMAINE = "openfoodfacts.org"
         private const val DELAI = 5_000L
         private const val MINUTE = 60_000L
         private const val PAR_MINUTE = 15

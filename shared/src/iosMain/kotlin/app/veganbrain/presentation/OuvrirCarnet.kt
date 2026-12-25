@@ -4,7 +4,10 @@ import app.cash.sqldelight.driver.native.NativeSqliteDriver
 import app.veganbrain.donnees.CoffreIos
 import app.veganbrain.donnees.Depot
 import app.veganbrain.donnees.FauxOff
+import app.veganbrain.donnees.FichiersPhotos
+import app.veganbrain.donnees.LecteurImageIos
 import app.veganbrain.donnees.OpenFoodFacts
+import app.veganbrain.donnees.Photos
 import app.veganbrain.donnees.Serveur
 import app.veganbrain.donnees.SourceOff
 import app.veganbrain.donnees.Telephone
@@ -35,18 +38,21 @@ fun ouvrirCarnet(fauxOff: Boolean): CarnetPresenter {
     val nomDeVersion = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String
     val off: SourceOff =
         if (fauxOff) FauxOff() else OpenFoodFacts(Darwin.create(), OpenFoodFacts.ADRESSE, nomDeVersion.orEmpty())
-    val telephone =
-        Telephone(Darwin.create(), depot, CoffreIos(), Serveur.ADRESSE, version.orEmpty(), Dispatchers.Default, portee, off)
+    val photos = Photos(depot, FichiersPhotos("${dossierDeLaBase()}/photos"), LecteurImageIos(), Dispatchers.Default)
+    val telephone = Telephone(
+        Darwin.create(), depot, CoffreIos(), Serveur.ADRESSE, version.orEmpty(), Dispatchers.Default, portee, off, photos,
+    )
     return CarnetPresenter(depot, portee, telephone, off).also { lancerLaSynchroSeule(it, portee) }
 }
 
 /**
  * Restaurée sur un autre téléphone, la base y apporterait le même identifiant d'appareil (SYN-05). Le carnet revient
- * du serveur. Posé sur le dossier, qui ne sert qu'à la base, et à chaque lancement : certaines opérations l'effacent
+ * du serveur. Posé sur le dossier, qui ne sert qu'à la base et aux photos, et à chaque lancement : certaines opérations l'effacent
  * (https://developer.apple.com/documentation/foundation/urlresourcekey/isexcludedfrombackupkey).
  */
 @OptIn(ExperimentalForeignApi::class)
 private fun exclureLaBaseDesSauvegardes() {
-    val dossier = DatabaseFileContext.databasePath(BASE, null).substringBeforeLast('/')
-    NSURL.fileURLWithPath(dossier, isDirectory = true).setResourceValue(true, NSURLIsExcludedFromBackupKey, null)
+    NSURL.fileURLWithPath(dossierDeLaBase(), isDirectory = true).setResourceValue(true, NSURLIsExcludedFromBackupKey, null)
 }
+
+private fun dossierDeLaBase(): String = DatabaseFileContext.databasePath(BASE, null).substringBeforeLast('/')
