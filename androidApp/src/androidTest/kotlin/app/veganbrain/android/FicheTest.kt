@@ -64,7 +64,7 @@ class FicheTest {
         toucher("produits.ligne")
         regle.onNodeWithTag("fiche.avis").performScrollTo().assertTextContains("À racheter.")
         toucher("fiche.supprimer")
-        regle.onNodeWithText("Tofu fumé. Sa note et votre avis", substring = true).assertExists()
+        regle.onNodeWithText("Tofu fumé. Sa note, votre avis et sa photo", substring = true).assertExists()
         toucher("confirmation.annuler")
         toucher("fiche.supprimer")
         toucher("confirmation.supprimer")

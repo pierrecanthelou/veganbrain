@@ -11,15 +11,21 @@ import app.veganbrain.donnees.Photos
 import app.veganbrain.donnees.Serveur
 import app.veganbrain.donnees.SourceOff
 import app.veganbrain.donnees.Telephone
+import app.veganbrain.donnees.enOctets
 import app.veganbrain.donnees.sql.BaseCarnet
 import co.touchlab.sqliter.DatabaseFileContext
 import io.ktor.client.engine.darwin.Darwin
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import platform.Foundation.NSBundle
+import platform.Foundation.NSData
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLIsExcludedFromBackupKey
+import platform.Foundation.create
 
 private const val BASE = "carnet.db"
 
@@ -42,7 +48,17 @@ fun ouvrirCarnet(fauxOff: Boolean): CarnetPresenter {
     val telephone = Telephone(
         Darwin.create(), depot, CoffreIos(), Serveur.ADRESSE, version.orEmpty(), Dispatchers.Default, portee, off, photos,
     )
-    return CarnetPresenter(depot, portee, telephone, off).also { lancerLaSynchroSeule(it, portee) }
+    return CarnetPresenter(depot, portee, telephone, off, photos).also { lancerLaSynchroSeule(it, portee) }
+}
+
+/** Une photo de Swift, pour `ChoisirPhoto`. */
+fun octetsDe(donnees: NSData): ByteArray = donnees.enOctets()
+
+/** Le JPEG d'une [PhotoNouvelle], pour l'aperçu. */
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+fun donneesDe(photo: PhotoNouvelle): NSData {
+    val jpeg = photo.jpeg
+    return if (jpeg.isEmpty()) NSData() else jpeg.usePinned { NSData.create(bytes = it.addressOf(0), length = jpeg.size.toULong()) }
 }
 
 /**

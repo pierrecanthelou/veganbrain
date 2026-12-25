@@ -109,7 +109,7 @@ final class AccessibiliteUITests: XCTestCase {
         app.launch()
         let cas: [(section: String, source: String?, suite: String, titre: String, texte: String)] = [
             (section: "produits", source: nil, suite: "Bon", titre: "Supprimer ce produit ?",
-             texte: "Sa note et votre avis seront effacés du carnet. Cette action est définitive."),
+             texte: "Sa note, votre avis et sa photo seront effacés du carnet. Il sera aussi retiré des recettes qui l'utilisent. Cette action est définitive."),
             (section: "recettes", source: "fiche.source-livre", suite: "Livre, Bon", titre: "Supprimer cette recette ?",
              texte: "Sa source, vos ajustements et sa note seront effacés du carnet. Cette action est définitive."),
         ]

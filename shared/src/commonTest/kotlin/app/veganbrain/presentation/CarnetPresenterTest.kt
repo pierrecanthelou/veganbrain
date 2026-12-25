@@ -263,7 +263,11 @@ class CarnetPresenterTest {
         faire(CarnetIntention.ChangerNom("Autre nom"), CarnetIntention.Supprimer)
         assertEquals("Supprimer ce produit ?", feuille.boite?.titre)
         assertEquals("Nuggets de blé", feuille.boite?.nom, "SUP-03 : l'élément visé, sous son nom enregistré")
-        assertEquals("Sa note et votre avis seront effacés du carnet. Cette action est définitive.", feuille.boite?.texte)
+        assertEquals(
+            "Sa note, votre avis et sa photo seront effacés du carnet. Il sera aussi retiré des recettes qui l'utilisent. " +
+                "Cette action est définitive.",
+            feuille.boite?.texte,
+        )
         assertEquals(2, etat.produits?.size, "SUP-02")
         faire(CarnetIntention.FermerBoite)
         assertEquals("Autre nom", feuille.saisie.nom, "SUP-04 : modifications gardées")
