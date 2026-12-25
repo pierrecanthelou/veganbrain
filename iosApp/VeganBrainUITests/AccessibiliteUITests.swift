@@ -65,7 +65,11 @@ final class AccessibiliteUITests: XCTestCase {
             verifierBarre(app, section: section, lue: false)
             let fermer = app.buttons["fiche.fermer"]
             XCTAssertLessThan(fermer.frame.width, 60, "Le cadre de « Fermer » doit être celui de la croix")
-            try auditer(app, ecran: "fiche de \(section)")
+            try auditer(app, ecran: "fiche de \(section)") {
+                fermer.tap()
+                self.toucher(app.buttons[section == "produits" ? "scan.saisir-nom" : "recettes.ajouter"])
+                XCTAssertTrue(note.waitForExistence(timeout: 10), "La fiche de \(section) ne se rouvre pas")
+            }
             note.tap()
             fermer.tap()
             let abandonner = app.buttons["abandon.abandonner"]
@@ -210,14 +214,20 @@ final class AccessibiliteUITests: XCTestCase {
         app.launchArguments += ["-voileOpaque"]
         app.launch()
         toucher(app.buttons["produits.ajouter"])
-        toucher(app.buttons["scan.saisir-nom"])
-        XCTAssertTrue(app.buttons["fiche.photo-choisir"].waitForExistence(timeout: 10), "FPR-10 : « Choisir » absent sans photo")
-        toucher(app.buttons["fiche.photo-prendre"])
-        let changer = app.buttons["fiche.photo-changer"]
-        XCTAssertTrue(changer.waitForExistence(timeout: 15), "FPR-10 : la photo prise ne s'affiche pas")
+        let ouvrirAvecPhoto = { @MainActor in
+            self.toucher(app.buttons["scan.saisir-nom"])
+            XCTAssertTrue(app.buttons["fiche.photo-choisir"].waitForExistence(timeout: 10), "FPR-10 : « Choisir » absent sans photo")
+            self.toucher(app.buttons["fiche.photo-prendre"])
+            XCTAssertTrue(app.buttons["fiche.photo-changer"].waitForExistence(timeout: 15), "FPR-10 : la photo prise ne s'affiche pas")
+        }
+        ouvrirAvecPhoto()
         XCTAssertFalse(app.buttons["fiche.photo-prendre"].exists, "FPR-10 : la zone en pointillés doit laisser place à la photo")
         XCTAssertFalse(app.staticTexts["fiche.mention-photo"].exists, "FPR-09 : pas de mention sur une photo prise")
-        try auditer(app, ecran: "fiche avec photo")
+        try auditer(app, ecran: "fiche avec photo") {
+            self.toucher(app.buttons["fiche.fermer"])
+            self.toucher(app.buttons["abandon.abandonner"])
+            ouvrirAvecPhoto()
+        }
         toucher(app.buttons["fiche.fermer"])
         toucher(app.buttons["abandon.abandonner"])
         toucher(app.buttons["scan.fermer"])
@@ -251,14 +261,19 @@ final class AccessibiliteUITests: XCTestCase {
         element.tap()
     }
 
-    /// Un audit qui dépasse son délai (« Audit failed to complete in time », code -56) est relancé une fois : seul
-    /// cas vu, sur la boîte de suppression au run 51281351754, sans cause trouvée. Tout autre échec remonte tel quel.
+    /// Un audit qui dépasse son délai (« Audit failed to complete in time », code -56) est relancé une fois.
+    /// Vu sur la boîte de suppression (run 51281351754) et sur la fiche avec photo (run 51821369537), sans cause
+    /// trouvée. Tout autre échec remonte tel quel.
+    ///
+    /// L'audit interrompu laisse la fiche déformée : ses champs restent étirés et la note passe sous le bouton du bas,
+    /// où le second audit la signalait à tort (capture du run 51821369537). `rouvrir` remet donc l'écran à neuf.
     @MainActor
-    private func auditer(_ app: XCUIApplication, ecran: String) throws {
+    private func auditer(_ app: XCUIApplication, ecran: String, rouvrir: @MainActor () throws -> Void = {}) throws {
         do {
             try auditerUneFois(app, ecran: ecran)
         } catch let erreur as NSError where erreur.domain == "com.apple.xcode.xctest.accessibilityAudit" && erreur.code == -56 {
             print("Audit de \(ecran) hors délai, relancé une fois")
+            try rouvrir()
             try auditerUneFois(app, ecran: ecran)
         }
     }
