@@ -43,6 +43,7 @@ data class Produit(
     val lieuAchat: String = "",
     val codeBarres: String = "",
     val donneesOff: Boolean = false,
+    val photo: Photo? = null,
 )
 
 data class Recette(
