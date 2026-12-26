@@ -124,9 +124,10 @@ struct FeuilleFiche: View {
         }
     }
 
-    /// FPR-01 : nom, marque et catégorie, note, avis, lieu d'achat (la photo vient à la tranche 3).
+    /// FPR-01 : photo, nom, marque et catégorie, note, avis, lieu d'achat.
     @ViewBuilder private var champsProduit: some View {
         if let encart = feuille.encart { encartScan(encart) }
+        PhotoDeLaFiche(feuille: feuille, palette: palette, envoyer: envoyer)
         Champ(libelle: "Nom du produit", aide: "Ce qui est écrit sur l'emballage", identifiant: "fiche.nom", palette: palette,
               texte: lier({ $0.nom }) { CarnetIntentionChangerNom(texte: $0) })
         Champ(libelle: "Marque", aide: "Marque", identifiant: "fiche.marque", palette: palette,
@@ -250,6 +251,7 @@ struct Champ: View {
     var long = false
     @Binding var texte: String
     @FocusState private var focus: Bool
+    @Environment(\.dynamicTypeSize) private var tailleTexte
 
     var body: some View {
         VStack(alignment: .leading, spacing: Jetons.Espacements.space1) {
@@ -274,6 +276,9 @@ struct Champ: View {
                         .lineLimit(long ? 3...10 : 1...5)
                         .focused($focus)
                         .onSubmit { focus = false }
+                        // Refait quand la taille du texte change : agrandi puis réduit, le champ gardait sa grande
+                        // hauteur (vidéo du run 51828542878). Le texte saisi vit dans le présentateur ; seul le focus se perd.
+                        .id(tailleTexte)
                 )
                 .foregroundStyle(palette.encre)
                 .contentShape(Rectangle())

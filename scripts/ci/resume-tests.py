@@ -22,7 +22,7 @@ le lancement de l'app SwiftUI (scripts/ci/lancer-app-ios.sh), ses tests (scripts
 - OngletsUITests : LIS-08 en XCUITest
 - AccessibiliteUITests : audit d'accessibilité XCUITest sur les deux onglets (tâche 16)
 - CoeurUITests : parcours de la tranche 1 (tâche 28)
-les flux Maestro « onglets », « coeur » et « scan » sur simulateur (scripts/ci/maestro-ios.sh, tâche 14),
+les flux Maestro « onglets », « coeur », « scan » et « photos » sur simulateur (scripts/ci/maestro-ios.sh, tâche 14),
 et leurs témoins (scripts/ci/temoins-ios.sh), qui doivent tous avoir fait échouer leur test.
 
 Profil worker (tâches 19, 22, 28 et 30) : les suites Vitest du Worker « syn14 » (SYN-14, niveau W), « syn06 »
@@ -98,6 +98,10 @@ PROFILS = {
             "onglets": "flux Maestro",
             "coeur": "flux Maestro, parcours de la tranche 1",
             "scan": "flux Maestro, parcours du scan (tranche 2)",
+            "photos": "flux Maestro, photos de la fiche (tranche 3)",
+            "PhotosTest": "photos du téléphone, file d'envoi (SYN-12)",
+            "PhotoPresenterTest": "photos dans la fiche et la liste (FPR-09, FPR-10)",
+            "LecteurImageIosTest": "réduction des photos par ImageIO (SYN-12)",
             "jetons-fond-clair": "témoin de JetonsTests",
             "lis08-navigation": "témoin d'OngletsUITests",
             "lis08-marque": "témoin d'OngletsUITests",

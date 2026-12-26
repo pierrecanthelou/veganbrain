@@ -104,10 +104,14 @@ struct EcranListe: View {
             envoyer(CarnetIntentionOuvrir(entite: entite, id: ligne.id))
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: entite == .produit ? "photo" : symbole(ligne.source))
-                    .foregroundStyle(palette.encreDouce)
-                    .frame(width: 52, height: 52)
-                    .background(palette.vignette, in: RoundedRectangle(cornerRadius: 12))
+                if entite == .produit {
+                    VignetteProduit(chemin: ligne.photo, palette: palette)
+                } else {
+                    Image(systemName: symbole(ligne.source))
+                        .foregroundStyle(palette.encreDouce)
+                        .frame(width: 52, height: 52)
+                        .background(palette.vignette, in: RoundedRectangle(cornerRadius: 12))
+                }
                 VStack(alignment: .leading, spacing: 3) {
                     Text(verbatim: ligne.nom)
                         .font(.subheadline.weight(.semibold))

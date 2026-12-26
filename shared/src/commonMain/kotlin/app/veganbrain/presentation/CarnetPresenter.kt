@@ -13,12 +13,15 @@ import app.veganbrain.donnees.Depot
 import app.veganbrain.donnees.EtatSynchro
 import app.veganbrain.donnees.IssueLiaison
 import app.veganbrain.donnees.IssueOff
+import app.veganbrain.donnees.Photos
 import app.veganbrain.donnees.ReponseOff
 import app.veganbrain.donnees.SourceOff
 import app.veganbrain.donnees.Telephone
 import app.veganbrain.donnees.enJson
 import app.veganbrain.donnees.moisLocal
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -38,6 +41,7 @@ class CarnetPresenter internal constructor(
     private val portee: CoroutineScope,
     private val telephone: Telephone? = null,
     private val off: SourceOff? = null,
+    private val photos: Photos? = null,
     private val mois: (Long) -> String = ::moisLocal,
     private val maintenant: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) : Declencheurs {
@@ -51,13 +55,24 @@ class CarnetPresenter internal constructor(
     // Numéro de la dernière requête à OFF : seule sa réponse est appliquée (revue Codex T1-R1).
     private var requete = 0
 
+    // La photo attendue sur la fiche ouverte : la dernière choisie.
+    private var choixPhoto: String? = null
+
+    // L'image d'OFF de la fiche ouverte, qui peut arriver après « Ajouter au carnet ».
+    private var imageOff: Deferred<ByteArray?>? = null
+
+    private var messagesSynchro = emptyList<String>()
+    private var photoNonEnregistree: String? = null
+
     init {
         portee.launch {
             depot.produits.collect { lus ->
                 produits = lus
-                _etat.update { etat -> etat.copy(produits = Listes.produits(lus).map(::ligne), scan = actualiser(etat.scan)) }
+                montrerLesProduits()
             }
         }
+        // Une photo reçue change un fichier, pas la base : les chemins se relisent.
+        if (photos != null) portee.launch { photos.arrivees.collect { if (_etat.value.produits != null) montrerLesProduits() } }
         portee.launch {
             depot.recettes.collect { lues ->
                 recettes = lues
@@ -67,12 +82,23 @@ class CarnetPresenter internal constructor(
         portee.launch {
             depot.etatSynchro.collect { synchro ->
                 val aRelier = telephone != null && (synchro.arret == Arret.NonAutorise || !telephone.estRelie())
-                _etat.update {
-                    it.copy(nonSynchronise = synchro.enAttente, messages = messages(synchro), aRelier = aRelier)
-                }
+                messagesSynchro = messages(synchro)
+                _etat.update { it.copy(nonSynchronise = synchro.enAttente, messages = tousLesMessages(), aRelier = aRelier) }
             }
         }
     }
+
+    private fun montrerLesProduits() = _etat.update { etat ->
+        etat.copy(
+            produits = Listes.produits(produits).map(::ligne),
+            scan = actualiser(etat.scan),
+            feuille = etat.feuille?.let { feuille ->
+                feuille.copy(photo = produits.find { it.id == feuille.id }?.let(::photoDe) ?: feuille.photo)
+            },
+        )
+    }
+
+    private fun photoDe(produit: Produit): PhotoFiche? = produit.photo?.let { PhotoFiche(it, photos?.chemin(it)) }
 
     override fun premierPlan() {
         telephone?.toutDeSuite()
@@ -120,6 +146,8 @@ class CarnetPresenter internal constructor(
             is CarnetIntention.ChoisirNote ->
                 saisir { it.copy(note = if (it.note == intention.note) null else intention.note) }
             is CarnetIntention.ChoisirSource -> choisirSource(intention)
+            is CarnetIntention.AttendrePhoto -> attendrePhoto(intention.choix)
+            is CarnetIntention.ChoisirPhoto -> choisirPhoto(intention.choix, intention.octets)
             CarnetIntention.Valider -> valider()
             CarnetIntention.Fermer -> fermer()
             CarnetIntention.Supprimer -> changerFeuille { if (it.peutSupprimer) it.copy(boite = boiteSuppression(it)) else it }
@@ -173,10 +201,73 @@ class CarnetPresenter internal constructor(
             codeBarres = produit?.codeBarres?.ifEmpty { null } ?: codeBarres,
             origine = origine,
             donneesOff = produit?.donneesOff == true,
+            photo = produit?.let(::photoDe),
             retour = retour,
         )
-        _etat.update { it.copy(feuille = feuille) }
+        choixPhoto = null
+        imageOff = null
+        photoNonEnregistree = null
+        _etat.update { it.copy(feuille = feuille, messages = tousLesMessages()) }
     }
+
+    // --- Photo ---
+
+    private fun attendrePhoto(choix: String) {
+        val feuille = _etat.value.feuille ?: return
+        if (photos == null || feuille.entite != Entite.Produit || feuille.ecritureEnCours) return
+        choixPhoto = choix
+        changerFeuille { it.copy(photoEnCours = true, messagePhoto = null) }
+    }
+
+    private fun choisirPhoto(choix: String, octets: ByteArray) {
+        if (photos == null || choix != choixPhoto) return
+        portee.launch {
+            val jpeg = photos.preparer(octets)
+            if (choix != choixPhoto) return@launch
+            choixPhoto = null
+            changerFeuille {
+                if (jpeg == null) {
+                    it.copy(photoEnCours = false, messagePhoto = PHOTO_ILLISIBLE)
+                } else {
+                    it.copy(photoEnCours = false, photoNouvelle = PhotoNouvelle(choix, jpeg, off = false))
+                }
+            }
+        }
+    }
+
+    /** FPR-09 : la fiche s'ouvre sans attendre l'image, qui ne remplace jamais une photo prise ou choisie. */
+    private fun chargerImageOff(adresse: String) {
+        if (photos == null || off == null || adresse.isEmpty()) return
+        val image = portee.async { off.image(adresse)?.let { photos.preparer(it) } }
+        imageOff = image
+        portee.launch {
+            val jpeg = image.await() ?: return@launch
+            if (imageOff !== image) return@launch
+            changerFeuille {
+                if (it.photoNouvelle == null) it.copy(photoNouvelle = PhotoNouvelle(adresse, jpeg, off = true)) else it
+            }
+        }
+    }
+
+    /** Après la fiche : la photo se range et part ensuite. L'image d'OFF encore attendue s'ajoute à son arrivée. */
+    private suspend fun enregistrerPhoto(id: String, feuille: Feuille, attendue: Deferred<ByteArray?>?) {
+        if (photos == null) return
+        val nouvelle = feuille.photoNouvelle
+        if (nouvelle != null) {
+            if (!photos.ajouter(id, nouvelle.jpeg, nouvelle.off) && !nouvelle.off) {
+                val nom = feuille.saisie.nom.ifBlank { Listes.A_COMPLETER }
+                photoNonEnregistree = "La photo de « $nom » n'a pas pu être enregistrée sur ce téléphone."
+                _etat.update { it.copy(messages = tousLesMessages()) }
+            }
+        } else if (attendue != null) {
+            portee.launch {
+                val jpeg = attendue.await() ?: return@launch
+                if (photos.ajouter(id, jpeg, off = true)) telephone?.apresEcriture()
+            }
+        }
+    }
+
+    private fun tousLesMessages() = listOfNotNull(photoNonEnregistree) + messagesSynchro
 
     // --- Scan ---
 
@@ -223,6 +314,7 @@ class CarnetPresenter internal constructor(
                     val p = reponse.produit
                     ouvrir(Entite.Produit, null, Saisie(nom = p.nom, marque = p.marque, categorie = p.categorie),
                         codeBarres = code, origine = Origine.OffTrouve, retour = Retour.Scan)
+                    chargerImageOff(p.image)
                 }
                 ReponseOff.Inconnu -> _etat.update { it.copy(scan = EcranScan.Erreur(code)) }
                 ReponseOff.SansReponse -> {
@@ -258,6 +350,7 @@ class CarnetPresenter internal constructor(
         sousTitre = Listes.marqueEtCategorie(produit),
         note = produit.note,
         avis = produit.avis,
+        photo = photoDe(produit)?.chemin,
     )
 
     private fun changerCamera(changement: (EcranScan.Camera) -> EcranScan.Camera) =
@@ -284,8 +377,10 @@ class CarnetPresenter internal constructor(
         val champs = champsModifies(feuille)
         // SCN-14 : le produit gardé sans réponse d'OFF entre dans la file de préremplissage.
         val preremplir = feuille.codeBarres?.takeIf { feuille.id == null && feuille.origine == Origine.OffSansReponse }
+        val attendue = imageOff
         ecrirePuisFermer {
-            if (feuille.id == null) depot.creer(feuille.entite, champs, preremplir) else depot.modifier(feuille.id, champs)
+            val id = feuille.id?.also { depot.modifier(it, champs) } ?: depot.creer(feuille.entite, champs, preremplir)
+            enregistrerPhoto(id, feuille, attendue)
         }
     }
 
@@ -298,6 +393,8 @@ class CarnetPresenter internal constructor(
     /** FPR-12 : la fiche fermée sans enregistrer laisse voir l'écran d'où elle a été ouverte. */
     private fun quitter(feuille: Feuille) {
         if (feuille.retour == Retour.Scan) filtre.retourSurLeScan()
+        imageOff?.cancel()
+        imageOff = null
         _etat.update { it.copy(feuille = null) }
     }
 
@@ -358,7 +455,8 @@ class CarnetPresenter internal constructor(
     }
 
     private fun ligne(produit: Produit) =
-        LigneListe(produit.id, produit.nom.ifBlank { Listes.A_COMPLETER }, Listes.sousTitre(produit), produit.note, null)
+        LigneListe(produit.id, produit.nom.ifBlank { Listes.A_COMPLETER }, Listes.sousTitre(produit), produit.note, null,
+            photo = photoDe(produit)?.chemin)
 
     private fun ligne(recette: Recette) =
         LigneListe(recette.id, recette.nom, recette.source?.let(Listes::sousTitre), recette.note, recette.source?.type)
@@ -375,6 +473,9 @@ class CarnetPresenter internal constructor(
         }
         synchro.refusees.forEach {
             add("Une modification de « $it » a été refusée par le serveur. Elle reste sur ce téléphone, mais ne sera pas envoyée.")
+        }
+        synchro.photosRefusees.forEach {
+            add("La photo de « $it » a été refusée par le serveur. Elle reste sur ce téléphone, mais ne sera pas envoyée.")
         }
     }
 
@@ -394,7 +495,9 @@ class CarnetPresenter internal constructor(
             confirmer = "Abandonner",
         )
 
-        // Provisoire : ni photo ni liens avant les tranches 3 et 4 (docs/suivi.md, tâche 28).
+        const val PHOTO_ILLISIBLE = "Cette image n'a pas pu être lue. Choisissez-en une autre."
+
+        // Le texte du produit est celui de SUP-03. Celui de la recette reste provisoire : les liens viennent à la tranche 4.
         fun boiteSuppression(feuille: Feuille) = Boite(
             type = TypeBoite.Suppression,
             titre = when (feuille.entite) {
@@ -403,7 +506,8 @@ class CarnetPresenter internal constructor(
             },
             nom = feuille.ouverture.nom.ifBlank { Listes.A_COMPLETER },
             texte = when (feuille.entite) {
-                Entite.Produit -> "Sa note et votre avis seront effacés du carnet. Cette action est définitive."
+                Entite.Produit -> "Sa note, votre avis et sa photo seront effacés du carnet. Il sera aussi retiré des " +
+                    "recettes qui l'utilisent. Cette action est définitive."
                 Entite.Recette ->
                     "Sa source, vos ajustements et sa note seront effacés du carnet. Cette action est définitive."
             },

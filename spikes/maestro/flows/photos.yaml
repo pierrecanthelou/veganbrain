@@ -1,0 +1,106 @@
+# Photos de la fiche, tranche 3 (docs/suivi.md, tâche 30), sur iOS seulement pour l'instant. Le simulateur n'a pas
+# d'appareil photo : dans le build de test, « Prendre une photo » rend une image dessinée. L'appareil photo et la
+# photothèque se vérifient sur un téléphone. LIS-01, SCN-04, FPR-09, FPR-10, caméra refusée.
+# Captures : comme dans scan.yaml.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+    permissions:
+      camera: allow
+
+# FPR-10 : sans photo, la zone en pointillés ; une photo prise la remplace, puis se voit dans la liste (LIS-01).
+- tapOn:
+    id: produits.ajouter
+- waitForAnimationToEnd
+- tapOn:
+    id: scan.saisir-nom
+- waitForAnimationToEnd
+- assertVisible: "Aucune photo pour l'instant"
+- assertVisible:
+    id: fiche.photo-choisir
+- takeScreenshot: build/ios/maestro/captures/10-fiche-sans-photo
+- tapOn:
+    id: fiche.photo-prendre
+- extendedWaitUntil:
+    visible:
+      id: fiche.photo-changer
+    timeout: 15000
+- assertVisible:
+    id: fiche.photo
+- assertNotVisible: "Aucune photo pour l'instant"
+- waitForAnimationToEnd
+- takeScreenshot: build/ios/maestro/captures/11-fiche-avec-photo
+- tapOn:
+    id: fiche.nom
+- inputText: Seitan
+- tapOn:
+    id: fiche.valider
+- assertVisible: ".*Seitan.*"
+- waitForAnimationToEnd
+- takeScreenshot: build/ios/maestro/captures/12-liste-avec-photo
+
+# La photo enregistrée revient à la réouverture ; « Changer la photo » propose les deux chemins.
+- tapOn: ".*Seitan.*"
+- waitForAnimationToEnd
+- assertVisible: "Photo du produit"
+- tapOn:
+    id: fiche.photo-changer
+- assertVisible: "Choisir"
+- takeScreenshot: build/ios/maestro/captures/13-changer-la-photo
+- tapOn: "Prendre une photo"
+- waitForAnimationToEnd
+# FPR-11 : une photo changée est une modification.
+- tapOn:
+    id: fiche.fermer
+- tapOn:
+    id: abandon.abandonner
+- assertVisible:
+    id: produits.ajouter
+
+# FPR-09 : l'image d'Open Food Facts et sa mention, puis la vignette de « Déjà dans le carnet » (SCN-04).
+- tapOn:
+    id: produits.ajouter
+- tapOn:
+    id: scan.simule-code
+- inputText: "2000000000008"
+- tapOn:
+    id: scan.simule-lire
+- extendedWaitUntil:
+    visible: "Photo Open Food Facts, CC BY-SA"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: build/ios/maestro/captures/14-photo-open-food-facts
+- tapOn:
+    id: fiche.valider
+- assertVisible: ".*Tofu fum.*"
+- tapOn:
+    id: produits.scanner
+- tapOn:
+    id: scan.simule-code
+- inputText: "2000000000008"
+- tapOn:
+    id: scan.simule-lire
+- assertVisible: "Déjà dans le carnet"
+- waitForAnimationToEnd
+- takeScreenshot: build/ios/maestro/captures/15-deja-dans-le-carnet-avec-photo
+
+# Caméra refusée : la fiche le dit, et « Choisir » reste possible.
+- launchApp:
+    permissions:
+      camera: deny
+- tapOn:
+    id: produits.ajouter
+- waitForAnimationToEnd
+- tapOn:
+    id: scan.saisir-nom
+- waitForAnimationToEnd
+- tapOn:
+    id: fiche.photo-prendre
+- assertVisible:
+    id: fiche.photo-refus
+- assertVisible:
+    id: fiche.photo-reglages
+- assertVisible:
+    id: fiche.photo-choisir
+- takeScreenshot: build/ios/maestro/captures/16-photo-camera-refusee
