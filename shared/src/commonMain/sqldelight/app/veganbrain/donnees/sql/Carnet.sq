@@ -50,13 +50,28 @@ CREATE TABLE compteur_off (
   sans_reponse INTEGER NOT NULL DEFAULT 0
 );
 
+-- Photos à envoyer (SYN-12), une au plus par produit : une nouvelle photo remplace celle qui attendait. Le fichier est à
+-- part (FichiersPhotos.kt), sous la même clé. Une photo refusée (422) est gardée mais plus envoyée (ERR-03).
+CREATE TABLE photo_upload (
+  fiche TEXT NOT NULL PRIMARY KEY,
+  cle TEXT NOT NULL,
+  refusee INTEGER NOT NULL DEFAULT 0
+);
+
+-- La photo en attente vient comme un champ de plus, `photo_locale`, dans la même requête : deux requêtes laisseraient
+-- voir la fiche sans photo entre l'accusé de l'envoi et la pose de sa clé.
 -- Une fiche supprimée n'a plus que le champ `supprimee` : elle n'a pas de date de création, et sort des listes.
 champsDesFiches:
 SELECT champ.fiche, champ.champ, champ.valeur, champ.hlc
 FROM champ JOIN fiche ON fiche.id = champ.fiche
 WHERE fiche.entite = ?
   AND EXISTS (SELECT 1 FROM champ AS c WHERE c.fiche = fiche.id AND c.champ = 'creation')
-ORDER BY champ.fiche;
+UNION ALL
+SELECT photo_upload.fiche, 'photo_locale', '{"cle":"' || photo_upload.cle || '"}', ''
+FROM photo_upload JOIN fiche ON fiche.id = photo_upload.fiche
+WHERE fiche.entite = ?
+  AND EXISTS (SELECT 1 FROM champ AS c WHERE c.fiche = fiche.id AND c.champ = 'creation')
+ORDER BY 1;
 
 champsDeLaFiche:
 SELECT champ, valeur, hlc FROM champ WHERE fiche = ? ORDER BY champ;
@@ -83,7 +98,7 @@ aEnvoyer:
 SELECT * FROM outbox WHERE refusee = 0 ORDER BY rang LIMIT ?;
 
 nombreAEnvoyer:
-SELECT COUNT(*) FROM outbox WHERE refusee = 0;
+SELECT (SELECT COUNT(*) FROM outbox WHERE refusee = 0) + (SELECT COUNT(*) FROM photo_upload WHERE refusee = 0);
 
 refusees:
 SELECT outbox.fiche, outbox.entite, outbox.champs FROM outbox WHERE refusee = 1 ORDER BY rang;
@@ -102,6 +117,34 @@ UPDATE outbox SET refusee = 1 WHERE fiche = ?;
 
 retirerDeLaFile:
 DELETE FROM outbox WHERE id = ?;
+
+photosDesFiches:
+SELECT valeur FROM champ WHERE champ = 'photo';
+
+fileDePhotos:
+SELECT * FROM photo_upload ORDER BY rowid;
+
+photoEnFile:
+SELECT * FROM photo_upload WHERE fiche = ?;
+
+mettrePhotoEnFile:
+INSERT OR REPLACE INTO photo_upload (fiche, cle, refusee) VALUES (?, ?, ?);
+
+-- La clé désigne la photo : si une autre l'a remplacée pendant l'envoi, la nouvelle reste.
+retirerPhotoDeLaFile:
+DELETE FROM photo_upload WHERE cle = ?;
+
+mettrePhotoDeCote:
+UPDATE photo_upload SET refusee = 1 WHERE cle = ?;
+
+mettreLaPhotoDeLaFicheDeCote:
+UPDATE photo_upload SET refusee = 1 WHERE fiche = ?;
+
+oublierLaPhotoDeLaFiche:
+DELETE FROM photo_upload WHERE fiche = ?;
+
+lignesDeLaFiche:
+SELECT champs FROM outbox WHERE fiche = ?;
 
 reglage:
 SELECT valeur FROM reglage WHERE cle = ?;

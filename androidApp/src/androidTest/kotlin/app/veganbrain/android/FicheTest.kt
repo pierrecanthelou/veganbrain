@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -43,7 +44,9 @@ class FicheTest {
     /** LIS-03, LIS-07, FPR-06, FPR-08, SUP-02, SUP-04, SUP-05. */
     @Test
     fun produitAjouteModifiePuisSupprime() {
-        regle.onNodeWithText("Aucun produit dans le carnet. Scannez un code-barres pour ajouter le premier.").assertExists()
+        // La liste s'affiche une fois la base lue : sans attente, le test échouait parfois (run 51821369540).
+        val listeVide = "Aucun produit dans le carnet. Scannez un code-barres pour ajouter le premier."
+        regle.waitUntil(5_000) { regle.onAllNodesWithText(listeVide).fetchSemanticsNodes().size == 1 }
         toucher("produits.ajouter")
         regle.onNodeWithTag("fiche.supprimer").assertDoesNotExist()
         regle.onNodeWithTag("fiche.valider").assertIsNotEnabled()
@@ -52,7 +55,7 @@ class FicheTest {
         toucher("fiche.valider")
         attendreLignes("produits.ligne", 1)
         regle.onNodeWithTag("produits.ligne").assert(hasText("Tofu fumé")).assert(hasContentDescription("À noter"))
-        regle.onNodeWithTag("liste.non-synchronise").assertExists()
+        attendreLignes("liste.non-synchronise", 1)
 
         toucher("produits.ligne")
         regle.onNodeWithTag("fiche.note-super").performScrollTo().assertIsOff().performClick().assertIsOn()
@@ -64,7 +67,7 @@ class FicheTest {
         toucher("produits.ligne")
         regle.onNodeWithTag("fiche.avis").performScrollTo().assertTextContains("À racheter.")
         toucher("fiche.supprimer")
-        regle.onNodeWithText("Tofu fumé. Sa note et votre avis", substring = true).assertExists()
+        regle.onNodeWithText("Tofu fumé. Sa note, votre avis et sa photo", substring = true).assertExists()
         toucher("confirmation.annuler")
         toucher("fiche.supprimer")
         toucher("confirmation.supprimer")
@@ -114,6 +117,7 @@ class FicheTest {
     /** SYN-18 : l'adresse du serveur d'un build de test ne mène nulle part, la demande part et échoue. */
     @Test
     fun relierSansServeur() {
+        attendreLignes("liste.relier", 1)
         toucher("liste.relier")
         regle.onNodeWithTag("liaison.valider").assertIsNotEnabled()
         regle.onNodeWithTag("liaison.code").saisir("abcd-234")

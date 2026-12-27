@@ -16,7 +16,9 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -60,7 +62,7 @@ class OpenFoodFactsClientTest {
         assertEquals("/api/v3/product/2000000000008.json", requete.url.encodedPath, "OFF-01")
         assertEquals("off.exemple.invalid", requete.url.host)
         val champs = requete.url.parameters["fields"].orEmpty().split(',').toSet()
-        assertEquals(setOf("product_name", "product_name_fr", "brands", "categories_tags_fr"), champs, "OFF-01 : champs utiles")
+        assertEquals(setOf("product_name", "product_name_fr", "brands", "categories_tags_fr", "image_front_url"), champs, "OFF-01 : champs utiles")
         assertEquals("VeganBrain/1.0.0 (contact@exemple.invalid)", requete.headers["User-Agent"], "OFF-02")
     }
 
@@ -109,5 +111,35 @@ class OpenFoodFactsClientTest {
         assertEquals(15, recues.size, "la 16e ne part pas")
         delay(60_000)
         assertTrue(off.lire("2000000000008") is ReponseOff.Trouve, "une minute après la première")
+    }
+
+    /** FPR-09 : l'adresse de l'image, puis l'image elle-même, chez OFF seulement et hors de la limite de 15 par minute. */
+    @Test
+    fun imageDuProduit() = runTest {
+        val adresse = "https://images.openfoodfacts.org/images/products/200/000/000/0008/front_fr.3.400.jpg"
+        val off = client { requete ->
+            if (requete.url.host == "images.openfoodfacts.org") respond(jpegDeTest()) else json(trouve.replace("\"brands\"", "\"image_front_url\":\"$adresse\",\"brands\""))
+        }
+        assertEquals(adresse, (off.lire("2000000000008") as ReponseOff.Trouve).produit.image)
+        repeat(20) { assertContentEquals(jpegDeTest(), off.image(adresse)) }
+        assertEquals("VeganBrain/1.0.0 (contact@exemple.invalid)", recues.last().headers["User-Agent"], "OFF-02")
+    }
+
+    @Test
+    fun imageAilleursQueChezOffNonDemandee() = runTest {
+        val off = client { respond(jpegDeTest()) }
+        listOf(
+            "http://images.openfoodfacts.org/a.jpg", "https://exemple.invalid/a.jpg", "https://faux-openfoodfacts.org/a.jpg",
+            "https://openfoodfacts.org.exemple.invalid/a.jpg", "https://images.openfoodfacts.org@exemple.invalid/a.jpg", "pas une adresse", "",
+        ).forEach { assertNull(off.image(it), it) }
+        assertTrue(recues.isEmpty())
+    }
+
+    @Test
+    fun imageEnEchecOuTropLente() = runTest {
+        val adresse = "https://images.openfoodfacts.org/a.jpg"
+        assertNull(client { respond("", HttpStatusCode.NotFound) }.image(adresse))
+        assertNull(client { throw IOException("coupure") }.image(adresse))
+        assertNull(client { delay(6_000); respond(jpegDeTest()) }.image(adresse))
     }
 }

@@ -1,0 +1,7 @@
+-- Version 2 (tranche 2) vers 3 (tranche 3, tâche 30) : file d'envoi des photos (SYN-12). Même définition que dans
+-- Carnet.sq.
+CREATE TABLE photo_upload (
+  fiche TEXT NOT NULL PRIMARY KEY,
+  cle TEXT NOT NULL,
+  refusee INTEGER NOT NULL DEFAULT 0
+);

@@ -17,11 +17,12 @@ internal class Telephone(
     contexte: CoroutineContext,
     portee: CoroutineScope,
     off: SourceOff? = null,
+    photos: Photos? = null,
 ) {
     private val liaison = Liaison(moteur, depot, coffre, adresse, contexte)
-    private val synchro = Synchro(moteur, depot, version, liaison::acces)
+    private val synchro = Synchro(moteur, depot, version, photos, liaison::acces)
     private val reprise = Reprise(portee, ::synchroniserPuisPreremplir)
-    private val preremplissage = off?.let { Preremplissage(depot, it, apresEcriture = reprise::apresEcriture) }
+    private val preremplissage = off?.let { Preremplissage(depot, it, photos, apresEcriture = reprise::apresEcriture) }
 
     suspend fun estRelie(): Boolean = liaison.acces() != null
 

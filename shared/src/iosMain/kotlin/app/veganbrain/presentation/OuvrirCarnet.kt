@@ -4,19 +4,28 @@ import app.cash.sqldelight.driver.native.NativeSqliteDriver
 import app.veganbrain.donnees.CoffreIos
 import app.veganbrain.donnees.Depot
 import app.veganbrain.donnees.FauxOff
+import app.veganbrain.donnees.FichiersPhotos
+import app.veganbrain.donnees.LecteurImageIos
 import app.veganbrain.donnees.OpenFoodFacts
+import app.veganbrain.donnees.Photos
 import app.veganbrain.donnees.Serveur
 import app.veganbrain.donnees.SourceOff
 import app.veganbrain.donnees.Telephone
+import app.veganbrain.donnees.enOctets
 import app.veganbrain.donnees.sql.BaseCarnet
 import co.touchlab.sqliter.DatabaseFileContext
 import io.ktor.client.engine.darwin.Darwin
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import platform.Foundation.NSBundle
+import platform.Foundation.NSData
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLIsExcludedFromBackupKey
+import platform.Foundation.create
 
 private const val BASE = "carnet.db"
 
@@ -35,18 +44,31 @@ fun ouvrirCarnet(fauxOff: Boolean): CarnetPresenter {
     val nomDeVersion = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String
     val off: SourceOff =
         if (fauxOff) FauxOff() else OpenFoodFacts(Darwin.create(), OpenFoodFacts.ADRESSE, nomDeVersion.orEmpty())
-    val telephone =
-        Telephone(Darwin.create(), depot, CoffreIos(), Serveur.ADRESSE, version.orEmpty(), Dispatchers.Default, portee, off)
-    return CarnetPresenter(depot, portee, telephone, off).also { lancerLaSynchroSeule(it, portee) }
+    val photos = Photos(depot, FichiersPhotos("${dossierDeLaBase()}/photos"), LecteurImageIos(), Dispatchers.Default)
+    val telephone = Telephone(
+        Darwin.create(), depot, CoffreIos(), Serveur.ADRESSE, version.orEmpty(), Dispatchers.Default, portee, off, photos,
+    )
+    return CarnetPresenter(depot, portee, telephone, off, photos).also { lancerLaSynchroSeule(it, portee) }
+}
+
+/** Une photo de Swift, pour `ChoisirPhoto`. */
+fun octetsDe(donnees: NSData): ByteArray = donnees.enOctets()
+
+/** Le JPEG d'une [PhotoNouvelle], pour l'aperçu. */
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+fun donneesDe(photo: PhotoNouvelle): NSData {
+    val jpeg = photo.jpeg
+    return if (jpeg.isEmpty()) NSData() else jpeg.usePinned { NSData.create(bytes = it.addressOf(0), length = jpeg.size.toULong()) }
 }
 
 /**
  * Restaurée sur un autre téléphone, la base y apporterait le même identifiant d'appareil (SYN-05). Le carnet revient
- * du serveur. Posé sur le dossier, qui ne sert qu'à la base, et à chaque lancement : certaines opérations l'effacent
+ * du serveur. Posé sur le dossier, qui ne sert qu'à la base et aux photos, et à chaque lancement : certaines opérations l'effacent
  * (https://developer.apple.com/documentation/foundation/urlresourcekey/isexcludedfrombackupkey).
  */
 @OptIn(ExperimentalForeignApi::class)
 private fun exclureLaBaseDesSauvegardes() {
-    val dossier = DatabaseFileContext.databasePath(BASE, null).substringBeforeLast('/')
-    NSURL.fileURLWithPath(dossier, isDirectory = true).setResourceValue(true, NSURLIsExcludedFromBackupKey, null)
+    NSURL.fileURLWithPath(dossierDeLaBase(), isDirectory = true).setResourceValue(true, NSURLIsExcludedFromBackupKey, null)
 }
+
+private fun dossierDeLaBase(): String = DatabaseFileContext.databasePath(BASE, null).substringBeforeLast('/')

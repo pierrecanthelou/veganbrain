@@ -109,7 +109,7 @@ final class AccessibiliteUITests: XCTestCase {
         app.launch()
         let cas: [(section: String, source: String?, suite: String, titre: String, texte: String)] = [
             (section: "produits", source: nil, suite: "Bon", titre: "Supprimer ce produit ?",
-             texte: "Sa note et votre avis seront effacés du carnet. Cette action est définitive."),
+             texte: "Sa note, votre avis et sa photo seront effacés du carnet. Il sera aussi retiré des recettes qui l'utilisent. Cette action est définitive."),
             (section: "recettes", source: "fiche.source-livre", suite: "Livre, Bon", titre: "Supprimer cette recette ?",
              texte: "Sa source, vos ajustements et sa note seront effacés du carnet. Cette action est définitive."),
         ]
@@ -126,6 +126,10 @@ final class AccessibiliteUITests: XCTestCase {
             toucher(app.buttons["fiche.valider"])
 
             let ligne = app.buttons["\(nom), \(suite)"]
+            XCTAssertTrue(ligne.waitForExistence(timeout: 10), "La fiche enregistrée de \(section) n'est pas dans la liste")
+            // LIS-01 : la liste remplie ; testLesDeuxOngletsPassentLAudit la voit vide.
+            var erreurDAudit: Error?
+            do { try auditer(app, ecran: "liste remplie de \(section)") } catch { erreurDAudit = error }
             toucher(ligne)
             let supprimer = app.buttons["fiche.supprimer"]
             XCTAssertTrue(supprimer.waitForExistence(timeout: 10), "La fiche enregistrée de \(section) ne s'ouvre pas")
@@ -136,12 +140,13 @@ final class AccessibiliteUITests: XCTestCase {
             XCTAssertFalse(supprimer.exists, "Sous la boîte, la fiche ne doit plus être lue")
             XCTAssertFalse(app.buttons["fiche.valider"].exists, "Sous la boîte, le bouton du bas ne doit plus être lu")
             for lu in [titre, "\(nom). \(texte)"] {
-                XCTAssertTrue(app.staticTexts[lu].exists, "A11-07 : « \(lu) » doit être lu")
+                // Par prédicat : `staticTexts[lu]` refuse un texte de plus de 128 caractères (run 51814824542).
+                let element = app.staticTexts.matching(NSPredicate(format: "label == %@", lu)).firstMatch
+                XCTAssertTrue(element.exists, "A11-07 : « \(lu) » doit être lu")
             }
             // La fiche est supprimée même si l'audit échoue : restée dans la liste, elle fausserait l'audit des
             // onglets (run 51281351754).
-            let erreurDAudit: Error?
-            do { try auditer(app, ecran: "boîte de suppression de \(section)"); erreurDAudit = nil } catch { erreurDAudit = error }
+            do { try auditer(app, ecran: "boîte de suppression de \(section)") } catch { erreurDAudit = error }
             confirmer.tap()
             XCTAssertTrue(ligne.waitForNonExistence(timeout: 10), "La fiche ajoutée pour l'audit est encore dans la liste")
             if let erreurDAudit { throw erreurDAudit }
@@ -184,8 +189,13 @@ final class AccessibiliteUITests: XCTestCase {
         // Resté d'un run interrompu, le produit d'essai serait déjà dans le carnet.
         if valider.waitForExistence(timeout: 10) {
             XCTAssertEqual(app.staticTexts["fiche.encart"].label, "Trouvé dans Open Food Facts, vérifiez", "SCN-07 : encart du produit trouvé")
+            // FPR-09 : l'image du faux OFF arrive après la fiche.
+            XCTAssertTrue(app.staticTexts["fiche.mention-photo"].waitForExistence(timeout: 10), "FPR-09 : mention de l'image d'OFF")
             try auditer(app, ecran: "produit scanné")
             toucher(valider)
+            // LIS-01 : la liste avec la photo du produit en vignette.
+            XCTAssertTrue(app.buttons["produits.ligne"].firstMatch.waitForExistence(timeout: 10), "Le produit scanné n'est pas dans la liste")
+            try auditer(app, ecran: "liste avec vignette")
             toucher(app.buttons["produits.ajouter"])
             lire("2000000000008", app)
         }
@@ -196,6 +206,32 @@ final class AccessibiliteUITests: XCTestCase {
         toucher(app.buttons["confirmation.supprimer"])
         // Le produit n'existe plus : « Déjà dans le carnet » laisse place à la liste.
         XCTAssertTrue(app.buttons["produits.ajouter"].waitForExistence(timeout: 10), "Après la suppression, retour à la liste")
+    }
+
+    /// FPR-10 : la fiche avec une photo prise, dessinée par le build de test. Sans photo, la fiche est auditée par
+    /// testLesFichesEtLaBoitePassentLAudit. Rien n'est enregistré.
+    @MainActor
+    func testLaFicheAvecPhotoPasseLAudit() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-voileOpaque"]
+        app.launch()
+        toucher(app.buttons["produits.ajouter"])
+        toucher(app.buttons["scan.saisir-nom"])
+        XCTAssertTrue(app.buttons["fiche.photo-choisir"].waitForExistence(timeout: 10), "FPR-10 : « Choisir » absent sans photo")
+        toucher(app.buttons["fiche.photo-prendre"])
+        XCTAssertTrue(app.buttons["fiche.photo-changer"].waitForExistence(timeout: 15), "FPR-10 : la photo prise ne s'affiche pas")
+        XCTAssertFalse(app.buttons["fiche.photo-prendre"].exists, "FPR-10 : la zone en pointillés doit laisser place à la photo")
+        XCTAssertFalse(app.staticTexts["fiche.mention-photo"].exists, "FPR-09 : pas de mention sur une photo prise")
+        // L'audit agrandit le texte puis le remet à sa taille : le champ doit retrouver sa hauteur. Resté grand, il
+        // poussait la note sous le bouton du bas, où l'audit la disait sans contraste (run 51828542878).
+        let nom = app.descendants(matching: .any)["fiche.nom"].firstMatch
+        XCTAssertTrue(nom.waitForExistence(timeout: 10), "Le champ du nom est introuvable")
+        let hauteur = nom.frame.height
+        try auditer(app, ecran: "fiche avec photo")
+        XCTAssertEqual(nom.frame.height, hauteur, accuracy: 1, "Après un changement de taille du texte, le champ garde sa grande hauteur")
+        toucher(app.buttons["fiche.fermer"])
+        toucher(app.buttons["abandon.abandonner"])
+        toucher(app.buttons["scan.fermer"])
     }
 
     /// Le scanner simulé : le code tapé, puis « Lire ».
@@ -226,8 +262,9 @@ final class AccessibiliteUITests: XCTestCase {
         element.tap()
     }
 
-    /// Un audit qui dépasse son délai (« Audit failed to complete in time », code -56) est relancé une fois : seul
-    /// cas vu, sur la boîte de suppression au run 51281351754, sans cause trouvée. Tout autre échec remonte tel quel.
+    /// Un audit qui dépasse son délai (« Audit failed to complete in time », code -56) est relancé une fois.
+    /// Vu sur la boîte de suppression (run 51281351754) et sur la fiche avec photo (run 51821369537), sans cause
+    /// trouvée. Tout autre échec remonte tel quel.
     @MainActor
     private func auditer(_ app: XCUIApplication, ecran: String) throws {
         do {
